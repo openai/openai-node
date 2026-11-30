@@ -64,6 +64,16 @@ describe.each([
     expect(client.baseURL).toBe(baseURL);
   });
 
+  test.each([
+    ['ws://proxy.example/v1/', 'ws:'],
+    ['wss://proxy.example/v1/', 'wss:'],
+    ['http://proxy.example/v1/', 'wss:'],
+    ['https://proxy.example/v1/', 'wss:'],
+  ])('preserves explicit WebSocket configuration for %s', (baseURL, protocol) => {
+    const client = new OpenAI({ apiKey: 'synthetic-key', baseURL });
+    expect(buildRealtimeURL(client, { model: 'synthetic-model' }).protocol).toBe(protocol);
+  });
+
   test('preserves the legacy model string form', () => {
     expect(buildRealtimeURL(openAIClient, 'gpt-realtime').toString()).toBe(
       'wss://example.com/custom/path/realtime?model=gpt-realtime',
@@ -163,12 +173,12 @@ describe('stable realtime custom URL builder', () => {
   });
 
   test.each([
-    new URL('ws://sap.example.com/realtime'),
+    new URL('ftp://sap.example.com/realtime'),
     new URL('https://sap.example.com/realtime'),
     // SAFETY: This fixture deliberately violates the public connection options so the runtime validator, rather than TypeScript, must reject it.
     // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- Supply a malformed JavaScript URL value to exercise runtime URL validation.
     'not a valid URL' as unknown as URL,
-  ])('rejects insecure or malformed custom URLs %#', (customURL) => {
+  ])('rejects unsupported or malformed custom URLs %#', (customURL) => {
     expect(() =>
       buildRealtimeURL(openAIClient, {
         model: 'gpt-realtime',

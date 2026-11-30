@@ -197,7 +197,7 @@ export function buildRealtimeURL(
     throw new Error('Pass exactly one of `model` or `callID` when opening a Realtime WebSocket.');
   }
 
-  url.protocol = 'wss';
+  url.protocol = url.protocol === 'ws:' ? 'ws:' : 'wss:';
   if (!azure) {
     url.searchParams.delete('model');
     url.searchParams.delete('intent');
