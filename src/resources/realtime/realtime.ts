@@ -1227,9 +1227,10 @@ export interface RealtimeAudioConfigInput {
   format?: RealtimeAudioFormats;
 
   /**
-   * Configuration for input audio noise reduction. This can be set to `null` to turn
-   * off. Noise reduction filters audio added to the input audio buffer before it is
-   * sent to VAD and the model. Filtering the audio can improve VAD and turn
+   * When you supply a `noise_reduction` object, you must set `type` to `near_field`
+   * or `far_field`. Set `noise_reduction` to `null` to turn off input audio noise
+   * reduction. Noise reduction filters audio added to the input audio buffer before
+   * it is sent to VAD and the model. Filtering the audio can improve VAD and turn
    * detection accuracy (reducing false positives) and model performance by improving
    * perception of the input audio.
    */
@@ -1270,9 +1271,10 @@ export interface RealtimeAudioConfigInput {
 
 export namespace RealtimeAudioConfigInput {
   /**
-   * Configuration for input audio noise reduction. This can be set to `null` to turn
-   * off. Noise reduction filters audio added to the input audio buffer before it is
-   * sent to VAD and the model. Filtering the audio can improve VAD and turn
+   * When you supply a `noise_reduction` object, you must set `type` to `near_field`
+   * or `far_field`. Set `noise_reduction` to `null` to turn off input audio noise
+   * reduction. Noise reduction filters audio added to the input audio buffer before
+   * it is sent to VAD and the model. Filtering the audio can improve VAD and turn
    * detection accuracy (reducing false positives) and model performance by improving
    * perception of the input audio.
    */
@@ -2114,8 +2116,7 @@ export interface RealtimeResponse {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -2469,8 +2470,7 @@ export interface RealtimeResponseCreateParams {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -2574,8 +2574,7 @@ export interface RealtimeResponseCreateParamsWithReferencesParam {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.

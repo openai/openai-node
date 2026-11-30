@@ -342,7 +342,7 @@ export interface CreateEvalCompletionsRunDataSource {
     | CreateEvalCompletionsRunDataSource.ItemReference;
 
   /**
-   * The name of the model to use for generating completions (e.g. "o3-mini").
+   * The model to use to sample outputs with the Chat Completions API.
    */
   model?: string;
 
@@ -408,8 +408,7 @@ export namespace CreateEvalCompletionsRunDataSource {
 
     /**
      * Set of 16 key-value pairs that can be attached to an object. This can be useful
-     * for storing additional information about the object in a structured format, and
-     * querying for objects via API or the dashboard.
+     * for storing additional information about the object in a structured format.
      *
      * Keys are strings with a maximum length of 64 characters. Values are strings with
      * a maximum length of 512 characters.
@@ -417,7 +416,7 @@ export namespace CreateEvalCompletionsRunDataSource {
     metadata?: Shared.Metadata | null;
 
     /**
-     * An optional model to filter by (e.g., 'gpt-6-astra').
+     * An optional model to filter by (e.g., 'gpt-4.1-mini-2025-04-14').
      */
     model?: string | null;
   }
@@ -675,8 +674,7 @@ export interface RunCreateResponse {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -748,7 +746,7 @@ export namespace RunCreateResponse {
     input_messages?: Responses.Template | Responses.ItemReference;
 
     /**
-     * The name of the model to use for generating completions (e.g. "o3-mini").
+     * The model to use to sample outputs with the Responses API.
      */
     model?: string;
 
@@ -1165,8 +1163,7 @@ export interface RunRetrieveResponse {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -1238,7 +1235,7 @@ export namespace RunRetrieveResponse {
     input_messages?: Responses.Template | Responses.ItemReference;
 
     /**
-     * The name of the model to use for generating completions (e.g. "o3-mini").
+     * The model to use to sample outputs with the Responses API.
      */
     model?: string;
 
@@ -1652,8 +1649,7 @@ export interface RunListResponse {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -1725,7 +1721,7 @@ export namespace RunListResponse {
     input_messages?: Responses.Template | Responses.ItemReference;
 
     /**
-     * The name of the model to use for generating completions (e.g. "o3-mini").
+     * The model to use to sample outputs with the Responses API.
      */
     model?: string;
 
@@ -2150,8 +2146,7 @@ export interface RunCancelResponse {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -2223,7 +2218,7 @@ export namespace RunCancelResponse {
     input_messages?: Responses.Template | Responses.ItemReference;
 
     /**
-     * The name of the model to use for generating completions (e.g. "o3-mini").
+     * The model to use to sample outputs with the Responses API.
      */
     model?: string;
 
@@ -2617,8 +2612,7 @@ export interface RunCreateParams {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -2660,7 +2654,7 @@ export namespace RunCreateParams {
       | CreateEvalResponsesRunDataSource.ItemReference;
 
     /**
-     * The name of the model to use for generating completions (e.g. "o3-mini").
+     * The model to use to sample outputs with the Responses API.
      */
     model?: string;
 

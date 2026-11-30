@@ -371,8 +371,7 @@ export interface Batch {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -380,7 +379,7 @@ export interface Batch {
   metadata?: Shared.Metadata | null;
 
   /**
-   * Model ID used to process the batch, like `gpt-6-astra`. OpenAI offers a wide
+   * Model ID used to process the batch, like `gpt-6.2-astra`. OpenAI offers a wide
    * range of models with different capabilities, performance characteristics, and
    * price points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
@@ -524,10 +523,9 @@ export interface BatchCreateParams {
   /**
    * The endpoint to be used for all requests in the batch. Currently
    * `/v1/responses`, `/v1/chat/completions`, `/v1/embeddings`, `/v1/completions`,
-   * `/v1/moderations`, `/v1/images/generations`, `/v1/images/edits`, and
-   * `/v1/videos` are supported. Note that `/v1/embeddings` batches are also
-   * restricted to a maximum of 50,000 embedding inputs across all requests in the
-   * batch.
+   * `/v1/moderations`, `/v1/images/generations`, and `/v1/images/edits` are
+   * supported. Note that `/v1/embeddings` batches are also restricted to a maximum
+   * of 50,000 embedding inputs across all requests in the batch.
    */
   endpoint:
     | '/v1/responses'
@@ -555,8 +553,7 @@ export interface BatchCreateParams {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.

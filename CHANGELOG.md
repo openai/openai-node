@@ -1,5 +1,46 @@
 # Changelog
 
+## [7.65.0](https://github.com/openai/openai-node/compare/v7.64.0...v7.65.0) (2026-11-26)
+
+
+### Features
+
+* **api:** add spend alerts and response compaction fields ([#3196](https://github.com/openai/openai-node/issues/3196)) ([60103ca](https://github.com/openai/openai-node/commit/60103ca01e379edb22d2b6428fa91f6074591fce))
+* **api:** support updating session vaults ([#3194](https://github.com/openai/openai-node/issues/3194)) ([b6ea5b6](https://github.com/openai/openai-node/commit/b6ea5b6fd91d8f1d1d91d070fe757667d6d289e2))
+
+
+### Chores
+
+* **api:** clarify message retries and Batch endpoints ([#3193](https://github.com/openai/openai-node/issues/3193)) ([93f5f1c](https://github.com/openai/openai-node/commit/93f5f1ca7420fe711ed559eca6405044199f5c50))
+* **api:** clarify Realtime audio noise reduction ([#3192](https://github.com/openai/openai-node/issues/3192)) ([be6cf76](https://github.com/openai/openai-node/commit/be6cf76e14988df37b8c280fdc01184bb2c7d52e))
+* **api:** correct metadata documentation ([#3190](https://github.com/openai/openai-node/issues/3190)) ([5466eb9](https://github.com/openai/openai-node/commit/5466eb9ef1a98a9d23a6bd1751c60f118331c444))
+* **api:** document inline skill upload limits ([#3175](https://github.com/openai/openai-node/issues/3175)) ([106b828](https://github.com/openai/openai-node/commit/106b828b42fff434305e7808558563af1b601819))
+
+## [7.64.0](https://github.com/openai/openai-node/compare/v7.63.0...v7.64.0) (2026-11-24)
+
+
+### Features
+
+* **api:** add healthcare model IDs for Responses ([#3188](https://github.com/openai/openai-node/issues/3188)) ([ff563a0](https://github.com/openai/openai-node/commit/ff563a08dbd66325130cb5c4d64226bd90e18d27))
+
+## [7.63.0](https://github.com/openai/openai-node/compare/v7.62.0...v7.63.0) (2026-11-23)
+
+
+### Features
+
+* **api:** add spending limits to agent sessions ([#3187](https://github.com/openai/openai-node/issues/3187)) ([b2c99ad](https://github.com/openai/openai-node/commit/b2c99adafc70e17fb4f8c2df77f6c28b3ce1351f))
+
+
+### Bug Fixes
+
+* **api:** clarify when to omit completion choice count ([#3174](https://github.com/openai/openai-node/issues/3174)) ([2442a0c](https://github.com/openai/openai-node/commit/2442a0ca8a934aa4b41fe1c797717e4713568739))
+* **deps-dev:** bump @babel/preset-env from 7.29.7 to 7.29.14 in /ecosystem-tests/ts-browser-webpack ([#3182](https://github.com/openai/openai-node/issues/3182)) ([adae8fd](https://github.com/openai/openai-node/commit/adae8fd1592e65297635d3ce4248222453a00f33))
+* **deps-dev:** bump @cloudflare/workers-types from 5.20261108.1 to 5.20261115.1 in /ecosystem-tests/cloudflare-worker ([#3178](https://github.com/openai/openai-node/issues/3178)) ([67e4f46](https://github.com/openai/openai-node/commit/67e4f4661788700eb979877f37432e07abc38f02))
+* **deps-dev:** bump puppeteer from 25.16.0 to 25.17.0 in /ecosystem-tests/browser-direct-import ([#3177](https://github.com/openai/openai-node/issues/3177)) ([8e69318](https://github.com/openai/openai-node/commit/8e693181dc1987c07ff3e6fe45c81a3095f502bf))
+* **deps-dev:** bump puppeteer from 25.16.0 to 25.17.0 in /ecosystem-tests/ts-browser-webpack ([#3184](https://github.com/openai/openai-node/issues/3184)) ([1cb07cb](https://github.com/openai/openai-node/commit/1cb07cb72808d4200fd83d7af3a09d551935c452))
+* **deps-dev:** bump wrangler from 4.158.0 to 4.162.0 in /ecosystem-tests/cloudflare-worker ([#3180](https://github.com/openai/openai-node/issues/3180)) ([1a8a0ec](https://github.com/openai/openai-node/commit/1a8a0ecab1b2fe7cc113f0d19e8c41b3cdfb63ed))
+* **deps:** bump next from 15.5.28 to 15.5.29 in /ecosystem-tests/vercel-edge ([#3172](https://github.com/openai/openai-node/issues/3172)) ([5c947ce](https://github.com/openai/openai-node/commit/5c947ce664a9986c05745f902ba74f8bc403ce17))
+
 ## [7.62.0](https://github.com/openai/openai-node/compare/v7.61.0...v7.62.0) (2026-11-19)
 
 

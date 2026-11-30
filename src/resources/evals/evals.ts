@@ -357,8 +357,7 @@ export interface EvalStoredCompletionsDataSourceConfig {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -372,7 +371,7 @@ export interface EvalStoredCompletionsDataSourceConfig {
  *
  * - Improve the quality of my chatbot
  * - See how well my chatbot handles customer support
- * - Check if o4-mini is better at my usecase than gpt-6-astra
+ * - Compare how different models perform on the same task
  */
 export interface EvalCreateResponse {
   /**
@@ -395,8 +394,7 @@ export interface EvalCreateResponse {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -447,8 +445,7 @@ export namespace EvalCreateResponse {
 
     /**
      * Set of 16 key-value pairs that can be attached to an object. This can be useful
-     * for storing additional information about the object in a structured format, and
-     * querying for objects via API or the dashboard.
+     * for storing additional information about the object in a structured format.
      *
      * Keys are strings with a maximum length of 64 characters. Values are strings with
      * a maximum length of 512 characters.
@@ -493,7 +490,7 @@ export namespace EvalCreateResponse {
  *
  * - Improve the quality of my chatbot
  * - See how well my chatbot handles customer support
- * - Check if o4-mini is better at my usecase than gpt-6-astra
+ * - Compare how different models perform on the same task
  */
 export interface EvalRetrieveResponse {
   /**
@@ -516,8 +513,7 @@ export interface EvalRetrieveResponse {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -568,8 +564,7 @@ export namespace EvalRetrieveResponse {
 
     /**
      * Set of 16 key-value pairs that can be attached to an object. This can be useful
-     * for storing additional information about the object in a structured format, and
-     * querying for objects via API or the dashboard.
+     * for storing additional information about the object in a structured format.
      *
      * Keys are strings with a maximum length of 64 characters. Values are strings with
      * a maximum length of 512 characters.
@@ -614,7 +609,7 @@ export namespace EvalRetrieveResponse {
  *
  * - Improve the quality of my chatbot
  * - See how well my chatbot handles customer support
- * - Check if o4-mini is better at my usecase than gpt-6-astra
+ * - Compare how different models perform on the same task
  */
 export interface EvalUpdateResponse {
   /**
@@ -637,8 +632,7 @@ export interface EvalUpdateResponse {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -689,8 +683,7 @@ export namespace EvalUpdateResponse {
 
     /**
      * Set of 16 key-value pairs that can be attached to an object. This can be useful
-     * for storing additional information about the object in a structured format, and
-     * querying for objects via API or the dashboard.
+     * for storing additional information about the object in a structured format.
      *
      * Keys are strings with a maximum length of 64 characters. Values are strings with
      * a maximum length of 512 characters.
@@ -735,7 +728,7 @@ export namespace EvalUpdateResponse {
  *
  * - Improve the quality of my chatbot
  * - See how well my chatbot handles customer support
- * - Check if o4-mini is better at my usecase than gpt-6-astra
+ * - Compare how different models perform on the same task
  */
 export interface EvalListResponse {
   /**
@@ -758,8 +751,7 @@ export interface EvalListResponse {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -810,8 +802,7 @@ export namespace EvalListResponse {
 
     /**
      * Set of 16 key-value pairs that can be attached to an object. This can be useful
-     * for storing additional information about the object in a structured format, and
-     * querying for objects via API or the dashboard.
+     * for storing additional information about the object in a structured format.
      *
      * Keys are strings with a maximum length of 64 characters. Values are strings with
      * a maximum length of 512 characters.
@@ -881,8 +872,7 @@ export interface EvalCreateParams {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -1108,8 +1098,7 @@ export namespace EvalCreateParams {
 export interface EvalUpdateParams {
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.

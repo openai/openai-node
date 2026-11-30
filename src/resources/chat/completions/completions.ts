@@ -188,8 +188,13 @@ export class Completions extends APIResource {
    * ```ts
    * const chatCompletion = await client.chat.completions.create(
    *   {
-   *     messages: [{ content: 'string', role: 'developer' }],
-   *     model: 'gpt-6-astra',
+   *     model: 'gpt-6.2-astra',
+   *     messages: [
+   *       {
+   *         role: 'user',
+   *         content: 'Say hello in one sentence.',
+   *       },
+   *     ],
    *   },
    * );
    * ```
@@ -568,8 +573,7 @@ export interface ChatCompletion {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -2349,9 +2353,9 @@ export interface ChatCompletionCreateParamsBase {
   messages: Array<ChatCompletionMessageParam>;
 
   /**
-   * Model ID used to generate the response, like `gpt-6-astra` or `o3`. OpenAI
-   * offers a wide range of models with different capabilities, performance
-   * characteristics, and price points. Refer to the
+   * Model ID used to generate the response, like `gpt-6.2-astra`. OpenAI offers a
+   * wide range of models with different capabilities, performance characteristics,
+   * and price points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
    * compare available models.
    */
@@ -2436,8 +2440,7 @@ export interface ChatCompletionCreateParamsBase {
 
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.
@@ -2608,7 +2611,7 @@ export interface ChatCompletionCreateParamsBase {
   service_tier?: 'auto' | 'default' | 'flex' | 'scale' | 'priority' | 'fast' | null;
 
   /**
-   * Not supported with latest reasoning models `o3` and `o4-mini`.
+   * Not supported with reasoning models `o3` and `o4-mini`.
    *
    * Up to 4 sequences where the API will stop generating further tokens. The
    * returned text will not contain the stop sequence.
@@ -2922,8 +2925,7 @@ export interface ChatCompletionCreateParamsStreaming extends ChatCompletionCreat
 export interface ChatCompletionUpdateParams {
   /**
    * Set of 16 key-value pairs that can be attached to an object. This can be useful
-   * for storing additional information about the object in a structured format, and
-   * querying for objects via API or the dashboard.
+   * for storing additional information about the object in a structured format.
    *
    * Keys are strings with a maximum length of 64 characters. Values are strings with
    * a maximum length of 512 characters.

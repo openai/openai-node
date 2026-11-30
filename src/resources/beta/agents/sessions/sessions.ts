@@ -258,9 +258,9 @@ export class Sessions extends APIResource {
   }
 
   /**
-   * Updates session tools, metadata, model, reasoning effort, service tier, or the
-   * default prompt cache lifetime. Model settings apply to subsequent turns. Omitted
-   * fields are unchanged. See
+   * Updates session tools, vaults, metadata, model, reasoning effort, service tier,
+   * or the default prompt cache lifetime. Model settings apply to subsequent turns.
+   * Omitted fields are unchanged. See
    * [managing sessions](https://developers.openai.com/api/docs/guides/agents-api/sessions/manage).
    *
    * @example
@@ -493,6 +493,12 @@ export interface SessionCreateParamsBase {
   review?: 'none' | 'auto_review';
 
   /**
+   * Optional spending limit in USD cents. Omission or null creates an unlimited
+   * session.
+   */
+  spend_control?: SessionCreateParams.SpendControl | null;
+
+  /**
    * Whether to stream session events as server-sent events. Defaults to `false`.
    */
   stream?: boolean;
@@ -567,7 +573,7 @@ export namespace SessionCreateParams {
 
     /**
      * Tools available to the agent. Omit to inherit, or pass null to clear them. The
-     * resolved tool list must fit within 3 MiB (3,145,728 bytes) of compact UTF-8
+     * resolved tool list must fit within 8 MiB (8,388,608 bytes) of compact UTF-8
      * JSON.
      */
     tools?: Array<AgentsAPI.AgentToolParam> | null;
@@ -609,6 +615,17 @@ export namespace SessionCreateParams {
      * Minimum lifetime for new prompt cache entries. Defaults to 30 minutes.
      */
     ttl?: '30m' | '12h';
+  }
+
+  /**
+   * Optional spending limit in USD cents. Omission or null creates an unlimited
+   * session.
+   */
+  export interface SpendControl {
+    /**
+     * Positive USD cents, or null to remove the limit.
+     */
+    limit: number | null;
   }
 
   /**
@@ -668,6 +685,18 @@ export interface SessionUpdateParams {
    *   fallbacks.
    */
   review?: 'none' | 'auto_review';
+
+  /**
+   * Omit to retain the limit; null or a null limit removes it without resetting
+   * spend.
+   */
+  spend_control?: SessionUpdateParams.SpendControl | null;
+
+  /**
+   * Replaces the session's referenced vaults. Omit to retain them; null or [] clears
+   * them.
+   */
+  vault_ids?: Array<string> | null;
 }
 
 export namespace SessionUpdateParams {
@@ -726,6 +755,17 @@ export namespace SessionUpdateParams {
      * Minimum lifetime for new prompt cache entries. Defaults to 30 minutes.
      */
     ttl?: '30m' | '12h';
+  }
+
+  /**
+   * Omit to retain the limit; null or a null limit removes it without resetting
+   * spend.
+   */
+  export interface SpendControl {
+    /**
+     * Positive USD cents, or null to remove the limit.
+     */
+    limit: number | null;
   }
 }
 
