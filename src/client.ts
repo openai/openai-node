@@ -2664,6 +2664,8 @@ export class OpenAI {
   conversations: API.Conversations = new API.Conversations(this);
   /**
    * Manage and run evals in the OpenAI platform.
+   *
+   * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
    */
   evals: API.Evals = new API.Evals(this);
   containers: API.Containers = new API.Containers(this);
