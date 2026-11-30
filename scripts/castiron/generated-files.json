@@ -7,7 +7,7 @@
     },
     "src/client.ts": {
       "mode": "100644",
-      "sha256": "c00a0e31a54dfb053c19066e5d49b95353e7d02e4ccd07bbb103d6cba4263c52"
+      "sha256": "6d3a19ef88a5b3083a8c72d7b8c9bfe6d03e4f7380850b7f7ebeb39c504d4cdb"
     },
     "src/internal/data-residency.ts": {
       "mode": "100644",
@@ -475,7 +475,7 @@
     },
     "src/resources/beta/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "2894bd9dbefa93e384c67380dfc22ff81cc819d59981894f37432c8ea543a873"
+      "sha256": "4a36e5ed926acf142792ab50ee3155b1adc570daa8f7e7dcb0d8a75e1c7a4228"
     },
     "src/resources/beta/responses/ws-base.ts": {
       "mode": "100644",
@@ -615,7 +615,7 @@
     },
     "src/resources/evals/evals.ts": {
       "mode": "100644",
-      "sha256": "5cf9fb1d49e89c5a9d84331595162f334c1096892f707d9d9a53c71cd0bba212"
+      "sha256": "9a6cb988cb87617c528a8532fd611de17b27d0e80ce2284f58e62c1b55e5f7f1"
     },
     "src/resources/evals/index.ts": {
       "mode": "100644",
@@ -631,11 +631,11 @@
     },
     "src/resources/evals/runs/output-items.ts": {
       "mode": "100644",
-      "sha256": "6e2164033ff520feb2b2ff5725a0642be9efc9eee2bcce907464d0bfece1367f"
+      "sha256": "a3dd7e0bd5574968f06d0c553ba74944df869e51f5a552eac6ad886400fafedb"
     },
     "src/resources/evals/runs/runs.ts": {
       "mode": "100644",
-      "sha256": "ce59fe85f0de0a8a639370c3a15cd6ad9f00c77bde6389038f21f6540f4a7f0c"
+      "sha256": "52f0eae5e60eb87fd5e6d1a3b0aa059459f1421b957b8aa6313b23b3e00f951b"
     },
     "src/resources/files.ts": {
       "mode": "100644",
@@ -827,11 +827,11 @@
     },
     "src/resources/realtime/calls.ts": {
       "mode": "100644",
-      "sha256": "84b09f99bf6f894788cc251e12e613a47a180447ae443a1c6132ed1db0ac9c26"
+      "sha256": "abe19245d3519872363136d8da63e5329d22edd0192c2512bef742f2a4df3449"
     },
     "src/resources/realtime/client-secrets.ts": {
       "mode": "100644",
-      "sha256": "374cd58df77f58f0b5fa26bd70b9551620eea7ba1dffc8077122b13a34da3661"
+      "sha256": "342a253e2f3eb01963f9e554ef884d1dee23c1b938682e67ab2b1e94255c4b2d"
     },
     "src/resources/realtime/index.ts": {
       "mode": "100644",
@@ -839,7 +839,7 @@
     },
     "src/resources/realtime/realtime.ts": {
       "mode": "100644",
-      "sha256": "ae36223bbaeff4e23ed1a88689a9680fae2f708b478edbe43649bc1b7fb8d635"
+      "sha256": "77bf531e5eef2595aed30d75673198c4f45aff3f22e272f8e7f86611919968d8"
     },
     "src/resources/realtime/translations.ts": {
       "mode": "100644",
@@ -887,7 +887,7 @@
     },
     "src/resources/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "9b174ce67f2a3cf3b63aa8e119db9b06d609013f563656ae96efe2c85d7434fd"
+      "sha256": "58466f577506bdcbe32cbe149589c7ca531861cf2bf0037398583c3fbf6e58fa"
     },
     "src/resources/responses/ws-base.ts": {
       "mode": "100644",

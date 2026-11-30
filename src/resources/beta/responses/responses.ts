@@ -1797,8 +1797,11 @@ export interface BetaResponse {
   previous_response_id?: string | null;
 
   /**
-   * Reference to a prompt template and its variables.
-   * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+   * @deprecated Reference to a prompt template and its variables.
+   *
+   * This field is deprecated in favor of
+   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
    */
   prompt?: BetaResponsePrompt | null;
 
@@ -10371,8 +10374,11 @@ export namespace BetaResponseOutputTextAnnotationAddedEvent {
 }
 
 /**
- * Reference to a prompt template and its variables.
- * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+ * @deprecated Reference to a prompt template and its variables.
+ *
+ * This field is deprecated in favor of
+ * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+ * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
  */
 export interface BetaResponsePrompt {
   /**
@@ -13330,8 +13336,11 @@ export namespace BetaResponsesClientEvent {
     previous_response_id?: string | null;
 
     /**
-     * Reference to a prompt template and its variables.
-     * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+     * @deprecated Reference to a prompt template and its variables.
+     *
+     * This field is deprecated in favor of
+     * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+     * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
      */
     prompt?: ResponsesAPI.BetaResponsePrompt | null;
 
@@ -15822,8 +15831,11 @@ export interface ResponseCreateParamsBase {
   previous_response_id?: string | null;
 
   /**
-   * Body param: Reference to a prompt template and its variables.
-   * [Learn more](https://developers.openai.com/api/docs/guides/text?api-mode=responses#version-prompts-in-code).
+   * @deprecated Body param: Reference to a prompt template and its variables.
+   *
+   * This field is deprecated in favor of
+   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
    */
   prompt?: BetaResponsePrompt | null;
 
