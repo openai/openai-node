@@ -1,5 +1,36 @@
 # Changelog
 
+## [7.67.0](https://github.com/openai/openai-node/compare/v7.66.0...v7.67.0) (2026-12-01)
+
+
+### Features
+
+* **api:** add health alert rules and notification retrieval ([#3216](https://github.com/openai/openai-node/issues/3216)) ([88cd404](https://github.com/openai/openai-node/commit/88cd4046b72c2fbfa826393d16e67ad67fff0861))
+
+
+### Bug Fixes
+
+* **deps-dev:** bump http-proxy-middleware from 2.0.10 to 2.0.12 in /ecosystem-tests/ts-browser-webpack ([#3217](https://github.com/openai/openai-node/issues/3217)) ([9e2f97e](https://github.com/openai/openai-node/commit/9e2f97e2e1c6aacface95366ff72b32e6300adc3))
+* **deps-dev:** bump terser from 5.51.2 to 5.51.4 in /ecosystem-tests/ts-browser-webpack ([#3218](https://github.com/openai/openai-node/issues/3218)) ([8fdcfe8](https://github.com/openai/openai-node/commit/8fdcfe8c4ef8b00d02e5b8547d674a5c0116d861))
+* **deps-dev:** bump webpack-dev-middleware from 7.4.5 to 7.4.6 in /ecosystem-tests/ts-browser-webpack ([#3211](https://github.com/openai/openai-node/issues/3211)) ([41d38b7](https://github.com/openai/openai-node/commit/41d38b7e12948f6e61bc64617532a7c021a40686))
+* **deps-dev:** bump wrangler from 4.162.0 to 4.166.0 in /ecosystem-tests/cloudflare-worker ([#3200](https://github.com/openai/openai-node/issues/3200)) ([f021903](https://github.com/openai/openai-node/commit/f021903e918365d12bed0d3d10fa9faa84477808))
+* **deps:** bump @azure/identity from 4.14.0 to 4.14.1 ([#3208](https://github.com/openai/openai-node/issues/3208)) ([093adfc](https://github.com/openai/openai-node/commit/093adfc4ee7524d495d959155cf6d52bce59eb8f))
+
+
+### Chores
+
+* **api:** use GPT-6.2 Sol in API reference examples ([#3214](https://github.com/openai/openai-node/issues/3214)) ([1d6a0a1](https://github.com/openai/openai-node/commit/1d6a0a18e89a81193343025dab3e4153b8e9f48e))
+
+
+### Documentation
+
+* use GPT-6.2 Sol in SDK examples ([#3213](https://github.com/openai/openai-node/issues/3213)) ([570a24a](https://github.com/openai/openai-node/commit/570a24a4e532eeecd8f9f1aa620c8185addbb948))
+
+
+### Refactors
+
+* **examples:** standardize TypeScript packages and live tests ([#3215](https://github.com/openai/openai-node/issues/3215)) ([c415c96](https://github.com/openai/openai-node/commit/c415c961c5acff40336e9ada67a4da6110717eaa))
+
 ## [7.66.0](https://github.com/openai/openai-node/compare/v7.65.0...v7.66.0) (2026-11-30)
 
 
