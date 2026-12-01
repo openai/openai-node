@@ -172,7 +172,7 @@ export class Responses extends APIResource {
    * @example
    * ```ts
    * const response = await client.responses.create({
-   *   model: 'gpt-6.2-astra',
+   *   model: 'gpt-6.2-sol',
    *   input: 'Write a one-sentence bedtime story about a unicorn.',
    * });
    * ```
@@ -452,7 +452,7 @@ export class Responses extends APIResource {
    * @example
    * ```ts
    * const compactedResponse = await client.responses.compact({
-   *   model: 'gpt-6-astra',
+   *   model: 'gpt-6.2-sol',
    * });
    * ```
    */

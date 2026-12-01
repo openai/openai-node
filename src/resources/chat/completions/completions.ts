@@ -188,7 +188,7 @@ export class Completions extends APIResource {
    * ```ts
    * const chatCompletion = await client.chat.completions.create(
    *   {
-   *     model: 'gpt-6.2-astra',
+   *     model: 'gpt-6.2-sol',
    *     messages: [
    *       {
    *         role: 'user',

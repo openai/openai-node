@@ -2389,7 +2389,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CreateChatCompletionRequest'
             example:
-              model: gpt-6.2-astra
+              model: gpt-6.2-sol
               messages:
               - role: user
                 content: Say hello in one sentence.
@@ -20208,7 +20208,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CreateResponse'
             example:
-              model: gpt-6.2-astra
+              model: gpt-6.2-sol
               input: Write a one-sentence bedtime story about a unicorn.
       responses:
         '200':
@@ -29879,6 +29879,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CompactResponseMethodPublicBody'
+            example:
+              model: gpt-6.2-sol
       responses:
         '200':
           description: Success
@@ -36729,7 +36731,7 @@ paths:
             schema:
               $ref: '#/components/schemas/BetaCreateResponse'
             example:
-              model: gpt-6.2-astra
+              model: gpt-6.2-sol
               input: Write a one-sentence bedtime story about a unicorn.
       responses:
         '200':
@@ -38342,6 +38344,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BetaCompactResponseMethodPublicBody'
+            example:
+              model: gpt-6.2-sol
       responses:
         '200':
           description: Success
