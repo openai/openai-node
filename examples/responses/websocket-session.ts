@@ -18,7 +18,7 @@ async function run() {
   try {
     await once(connection.socket.platformSocket, 'open', { signal });
     const lane = session.lane('conversation');
-    const model = process.env['OPENAI_WEBSOCKET_TEST_MODEL'] ?? 'gpt-4o-mini';
+    const model = process.env['OPENAI_WEBSOCKET_TEST_MODEL'] ?? 'gpt-6.2-sol';
     lane.create({ model, input: 'Remember the example delivery day: Tuesday.', store: false });
     const first = await lane.finalResponse({ signal });
     if (first.status !== 'completed') {

@@ -32,7 +32,7 @@ const UISchema: z.ZodType<UI> = z.lazy(() =>
 
 async function main() {
   const completion = await openai.chat.completions.parse({
-    model: 'gpt-4o-2024-08-06',
+    model: 'gpt-6.2-sol',
     messages: [
       {
         role: 'system',

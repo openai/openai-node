@@ -14,7 +14,7 @@ import OpenAI from 'openai';
 const client = new OpenAI();
 
 const stream = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'Explain how HTTP streaming works.',
   stream: true,
 });
@@ -40,7 +40,7 @@ events, then call `finalResponse()` to access the complete accumulated response:
 ```ts
 const stream = client.responses
   .stream({
-    model: 'gpt-5.5',
+    model: 'gpt-6.2-sol',
     input: 'List three reasons to use TypeScript.',
   })
   .on('response.output_text.delta', (event) => {
@@ -82,7 +82,7 @@ Wrap stream iteration or `finalResponse()` in `try`/`catch` to handle request an
 
 ```ts
 const stream = client.responses.stream({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'Describe cooperative cancellation.',
 });
 
@@ -109,7 +109,7 @@ Call `stream.abort()` to stop the helper, or pass an `AbortSignal` as a request 
 const controller = new AbortController();
 
 const stream = client.responses.stream(
-  { model: 'gpt-5.5', input: 'Write a detailed implementation plan.' },
+  { model: 'gpt-6.2-sol', input: 'Write a detailed implementation plan.' },
   { signal: controller.signal },
 );
 
@@ -126,7 +126,7 @@ response ID and the latest event sequence number:
 
 ```ts
 const initial = client.responses.stream({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'Produce a comprehensive migration plan.',
   background: true,
 });
@@ -210,7 +210,7 @@ export async function POST(request: Request) {
   const { input } = await request.json();
 
   const stream = await client.responses.create({
-    model: 'gpt-5.5',
+    model: 'gpt-6.2-sol',
     input,
     stream: true,
   });

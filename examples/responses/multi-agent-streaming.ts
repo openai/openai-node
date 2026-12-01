@@ -10,7 +10,7 @@ Delegate each proposal to a separate agent, then compare speed, cost, reliabilit
 
 async function main() {
   const stream = await client.beta.responses.create({
-    model: 'gpt-5.6-sol',
+    model: 'gpt-6.2-sol',
     input,
     multi_agent: { enabled: true },
     stream: true,

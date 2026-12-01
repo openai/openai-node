@@ -21,7 +21,7 @@ function terminalEvent(status: TerminalStatus): TerminalEvent {
     incomplete_details: status === 'incomplete' ? { reason: 'max_output_tokens' } : null,
     instructions: null,
     metadata: null,
-    model: 'gpt-5.6-sol',
+    model: 'gpt-6.2-sol',
     output: [],
     parallel_tool_calls: true,
     temperature: null,
@@ -102,7 +102,7 @@ async function runExample(events: readonly BetaResponseStreamEvent[], ending: 'd
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({
       url: '/v1/responses?beta=true',
-      body: { model: 'gpt-5.6-sol', multi_agent: { enabled: true }, stream: true },
+      body: { model: 'gpt-6.2-sol', multi_agent: { enabled: true }, stream: true },
     });
     expect(stdout + stderr).not.toContain('synthetic-example-key');
     return { exitCode, stdout, stderr };

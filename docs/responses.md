@@ -9,7 +9,7 @@ import OpenAI from 'openai';
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   instructions: 'Answer clearly and briefly.',
   input: 'What makes a promise settle?',
 });
@@ -26,13 +26,13 @@ Pass `previous_response_id` when the API should use a previous response as conte
 
 ```ts
 const first = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   instructions: 'Answer clearly and briefly.',
   input: 'What is a JavaScript promise?',
 });
 
 const next = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   instructions: 'Answer clearly and briefly.',
   previous_response_id: first.id,
   input: 'How does that differ from an async function?',
@@ -57,12 +57,12 @@ import type { ResponseInputItem } from 'openai/resources/responses/responses';
 const client = new OpenAI();
 const input: ResponseInputItem[] = [{ role: 'user', content: 'Write a short Python prime checker.' }];
 
-const first = await client.responses.create({ model: 'gpt-5.5', input });
+const first = await client.responses.create({ model: 'gpt-6.2-sol', input });
 
 input.push(...toResponseInputItems(first.output));
 input.push({ role: 'user', content: 'Add type hints.' });
 
-const next = await client.responses.create({ model: 'gpt-5.5', input });
+const next = await client.responses.create({ model: 'gpt-6.2-sol', input });
 console.log(next.output_text);
 ```
 
@@ -76,7 +76,7 @@ check its status or retrieve its output later:
 
 ```ts
 const started = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'Analyze the supplied requirements and propose an implementation.',
   background: true,
 });
@@ -148,7 +148,7 @@ socket.on('event', (event) => {
 
 socket.send({
   type: 'response.create',
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'Explain the difference between SSE and WebSockets.',
 });
 ```

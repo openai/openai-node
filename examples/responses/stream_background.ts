@@ -6,7 +6,7 @@ const openai = new OpenAI();
 
 async function main() {
   const runner = openai.responses.stream({
-    model: 'gpt-4o-2024-08-06',
+    model: 'gpt-6.2-sol',
     input: 'solve 8x + 31 = 2',
     background: true,
   });

@@ -124,7 +124,7 @@ test.each(cases)('structured-output tool example: $name', async ({ output, succe
         incomplete_details: status === 'incomplete' ? { reason: 'max_output_tokens' } : null,
         instructions: null,
         metadata: {},
-        model: 'gpt-4o-2024-08-06',
+        model: 'gpt-6.2-sol',
         output,
         parallel_tool_calls: true,
         temperature: 1,

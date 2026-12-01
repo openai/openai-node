@@ -73,7 +73,7 @@ function completed(responseID: string, output: Response['output'] = []): Respons
       incomplete_details: null,
       instructions: null,
       metadata: null,
-      model: 'gpt-5.2',
+      model: 'gpt-6.2-sol',
       output,
       output_text: '',
       parallel_tool_calls: false,
