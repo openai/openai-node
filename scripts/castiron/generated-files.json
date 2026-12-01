@@ -3,7 +3,7 @@
   "files": {
     "api.md": {
       "mode": "100644",
-      "sha256": "ea87ce7adfb9e76ecf2f9068f4cfe6da068139f3d7e90b14a59791dcced613b3"
+      "sha256": "25fed7420d5dd498f8ab4b3da1e88a5e6bb5f3913cbc919213d9caac8024faf1"
     },
     "src/client.ts": {
       "mode": "100644",
@@ -81,9 +81,29 @@
       "mode": "100644",
       "sha256": "9c1eae23d5e88b9de36dc35302938b313e9b0da3a4b0f9b441c02ad0e47664c3"
     },
+    "src/resources/admin/organization/health.ts": {
+      "mode": "100644",
+      "sha256": "f3abffdd46b37454e966849b4bd8c08cefeb40a49a9b409ab229a06948b8a8c5"
+    },
+    "src/resources/admin/organization/health/alert-rules.ts": {
+      "mode": "100644",
+      "sha256": "5cbe36d9d4b407734f396ef2ad6ce8856110b0a1d0b9558f2d91a2c97cf13f48"
+    },
+    "src/resources/admin/organization/health/alerts.ts": {
+      "mode": "100644",
+      "sha256": "cdec0791d0947a46e09d33baf4f4d645dbef6adc5cfe26f50d468d3cf7dcab70"
+    },
+    "src/resources/admin/organization/health/health.ts": {
+      "mode": "100644",
+      "sha256": "5869979946a334cfd14606b681a2a84fb3b445d310607cf1473bfdca6000698c"
+    },
+    "src/resources/admin/organization/health/index.ts": {
+      "mode": "100644",
+      "sha256": "a4bda19d45f5bea6b8d554f531d7468371fc2731aec7216141a67032f77b6094"
+    },
     "src/resources/admin/organization/index.ts": {
       "mode": "100644",
-      "sha256": "be323c91d7ffa1380aec0c426ef8d26128acb01e2c2a5fcff02bce73ca166766"
+      "sha256": "6efed32ddd61e05c2f5d13437808ae747e12632bc686fa3a47e0ffa4e2c97f07"
     },
     "src/resources/admin/organization/invites.ts": {
       "mode": "100644",
@@ -91,7 +111,7 @@
     },
     "src/resources/admin/organization/organization.ts": {
       "mode": "100644",
-      "sha256": "dea5b9aa203db9bbbb34bc265d20cda04c4f170d1cc2a92982bf764a4de8ba57"
+      "sha256": "6022f6659e217cd2df0b30d0d775c51d07708bdb23586d2a4ecc58f6112f7152"
     },
     "src/resources/admin/organization/projects.ts": {
       "mode": "100644",
@@ -125,13 +145,33 @@
       "mode": "100644",
       "sha256": "95a03b0ec3b49b5b31fd725f7329e6d1cf7bb6398af7e95acc0e318b1d9c5f3d"
     },
+    "src/resources/admin/organization/projects/health.ts": {
+      "mode": "100644",
+      "sha256": "f3abffdd46b37454e966849b4bd8c08cefeb40a49a9b409ab229a06948b8a8c5"
+    },
+    "src/resources/admin/organization/projects/health/alert-rules.ts": {
+      "mode": "100644",
+      "sha256": "a5993da989f09c732dc8041fb1699bf164512b6d1071b9d3aed706946fe98c7b"
+    },
+    "src/resources/admin/organization/projects/health/alerts.ts": {
+      "mode": "100644",
+      "sha256": "1f79f9b9c770acd94adcd12b8f7d5e614bca0f82148dad1d0380eb65de30d62f"
+    },
+    "src/resources/admin/organization/projects/health/health.ts": {
+      "mode": "100644",
+      "sha256": "5f9bf4053c4d62391889edae14fac82f162e0a1feaae68b4c7712cb1846e2e16"
+    },
+    "src/resources/admin/organization/projects/health/index.ts": {
+      "mode": "100644",
+      "sha256": "12a6b8b5deda00a098ed0036837c31514e5b4a771b7b67a356535e69a97a9c02"
+    },
     "src/resources/admin/organization/projects/hosted-tool-permissions.ts": {
       "mode": "100644",
       "sha256": "906760f8ff2cf12c35a3dffc83b7173f20cc886cdf3f966fdaf96fe9aa8aae43"
     },
     "src/resources/admin/organization/projects/index.ts": {
       "mode": "100644",
-      "sha256": "ecde51c9c12738a91e6c958fdf7ddc5964c8ea3ad3093965c792aad79ef1abdc"
+      "sha256": "7aa54755f6264476ed5f39f1e6a4bd51de635006aedb25963552dad208e36afb"
     },
     "src/resources/admin/organization/projects/model-permissions.ts": {
       "mode": "100644",
@@ -139,7 +179,7 @@
     },
     "src/resources/admin/organization/projects/projects.ts": {
       "mode": "100644",
-      "sha256": "710ba75edc0d5d46b0917e36bf3364dc8ce9f5be6748f6bc2a36f0bf8c015bee"
+      "sha256": "e0486f43dd6621859fe93d8aa51ecc1b9659d21292905018378bfb947654c7cf"
     },
     "src/resources/admin/organization/projects/rate-limits.ts": {
       "mode": "100644",
@@ -999,7 +1039,7 @@
     },
     "src/resources/webhooks/api.md": {
       "mode": "100644",
-      "sha256": "de672694eef6d3fdb5ac6a7bf71a2ae1e6ba479190930f81b7024bf3d3ee0a23"
+      "sha256": "68f21a49e8c87143222f57506fd3ee18ff2894118954acc1dee3c86356e8a8d5"
     },
     "src/resources/webhooks/event-types.ts": {
       "mode": "100644",
@@ -1011,7 +1051,7 @@
     },
     "src/resources/webhooks/webhooks.ts": {
       "mode": "100644",
-      "sha256": "5504c0b34268ff5aad45c557dc830a0e7838093c5e44b589e51a86a65eb5b008"
+      "sha256": "82e508f24d642d46e1f90888aaacacbf120d20ba569668e8384c05797624503b"
     },
     "tests/api-resources/admin/organization/admin-api-keys.test.ts": {
       "mode": "100644",
@@ -1049,6 +1089,10 @@
       "mode": "100644",
       "sha256": "59d81de998058342122c5ddacd9e5d3a89f8ed7d9f5792fb25faa7aa7574c6a8"
     },
+    "tests/api-resources/admin/organization/health/alert-rules.test.ts": {
+      "mode": "100644",
+      "sha256": "f86bd6b990c72075dec98abbb29ae2513736ca13d8bdf2308c9a7f711f3a9109"
+    },
     "tests/api-resources/admin/organization/invites.test.ts": {
       "mode": "100644",
       "sha256": "1b2f205e1877661de17dfcaa0ba3fe493d03a6cd2334afec5275eb1b570358e9"
@@ -1072,6 +1116,14 @@
     "tests/api-resources/admin/organization/projects/groups/roles.test.ts": {
       "mode": "100644",
       "sha256": "efa6c23c65c176c26321a8f0d83488a9a360a82c23b3f3ce52bf6e24360ae4f1"
+    },
+    "tests/api-resources/admin/organization/projects/health/alert-rules.test.ts": {
+      "mode": "100644",
+      "sha256": "19e6eaa82a25fd06b84daa42598b722331dadaa16415f8cec297f1c61f110952"
+    },
+    "tests/api-resources/admin/organization/projects/health/alerts.test.ts": {
+      "mode": "100644",
+      "sha256": "e50ac31f2776611c6d3c4fe1ea1797f1a1ed13425f7246fe5ab66ba84483042a"
     },
     "tests/api-resources/admin/organization/projects/hosted-tool-permissions.test.ts": {
       "mode": "100644",
@@ -1455,7 +1507,7 @@
     },
     "tests/api-resources/webhooks/webhooks.test.ts": {
       "mode": "100644",
-      "sha256": "06d56bf06a82f947cb24a4be4e0e4576394f3976c375834c6bbde19b9d0ac896"
+      "sha256": "d7f9629bb777b9bb2f761c20ff4e65413f167f4dea6c54f9f4ec85149590e9ea"
     },
     "tests/lib/data-residency.test.ts": {
       "mode": "100644",

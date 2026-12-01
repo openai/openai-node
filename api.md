@@ -1732,6 +1732,51 @@ Methods:
 - <code title="post /organization/projects/{project_id}/certificates/activate">client.admin.organization.projects.certificates.<a href="./src/resources/admin/organization/projects/certificates.ts">activate</a>(projectID, { ...params }) -> CertificateActivateResponsesPage</code>
 - <code title="post /organization/projects/{project_id}/certificates/deactivate">client.admin.organization.projects.certificates.<a href="./src/resources/admin/organization/projects/certificates.ts">deactivate</a>(projectID, { ...params }) -> CertificateDeactivateResponsesPage</code>
 
+#### Health
+
+##### Alerts
+
+Methods:
+
+- <code title="get /organization/projects/{project_id}/health/alerts/{alert_id}">client.admin.organization.projects.health.alerts.<a href="./src/resources/admin/organization/projects/health/alerts.ts">retrieve</a>(alertID, { ...params }) -> HealthAlert</code>
+
+##### AlertRules
+
+Methods:
+
+- <code title="post /organization/projects/{project_id}/health/alert_rules">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">create</a>(projectID, { ...params }) -> HealthAlertRule</code>
+- <code title="get /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">retrieve</a>(alertRuleID, { ...params }) -> HealthAlertRule</code>
+- <code title="post /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">update</a>(alertRuleID, { ...params }) -> HealthAlertRule</code>
+- <code title="get /organization/projects/{project_id}/health/alert_rules">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">list</a>(projectID, { ...params }) -> HealthAlertRulesPage</code>
+- <code title="delete /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">delete</a>(alertRuleID, { ...params }) -> DeletedHealthAlertRule</code>
+
+### Health
+
+#### Alerts
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/health/alerts.ts">HealthAlert</a></code>
+
+Methods:
+
+- <code title="get /organization/health/alerts/{alert_id}">client.admin.organization.health.alerts.<a href="./src/resources/admin/organization/health/alerts.ts">retrieve</a>(alertID) -> HealthAlert</code>
+
+#### AlertRules
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/health/alert-rules.ts">DeletedHealthAlertRule</a></code>
+- <code><a href="./src/resources/admin/organization/health/alert-rules.ts">HealthAlertRule</a></code>
+
+Methods:
+
+- <code title="post /organization/health/alert_rules">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">create</a>({ ...params }) -> HealthAlertRule</code>
+- <code title="get /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">retrieve</a>(alertRuleID) -> HealthAlertRule</code>
+- <code title="post /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">update</a>(alertRuleID, { ...params }) -> HealthAlertRule</code>
+- <code title="get /organization/health/alert_rules">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">list</a>({ ...params }) -> HealthAlertRulesPage</code>
+- <code title="delete /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">delete</a>(alertRuleID, { ...params }) -> DeletedHealthAlertRule</code>
+
 # [Responses](src/resources/responses/api.md)
 
 # [Live](src/resources/live/api.md)
