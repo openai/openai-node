@@ -159,7 +159,7 @@ function createAzureWebSocket(
  * sending Realtime client events.
  */
 export class OpenAIRealtimeWebSocket extends OpenAIRealtimeEmitter {
-  /** Secure Realtime WebSocket URL; Azure authentication query parameters are redacted. */
+  /** Realtime WebSocket URL; Azure authentication query parameters are redacted. */
   url: URL;
 
   /** Underlying runtime-native WebSocket instance for connection lifecycle events. */
@@ -238,10 +238,11 @@ export class OpenAIRealtimeWebSocket extends OpenAIRealtimeEmitter {
         throw new OpenAIError('Realtime browser connections require an ephemeral credential.');
       }
       const url = capturedURL ?? buildRealtimeURL(connectionClient, props);
+      const configuredProtocol = url.protocol;
       props.onURL?.(url);
       validateRealtimeRecovery(props, url);
-      if (url.protocol !== 'wss:') {
-        throw new OpenAIError('Realtime WebSocket URLs must use the wss: protocol.');
+      if (url.protocol !== 'wss:' && (url.protocol !== 'ws:' || configuredProtocol !== 'ws:')) {
+        throw new OpenAIError('Realtime WebSocket URLs must use wss: unless ws: is explicitly configured.');
       }
       assertBedrockWebSocketOrigin(connectionClient, url);
 

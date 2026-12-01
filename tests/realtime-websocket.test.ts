@@ -789,9 +789,9 @@ describe('stable Node realtime transcription', () => {
 });
 
 describe('stable browser realtime custom URL builder', () => {
-  test('opens the exact custom URL while preserving authentication and its existing query', () => {
+  test.each(['ws:', 'wss:'])('preserves a custom %s URL, credentials and query', (protocol) => {
     const client = createClient();
-    const customURL = new URL('wss://sap.example.com/deployments/custom/realtime?existing=value');
+    const customURL = new URL(`${protocol}//sap.example.com/deployments/custom/realtime?existing=value`);
     const customBuilder = vi.fn(() => customURL);
 
     const realtime = new StableBrowserRealtime(
@@ -806,13 +806,13 @@ describe('stable browser realtime custom URL builder', () => {
     expect(realtime.url.searchParams.has('model')).toBe(false);
   });
 
-  test('rejects an insecure custom URL before opening a socket', () => {
+  test('rejects an unsupported custom URL before opening a socket', () => {
     expect(
       () =>
         new StableBrowserRealtime(
           {
             model: 'gpt-realtime',
-            buildRealtimeURL: () => new URL('ws://sap.example.com/realtime'),
+            buildRealtimeURL: () => new URL('https://sap.example.com/realtime'),
           },
           createClient(),
         ),
@@ -930,9 +930,9 @@ describe('stable browser realtime custom URL builder', () => {
 });
 
 describe('stable Node realtime custom URL builder', () => {
-  test('opens the exact custom URL while preserving authentication, query, and ws options', () => {
+  test.each(['ws:', 'wss:'])('preserves a custom %s URL, credentials and ws options', (protocol) => {
     const client = createClient();
-    const customURL = new URL('wss://sap.example.com/deployments/custom/realtime?existing=value');
+    const customURL = new URL(`${protocol}//sap.example.com/deployments/custom/realtime?existing=value`);
     const customBuilder = vi.fn(() => customURL);
 
     const realtime = new StableNodeRealtime(
