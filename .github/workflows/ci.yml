@@ -387,7 +387,9 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=openai_examples
           espeak -w "$RUNNER_TEMP/example-speech.wav" 'The quick brown fox jumped over the lazy dogs.'
-          ffmpeg -y -i "$RUNNER_TEMP/example-speech.wav" -ar 24000 -ac 1 -f s16le "$RUNNER_TEMP/example-speech.pcm"
+          # Use a slower, contextual phrase for translation's semantic assertions.
+          espeak -v en-us -s 140 -w "$RUNNER_TEMP/example-translation.wav" 'The red apple is on the table. Please leave the red apple on the table.'
+          ffmpeg -y -i "$RUNNER_TEMP/example-translation.wav" -ar 24000 -ac 1 -f s16le "$RUNNER_TEMP/example-translation.pcm"
 
       - name: Run live examples and ecosystem tests
         run: |
@@ -396,7 +398,7 @@ jobs:
             exit 1
           fi
           export OPENAI_EXAMPLE_AUDIO_WAV="$RUNNER_TEMP/example-speech.wav"
-          export OPENAI_EXAMPLE_AUDIO_PCM="$RUNNER_TEMP/example-speech.pcm"
+          export OPENAI_EXAMPLE_AUDIO_PCM="$RUNNER_TEMP/example-translation.pcm"
           pnpm examples:test --exclude-deferred-providers
           pnpm tsn ecosystem-tests/cli.ts --live --verbose --parallel --jobs=4 --retry=3
         env:
