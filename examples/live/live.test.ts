@@ -52,6 +52,14 @@ test('browser WebRTC example connects to Live and receives a transcript', async 
       .locator('#transcript')
       .filter({ hasText: /quick brown fox/iu })
       .waitFor({ timeout: 120_000 });
+    const segmentIds = await page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll<HTMLDivElement>('#transcript > div[data-segment-id]'),
+        (row) => row.dataset['segmentId'],
+      ),
+    );
+    assert.ok(segmentIds.length > 0, 'Live speech must produce a displayed segment');
+    assert.equal(new Set(segmentIds).size, segmentIds.length, 'Render one row per transcript segment');
     assert.equal(await page.locator('#connect').isDisabled(), true);
     await page.locator('#stop').click();
     assert.equal(await page.locator('#connect').isDisabled(), false);

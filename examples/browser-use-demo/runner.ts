@@ -107,7 +107,7 @@ async function runInBrowser({ origin, apiKey, models, run }: RunOptions) {
     session.checkTarget(args);
     const before = await ensureCurrent(revision, observedView, owner, version, execution);
     if (member === 'click' && label === 'Reserve table') {
-      if (!(await run.askApproval(label ?? member, undefined, owner))) {
+      if (!(await run.askApproval(label, undefined, owner))) {
         throw new Error('The operator refused the action.');
       }
       await ensureCurrent(revision, observedView, owner, version, execution);

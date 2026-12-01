@@ -31,6 +31,8 @@ connect.addEventListener('click', async () => {
   attempt = current;
   connect.disabled = true;
   status.textContent = 'Connecting';
+  const segments = new Map<string, HTMLDivElement>();
+  transcript.replaceChildren();
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     // Microphone permission cannot be aborted; dispose of a late result after Stop.
@@ -45,7 +47,14 @@ connect.addEventListener('click', async () => {
       stream,
       (segment) => {
         if (!current.signal.aborted) {
-          transcript.textContent += `${segment.text}\n`;
+          let row = segments.get(segment.id);
+          if (!row) {
+            row = document.createElement('div');
+            row.dataset['segmentId'] = segment.id;
+            segments.set(segment.id, row);
+            transcript.append(row);
+          }
+          row.textContent = segment.text;
         }
       },
       (event) => {
