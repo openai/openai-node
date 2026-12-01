@@ -167,8 +167,8 @@ interface RealtimeURLBuilderOptions extends RealtimeRecoveryOptions {
   /**
    * Builds the exact WebSocket URL after the connection target has been validated.
    *
-   * Return only a trusted `wss:` URL because the client's credentials are sent to
-   * that endpoint. Model, call ID, transcription intent, and deployment query
+   * Return only a trusted `wss:` or explicitly chosen `ws:` URL because the client's
+   * credentials are sent to that endpoint. Model, call ID, transcription intent, and deployment query
    * parameters are not added to the returned URL.
    */
   buildRealtimeURL?: (
@@ -258,7 +258,7 @@ export type AzureRealtimeConnectionConfig =
  * sessions select their deployment with `model`, transcription sessions use
  * `intent`, and sideband connections use `call_id`.
  *
- * @throws {Error} If the connection target is invalid or a custom URL does not use `wss:`.
+ * @throws {Error} If the connection target is invalid or a custom URL does not use `ws:` or `wss:`.
  */
 export function buildRealtimeURL(
   client: Pick<OpenAI, 'apiKey' | 'baseURL'>,
@@ -286,8 +286,8 @@ export function buildRealtimeURL(
 
   if (config.buildRealtimeURL) {
     const url = new URL(config.buildRealtimeURL(client, config));
-    if (url.protocol !== 'wss:') {
-      throw new Error('Custom Realtime WebSocket URLs must use the wss: protocol.');
+    if (url.protocol !== 'wss:' && url.protocol !== 'ws:') {
+      throw new Error('Custom Realtime WebSocket URLs must use the ws: or wss: protocol.');
     }
     return url;
   }
@@ -306,7 +306,7 @@ export function buildRealtimeURL(
   }
 
   url.hash = '';
-  url.protocol = 'wss';
+  url.protocol = url.protocol === 'ws:' ? 'ws:' : 'wss:';
   // Sideband control connections attach to an existing call via `call_id`.
   if (hasCallID) {
     url.searchParams.set('call_id', config.callID!);

@@ -17,19 +17,19 @@ import type { RealtimeConnectionConfig } from './internal-base';
  * sending client events. Use the stable Realtime helper for Azure sideband calls.
  */
 function assertTrustedRealtimeURL(client: Pick<OpenAI, 'apiKey' | 'baseURL'>, url: URL): void {
-  if (url.protocol !== 'wss:') {
-    throw new Error('Realtime WebSocket URLs must use the wss: protocol.');
+  if (url.protocol !== 'wss:' && url.protocol !== 'ws:') {
+    throw new Error('Realtime WebSocket URLs must use the ws: or wss: protocol.');
   }
 
   const configuredURL = new URL(client.baseURL);
-  configuredURL.protocol = 'wss:';
+  configuredURL.protocol = configuredURL.protocol === 'ws:' ? 'ws:' : 'wss:';
   if (url.origin !== configuredURL.origin) {
     throw new Error('Realtime WebSocket URL origin must match the configured client origin.');
   }
 }
 
 export class OpenAIRealtimeWS extends OpenAIRealtimeEmitter {
-  /** Secure beta Realtime WebSocket URL, including the model or non-Azure call ID. */
+  /** Beta Realtime WebSocket URL, including the model or non-Azure call ID. */
   url: URL;
 
   /** Underlying `ws.WebSocket` instance for connection lifecycle and transport events. */

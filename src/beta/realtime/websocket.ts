@@ -136,14 +136,14 @@ function createAzureWebSocket(
   return new WebSocket(socketURL.toString(), { protocols, headers });
 }
 
-/** Prevents credentials from being attached outside the configured secure origin. */
+/** Prevents credentials from being attached outside the configured origin. */
 function assertTrustedRealtimeURL(client: Pick<OpenAI, 'apiKey' | 'baseURL'>, url: URL): void {
-  if (url.protocol !== 'wss:') {
-    throw new OpenAIError('Realtime WebSocket URLs must use the wss: protocol.');
+  if (url.protocol !== 'wss:' && url.protocol !== 'ws:') {
+    throw new OpenAIError('Realtime WebSocket URLs must use the ws: or wss: protocol.');
   }
 
   const configuredURL = new URL(client.baseURL);
-  configuredURL.protocol = 'wss:';
+  configuredURL.protocol = configuredURL.protocol === 'ws:' ? 'ws:' : 'wss:';
   if (url.origin !== configuredURL.origin) {
     throw new OpenAIError('Realtime WebSocket URL origin must match the configured client origin.');
   }
@@ -158,7 +158,7 @@ function assertTrustedRealtimeURL(client: Pick<OpenAI, 'apiKey' | 'baseURL'>, ur
  * Azure sideband calls.
  */
 export class OpenAIRealtimeWebSocket extends OpenAIRealtimeEmitter {
-  /** Secure beta Realtime WebSocket URL; Azure authentication query parameters are redacted. */
+  /** Beta Realtime WebSocket URL; Azure authentication query parameters are redacted. */
   url: URL;
 
   /** Underlying runtime-native WebSocket instance for connection lifecycle events. */
