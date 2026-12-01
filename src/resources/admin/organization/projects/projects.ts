@@ -95,6 +95,8 @@ import {
   ProjectGroup,
   ProjectGroupsPage,
 } from './groups/groups';
+import * as HealthAPI from './health/health';
+import { Health } from './health/health';
 import * as ServiceAccountsAPI from './service-accounts/service-accounts';
 import {
   ProjectServiceAccount,
@@ -264,6 +266,7 @@ export class Projects extends APIResource {
   spendLimit: SpendLimitAPI.SpendLimit = new SpendLimitAPI.SpendLimit(this._client);
   spendAlerts: SpendAlertsAPI.SpendAlerts = new SpendAlertsAPI.SpendAlerts(this._client);
   certificates: CertificatesAPI.Certificates = new CertificatesAPI.Certificates(this._client);
+  health: HealthAPI.Health = new HealthAPI.Health(this._client);
 
   /**
    * Create a new project in the organization. Projects can be created and archived,
@@ -610,6 +613,7 @@ Projects.DataRetention = DataRetention;
 Projects.SpendLimit = SpendLimit;
 Projects.SpendAlerts = SpendAlerts;
 Projects.Certificates = Certificates;
+Projects.Health = Health;
 
 export declare namespace Projects {
   export {
@@ -743,4 +747,6 @@ export declare namespace Projects {
     type CertificateActivateParams as CertificateActivateParams,
     type CertificateDeactivateParams as CertificateDeactivateParams,
   };
+
+  export { Health as Health };
 }

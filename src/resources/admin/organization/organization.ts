@@ -131,6 +131,8 @@ import {
   Groups,
   GroupsPage,
 } from './groups/groups';
+import * as HealthAPI from './health/health';
+import { Health } from './health/health';
 import * as ProjectsAPI from './projects/projects';
 import {
   Project,
@@ -178,6 +180,7 @@ export class Organization extends APIResource {
   spendAlerts: SpendAlertsAPI.SpendAlerts = new SpendAlertsAPI.SpendAlerts(this._client);
   certificates: CertificatesAPI.Certificates = new CertificatesAPI.Certificates(this._client);
   projects: ProjectsAPI.Projects = new ProjectsAPI.Projects(this._client);
+  health: HealthAPI.Health = new HealthAPI.Health(this._client);
 }
 
 Organization.AuditLogs = AuditLogs;
@@ -195,6 +198,7 @@ Organization.SpendLimit = SpendLimit;
 Organization.SpendAlerts = SpendAlerts;
 Organization.Certificates = Certificates;
 Organization.Projects = Projects;
+Organization.Health = Health;
 
 export declare namespace Organization {
   export {
@@ -364,4 +368,6 @@ export declare namespace Organization {
     type ProjectUpdateParams as ProjectUpdateParams,
     type ProjectListParams as ProjectListParams,
   };
+
+  export { Health as Health };
 }

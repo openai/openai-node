@@ -137,7 +137,7 @@ export class Webhooks extends APIResource {
    * ```ts
    * const webhookEndpointWithSecret =
    *   await client.webhooks.create({
-   *     event_types: ['batch.completed'],
+   *     event_types: ['health.alert.triggered'],
    *     name: 'x',
    *     url: 'https://',
    *   });
@@ -363,7 +363,7 @@ export class Webhooks extends APIResource {
    * ```ts
    * const webhookEndpointTestResult =
    *   await client.webhooks.test('whe_123', {
-   *     event_type: 'batch.completed',
+   *     event_type: 'health.alert.triggered',
    *   });
    * ```
    */
@@ -1317,6 +1317,92 @@ export namespace FineTuningJobSucceededWebhookEvent {
 }
 
 /**
+ * Sent when a health alert is resolved. Retrieve the notification using `data.id`
+ * and an organization Admin API key.
+ */
+export interface HealthAlertResolvedWebhookEvent {
+  /**
+   * The unique ID of the event.
+   */
+  id: string;
+
+  /**
+   * The Unix timestamp (in seconds) of when the event was created.
+   */
+  created_at: number;
+
+  /**
+   * Event data payload.
+   */
+  data: HealthAlertResolvedWebhookEvent.Data;
+
+  /**
+   * The object of the event. Always `event`.
+   */
+  object: 'event';
+
+  /**
+   * The type of the event. Always `health.alert.resolved`.
+   */
+  type: 'health.alert.resolved';
+}
+
+export namespace HealthAlertResolvedWebhookEvent {
+  /**
+   * Event data payload.
+   */
+  export interface Data {
+    /**
+     * The ID of the immutable health alert notification.
+     */
+    id: string;
+  }
+}
+
+/**
+ * Sent when a health alert is triggered. Retrieve the notification using `data.id`
+ * and an organization Admin API key.
+ */
+export interface HealthAlertTriggeredWebhookEvent {
+  /**
+   * The unique ID of the event.
+   */
+  id: string;
+
+  /**
+   * The Unix timestamp (in seconds) of when the event was created.
+   */
+  created_at: number;
+
+  /**
+   * Event data payload.
+   */
+  data: HealthAlertTriggeredWebhookEvent.Data;
+
+  /**
+   * The object of the event. Always `event`.
+   */
+  object: 'event';
+
+  /**
+   * The type of the event. Always `health.alert.triggered`.
+   */
+  type: 'health.alert.triggered';
+}
+
+export namespace HealthAlertTriggeredWebhookEvent {
+  /**
+   * Event data payload.
+   */
+  export interface Data {
+    /**
+     * The ID of the immutable health alert notification.
+     */
+    id: string;
+  }
+}
+
+/**
  * @deprecated Deprecated: use `live.transport.incoming`. Retained for existing
  * subscriptions during migration; new subscriptions to this event are not allowed.
  * Sent when an incoming API SIP session is available for Live acceptance. The same
@@ -1938,7 +2024,9 @@ export type UnwrapWebhookEvent =
   | SafetyAlertCreatedWebhookEvent
   | SafetyDeactivationIssuedWebhookEvent
   | SafetyOrgAlertCreatedWebhookEvent
-  | SafetyWarningIssuedWebhookEvent;
+  | SafetyWarningIssuedWebhookEvent
+  | HealthAlertResolvedWebhookEvent
+  | HealthAlertTriggeredWebhookEvent;
 
 export interface WebhookEndpoint {
   /**
@@ -2104,6 +2192,8 @@ export interface WebhookCreateParams {
    * The event types that trigger deliveries to this endpoint.
    */
   event_types: Array<
+    | 'health.alert.triggered'
+    | 'health.alert.resolved'
     | 'batch.completed'
     | 'batch.failed'
     | 'batch.expired'
@@ -2149,6 +2239,8 @@ export interface WebhookUpdateParams {
    * The complete set of event types that should trigger deliveries.
    */
   event_types?: Array<
+    | 'health.alert.triggered'
+    | 'health.alert.resolved'
     | 'batch.completed'
     | 'batch.failed'
     | 'batch.expired'
@@ -2209,6 +2301,8 @@ export interface WebhookTestParams {
    * The event type to send as a sample delivery.
    */
   event_type:
+    | 'health.alert.triggered'
+    | 'health.alert.resolved'
     | 'batch.completed'
     | 'batch.failed'
     | 'batch.expired'
@@ -2262,6 +2356,8 @@ export declare namespace Webhooks {
     type FineTuningJobCancelledWebhookEvent as FineTuningJobCancelledWebhookEvent,
     type FineTuningJobFailedWebhookEvent as FineTuningJobFailedWebhookEvent,
     type FineTuningJobSucceededWebhookEvent as FineTuningJobSucceededWebhookEvent,
+    type HealthAlertResolvedWebhookEvent as HealthAlertResolvedWebhookEvent,
+    type HealthAlertTriggeredWebhookEvent as HealthAlertTriggeredWebhookEvent,
     type LiveCallIncomingWebhookEvent as LiveCallIncomingWebhookEvent,
     type LiveTransportConnectedWebhookEvent as LiveTransportConnectedWebhookEvent,
     type LiveTransportIncomingWebhookEvent as LiveTransportIncomingWebhookEvent,

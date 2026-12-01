@@ -67,6 +67,7 @@ export {
   type GroupListParams,
   type GroupsPage,
 } from './groups/index';
+export { Health } from './health/index';
 export {
   Invites,
   type Invite,

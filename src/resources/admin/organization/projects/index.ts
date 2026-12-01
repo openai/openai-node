@@ -33,6 +33,7 @@ export {
   type GroupDeleteParams,
   type ProjectGroupsPage,
 } from './groups/index';
+export { Health } from './health/index';
 export {
   HostedToolPermissions,
   type ProjectHostedToolPermissions,

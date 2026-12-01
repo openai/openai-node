@@ -22,6 +22,8 @@ Types:
 - <code><a href="../../../src/resources/webhooks/webhooks.ts">FineTuningJobCancelledWebhookEvent</a></code>
 - <code><a href="../../../src/resources/webhooks/webhooks.ts">FineTuningJobFailedWebhookEvent</a></code>
 - <code><a href="../../../src/resources/webhooks/webhooks.ts">FineTuningJobSucceededWebhookEvent</a></code>
+- <code><a href="../../../src/resources/webhooks/webhooks.ts">HealthAlertResolvedWebhookEvent</a></code>
+- <code><a href="../../../src/resources/webhooks/webhooks.ts">HealthAlertTriggeredWebhookEvent</a></code>
 - <code><a href="../../../src/resources/webhooks/webhooks.ts">LiveCallIncomingWebhookEvent</a></code>
 - <code><a href="../../../src/resources/webhooks/webhooks.ts">LiveTransportConnectedWebhookEvent</a></code>
 - <code><a href="../../../src/resources/webhooks/webhooks.ts">LiveTransportIncomingWebhookEvent</a></code>

@@ -11,7 +11,7 @@ const client = new OpenAI({
 describe('resource webhooks', () => {
   test('create: only required params', async () => {
     const responsePromise = client.webhooks.create({
-      event_types: ['batch.completed'],
+      event_types: ['health.alert.triggered'],
       name: 'x',
       url: 'https://',
     });
@@ -26,7 +26,7 @@ describe('resource webhooks', () => {
 
   test('create: required and optional params', async () => {
     await client.webhooks.create({
-      event_types: ['batch.completed'],
+      event_types: ['health.alert.triggered'],
       name: 'x',
       url: 'https://',
     });
@@ -60,7 +60,7 @@ describe('resource webhooks', () => {
       client.webhooks.update(
         'whe_123',
         {
-          event_types: ['batch.completed'],
+          event_types: ['health.alert.triggered'],
           name: 'x',
           url: 'https://',
         },
@@ -121,7 +121,7 @@ describe('resource webhooks', () => {
   });
 
   test('test: only required params', async () => {
-    const responsePromise = client.webhooks.test('whe_123', { event_type: 'batch.completed' });
+    const responsePromise = client.webhooks.test('whe_123', { event_type: 'health.alert.triggered' });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -132,6 +132,6 @@ describe('resource webhooks', () => {
   });
 
   test('test: required and optional params', async () => {
-    await client.webhooks.test('whe_123', { event_type: 'batch.completed' });
+    await client.webhooks.test('whe_123', { event_type: 'health.alert.triggered' });
   });
 });
