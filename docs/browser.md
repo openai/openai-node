@@ -610,7 +610,7 @@ This selects installed Chrome for the local reader and Fieldwork. Both use a fre
 
 Download the release source matching your installed SDK and follow the
 [Fieldwork setup](../examples/browser-use-demo/README.md#setup) or the
-[read-only reader](../examples/responses/browser/README-read-only.md).
+[read-only reader](../examples/responses/browser/README.md).
 No Playwright installation is needed to import the SDK itself.
 
 ## Hosted environments

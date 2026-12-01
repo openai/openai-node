@@ -47,6 +47,25 @@ jobs:
       - name: Check types
         run: pnpm exec tsc
 
+  examples_types:
+    name: examples types
+    runs-on: ${{ vars.SDK_GHA_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm examples:typecheck
+
   build:
     timeout-minutes: 5
     name: build
@@ -247,7 +266,7 @@ jobs:
   test_matrix:
     name: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.fork || github.event.action == 'ready_for_review') && 'test matrix' || 'test matrix (not run)' }}
     if: ${{ always() && (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.fork || github.event.action == 'ready_for_review') }}
-    needs: [test, benchmarks, ecosystem_tests, build_windows]
+    needs: [test, benchmarks, ecosystem_tests, build_windows, examples_types]
     runs-on: ${{ vars.SDK_GHA_RUNNER || 'ubuntu-latest' }}
     permissions: {}
     steps:
@@ -257,6 +276,7 @@ jobs:
           BENCHMARKS_RESULT: ${{ needs.benchmarks.result }}
           ECOSYSTEM_RESULT: ${{ needs.ecosystem_tests.result }}
           WINDOWS_BUILD_RESULT: ${{ needs.build_windows.result }}
+          EXAMPLES_TYPES_RESULT: ${{ needs.examples_types.result }}
         run: |
           if [ "$TEST_RESULT" != "success" ]; then
             echo "::error::Node.js test matrix result: $TEST_RESULT"
@@ -268,6 +288,10 @@ jobs:
           fi
           if [ "$ECOSYSTEM_RESULT" != "success" ]; then
             echo "::error::Ecosystem tests result: $ECOSYSTEM_RESULT"
+            exit 1
+          fi
+          if [ "$EXAMPLES_TYPES_RESULT" != "success" ]; then
+            echo "::error::Examples type check result: $EXAMPLES_TYPES_RESULT"
             exit 1
           fi
           if [ "$WINDOWS_BUILD_RESULT" != "success" ]; then
@@ -352,19 +376,66 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
 
+      - name: Build SDK for executable examples
+        run: pnpm build
+
+      - name: Install browser and audio prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg pulseaudio libasound2-plugins espeak
+          pnpm --dir examples/browser-use-demo exec playwright install --with-deps chrome
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=openai_examples
+          espeak -w "$RUNNER_TEMP/example-speech.wav" 'The quick brown fox jumped over the lazy dogs.'
+          ffmpeg -y -i "$RUNNER_TEMP/example-speech.wav" -ar 24000 -ac 1 -f s16le "$RUNNER_TEMP/example-speech.pcm"
+
+      - name: Materialize private test certificates
+        env:
+          CERTIFICATE_PEM: ${{ secrets.OPENAI_X509_CLIENT_CERTIFICATE_CHAIN_PEM }}
+          PRIVATE_KEY_PEM: ${{ secrets.OPENAI_X509_CLIENT_PRIVATE_KEY_PEM }}
+        run: |
+          umask 077
+          printf '%s' "$CERTIFICATE_PEM" > "$RUNNER_TEMP/example-mtls-cert.pem"
+          printf '%s' "$PRIVATE_KEY_PEM" > "$RUNNER_TEMP/example-mtls-key.pem"
+
       - name: Run live examples and ecosystem tests
         run: |
           if [ -z "$OPENAI_API_KEY" ]; then
             echo "OPENAI_API_KEY is required for live CI checks" >&2
             exit 1
           fi
-          pnpm tsn examples/chat-completions/demo.ts
+          export OPENAI_EXAMPLE_AUDIO_WAV="$RUNNER_TEMP/example-speech.wav"
+          export OPENAI_EXAMPLE_AUDIO_PCM="$RUNNER_TEMP/example-speech.pcm"
+          export OPENAI_MTLS_CERT_PATH="$RUNNER_TEMP/example-mtls-cert.pem"
+          export OPENAI_MTLS_KEY_PATH="$RUNNER_TEMP/example-mtls-key.pem"
+          export OPENAI_MTLS_CERT_CHAIN="$OPENAI_MTLS_CERT_PATH"
+          export OPENAI_MTLS_KEY="$OPENAI_MTLS_KEY_PATH"
+          trap 'rm -f "$OPENAI_MTLS_CERT_PATH" "$OPENAI_MTLS_KEY_PATH"' EXIT
+          pnpm examples:test
           pnpm tsn ecosystem-tests/cli.ts --live --verbose --parallel --jobs=4 --retry=3
         env:
           DISABLE_V8_COMPILE_CACHE: '1'
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AZURE_OPENAI_ENDPOINT: ${{ vars.AZURE_OPENAI_ENDPOINT }}
+          AZURE_OPENAI_DEPLOYMENT: ${{ vars.AZURE_OPENAI_DEPLOYMENT }}
+          AZURE_OPENAI_REALTIME_DEPLOYMENT: ${{ vars.AZURE_OPENAI_REALTIME_DEPLOYMENT }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+          BEDROCK_AUTH: bearer
+          OPENAI_X509_IDENTITY_PROVIDER_ID: ${{ vars.OPENAI_X509_IDENTITY_PROVIDER_ID }}
+          OPENAI_X509_SERVICE_ACCOUNT_ID: ${{ vars.OPENAI_X509_SERVICE_ACCOUNT_ID }}
+          OPENAI_EXAMPLE_BROWSER_CHANNEL: chrome
+          OPENAI_AUDIO_DEVICE: pulse
+          PULSE_SINK: openai_examples
+          PULSE_SOURCE: openai_examples.monitor
           PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
           PUPPETEER_SKIP_DOWNLOAD: 'true'
+
+      - name: Remove private test certificates
+        if: always()
+        run: rm -f "$RUNNER_TEMP/example-mtls-cert.pem" "$RUNNER_TEMP/example-mtls-key.pem"
 
   ecosystem_tests:
     name: ecosystem tests

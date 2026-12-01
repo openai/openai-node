@@ -1,0 +1,14 @@
+{
+  "name": "openai-example-browser-use-demo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.ts",
+    "test:live": "node --test live.test.ts"
+  },
+  "dependencies": {
+    "openai": "workspace:*",
+    "playwright": "1.63.0"
+  },
+  "type": "module"
+}

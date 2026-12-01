@@ -1,7 +1,7 @@
 import { OpenAIRealtimeWS } from 'openai/realtime/ws';
 
 async function main() {
-  const rt = new OpenAIRealtimeWS({ model: 'gpt-realtime' });
+  const rt = new OpenAIRealtimeWS({ model: 'gpt-realtime-2.1' });
   let responseDone = false;
 
   // access the underlying `ws.WebSocket` instance
@@ -20,7 +20,7 @@ async function main() {
       item: {
         type: 'message',
         role: 'user',
-        content: [{ type: 'input_text', text: 'Say a couple paragraphs!' }],
+        content: [{ type: 'input_text', text: 'Reply with exactly: REALTIME_EXAMPLE_OK' }],
       },
     });
 

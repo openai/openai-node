@@ -1,0 +1,16 @@
+{
+  "name": "openai-example-live",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "transcript-grouper": "node transcript-grouper.ts",
+    "test:live": "node --test live.test.ts",
+    "webrtc": "node webrtc-server.ts"
+  },
+  "dependencies": {
+    "openai": "workspace:*",
+    "playwright": "1.63.0",
+    "ws": "^8.21.0"
+  },
+  "type": "module"
+}

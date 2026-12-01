@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 //
 //
@@ -119,7 +119,8 @@ async function main() {
 
   while (true) {
     const stream = await openai.chat.completions.create({
-      model: 'gpt-3.5-turbo',
+      model: 'gpt-6.1-terra',
+      reasoning_effort: 'none',
       messages,
       tools,
       stream: true,

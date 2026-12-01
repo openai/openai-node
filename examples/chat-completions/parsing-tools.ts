@@ -39,7 +39,8 @@ async function main() {
   const client = new OpenAI();
 
   const completion = await client.chat.completions.parse({
-    model: 'gpt-4o-2024-08-06',
+    model: 'gpt-6.1-terra',
+    reasoning_effort: 'none',
     messages: [
       {
         role: 'system',

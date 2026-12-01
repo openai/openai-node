@@ -1,5 +1,6 @@
 packages:
   - examples
+  - examples/**
   - '!ecosystem-tests/**'
 
 scriptShell: bash

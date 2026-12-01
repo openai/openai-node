@@ -24,7 +24,6 @@
     "test:unit": "vitest run --config vitest.config.mts",
     "test:generated": "OPENAI_TEST_SUITE=generated ./scripts/test",
     "test:live:bedrock": "jest --config jest.live.config.ts --runInBand tests/live/bedrock.live.test.ts",
-    "test:live:x509": "pnpm build && node --input-type=module < examples/mtls/x509-workload-identity.mjs",
     "bench": "vitest bench --run --config vitest.bench.config.mts",
     "bench:json": "vitest bench --run --config vitest.bench.config.mts --reporter=default --reporter=json --outputFile=benchmark-results.json",
     "build": "./scripts/build",
@@ -32,7 +31,9 @@
     "format": "./scripts/format",
     "prepare": "if ./scripts/utils/check-is-in-git-install.sh; then ./scripts/build && ./scripts/utils/git-swap.sh; fi",
     "tsn": "ts-node -r tsconfig-paths/register",
-    "lint": "./scripts/lint"
+    "lint": "./scripts/lint",
+    "examples:typecheck": "node scripts/check-examples.mts && tsc --project examples/tsconfig.json",
+    "examples:test": "pnpm --dir examples test:live"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.3",

@@ -30,7 +30,8 @@ const openai = new OpenAI();
 async function main() {
   const runner = openai.chat.completions
     .runTools({
-      model: 'gpt-4o-2024-08-06',
+      model: 'gpt-6.1-terra',
+      reasoning_effort: 'none',
       messages: [{ role: 'user', content: `What are the last 10 orders?` }],
       stream: true,
       tools: [

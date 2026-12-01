@@ -515,12 +515,23 @@ test('checks and fixes generated imports through the public package commands', (
       status: installed.status,
       output: installed.status === 0 ? '' : installed.stdout + installed.stderr,
     }).toEqual({ status: 0, output: '' });
-    for (const dependency of ['.bin', 'oxlint', 'oxfmt', 'ultracite']) {
+    for (const dependency of ['oxlint', 'oxfmt', 'ultracite']) {
       symlinkSync(
         path.join(repoRoot, 'node_modules', dependency),
         path.join(fixtureRoot, 'node_modules', dependency),
         'junction',
       );
+    }
+
+    // Link executable entrypoints directly: pnpm shims resolve relative to .bin.
+    const fixtureBin = path.join(fixtureRoot, 'node_modules/.bin');
+    mkdirSync(fixtureBin);
+    for (const [command, entrypoint] of Object.entries({
+      oxlint: 'oxlint/bin/oxlint',
+      oxfmt: 'oxfmt/bin/oxfmt',
+      ultracite: 'ultracite/dist/index.js',
+    })) {
+      symlinkSync(path.join(repoRoot, 'node_modules', entrypoint), path.join(fixtureBin, command));
     }
 
     const generatedPath = path.join(fixtureRoot, 'generated.ts');

@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import OpenAI from 'openai';
 import { zodFunction } from 'openai/helpers/zod';
@@ -36,7 +36,8 @@ async function getBook({ id }: GetParams) {
 async function main() {
   const runner = openai.chat.completions
     .runTools({
-      model: 'gpt-4-1106-preview',
+      model: 'gpt-6.1-terra',
+      reasoning_effort: 'none',
       stream: true,
       tools: [
         zodFunction({
