@@ -475,7 +475,7 @@
     },
     "src/resources/beta/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "4a36e5ed926acf142792ab50ee3155b1adc570daa8f7e7dcb0d8a75e1c7a4228"
+      "sha256": "abd4b4a13c1b860c10c05c61ff9b2c07e434a47e0266999ee5660fe641408f0f"
     },
     "src/resources/beta/responses/ws-base.ts": {
       "mode": "100644",
@@ -531,7 +531,7 @@
     },
     "src/resources/chat/completions/completions.ts": {
       "mode": "100644",
-      "sha256": "9c21e74e9af78038d998211f62578c48079d81fe55702a36eecbeb0a7ae0f1a5"
+      "sha256": "19d855bd5806272325750ba0f180d1203b0e22cb20326ed15b341e322a9c5349"
     },
     "src/resources/chat/completions/index.ts": {
       "mode": "100644",
@@ -887,7 +887,7 @@
     },
     "src/resources/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "58466f577506bdcbe32cbe149589c7ca531861cf2bf0037398583c3fbf6e58fa"
+      "sha256": "9fb2cf792e063822464d4724d96a6cd98f6e3fd2243b30ec83d0a88664ee0340"
     },
     "src/resources/responses/ws-base.ts": {
       "mode": "100644",
@@ -1275,7 +1275,7 @@
     },
     "tests/api-resources/beta/responses/responses.test.ts": {
       "mode": "100644",
-      "sha256": "2b144fe24ec260c81ea3d57165b345db9c4cd1e84075443daf49f282379f0af3"
+      "sha256": "a923e67fe42ca27b0ca832ef0e01e962d071b32738d72b3b1a99d7f53db86624"
     },
     "tests/api-resources/beta/threads/messages.test.ts": {
       "mode": "100644",
@@ -1295,7 +1295,7 @@
     },
     "tests/api-resources/chat/completions/completions.test.ts": {
       "mode": "100644",
-      "sha256": "8e6a71871f2a1571cd1f6572eb6559e1e8dc0f94aa93c3188eefd848798ca8d1"
+      "sha256": "5d184a094389af849a4a68bfcff6a75c7ad1d089a37331ae912653c70911bb60"
     },
     "tests/api-resources/chat/completions/messages.test.ts": {
       "mode": "100644",
@@ -1411,7 +1411,7 @@
     },
     "tests/api-resources/responses/responses.test.ts": {
       "mode": "100644",
-      "sha256": "6b801e80d5bd2a51a81a62ed662ef40fa1c73b29218f17da48ec0f48b3c1791b"
+      "sha256": "0554cc9ad4cc70604c6fcf7688a7cce4b7117640886455b8c16134529add43f8"
     },
     "tests/api-resources/skills/skills.test.ts": {
       "mode": "100644",
