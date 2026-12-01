@@ -354,6 +354,18 @@ function getExpectedOutputItemType(event: ResponseItemScopedEvent): Response['ou
   return expectedOutputItemTypes[event.type];
 }
 
+// Web search can cite text in function arguments. Emit the citation without attaching it to the call.
+function isFunctionCallCitation(event: ResponseItemScopedEvent, output: Response['output'][number]): boolean {
+  if (
+    event.type !== 'response.output_text.annotation.added' ||
+    Object.getOwnPropertyDescriptor(output, 'type')?.value !== 'function_call'
+  ) {
+    return false;
+  }
+  const annotation: unknown = Object.getOwnPropertyDescriptor(event, 'annotation')?.value;
+  return isObj(annotation) && Object.getOwnPropertyDescriptor(annotation, 'type')?.value === 'url_citation';
+}
+
 export function validateResponseOutputItemIdentity(
   output: Response['output'][number],
   replacement: Response['output'][number],
@@ -428,7 +440,7 @@ function validateOutputItemIdentity(
   }
 
   const expectedType = getExpectedOutputItemType(itemEvent);
-  if (output.type !== expectedType) {
+  if (output.type !== expectedType && !isFunctionCallCitation(itemEvent, output)) {
     throw new OpenAIError(`expected output item type '${expectedType}', got '${output.type}'`);
   }
 }
