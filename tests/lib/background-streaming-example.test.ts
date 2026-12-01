@@ -21,7 +21,7 @@ function responseEvents(
     object: 'response',
     access_programs: null,
     created_at: 1,
-    model: 'gpt-4o-2024-08-06',
+    model: 'gpt-6.2-sol',
     output: [],
     output_text: '',
     error: null,
@@ -248,7 +248,7 @@ main();`,
       method: 'POST',
       url: '/v1/responses',
       body: {
-        ...(background ? { background: true } : { model: 'gpt-4o-2024-08-06' }),
+        ...(background ? { background: true } : { model: 'gpt-6.2-sol' }),
         ...(source === 'streaming-tools'
           ? { tools: [{ type: 'function', name: 'query', strict: true }] }
           : {}),

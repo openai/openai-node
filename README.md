@@ -36,7 +36,7 @@ const client = new OpenAI({
 });
 
 const response = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   instructions: 'You are a coding assistant that talks like a pirate',
   input: 'Are semicolons optional in JavaScript?',
 });
@@ -56,26 +56,6 @@ the next request. For simple continuation, you can pass `previous_response_id` i
 See the [manual conversation state example](examples/responses/manual-conversation-state.ts) and
 [conversation state guide](https://developers.openai.com/api/docs/guides/conversation-state).
 
-The previous standard (supported indefinitely) for generating text is the [Chat Completions API](https://platform.openai.com/docs/api-reference/chat). You can use that API to generate text from the model with the code below.
-
-```ts
-import OpenAI from 'openai';
-
-const client = new OpenAI({
-  apiKey: process.env['OPENAI_API_KEY'], // This is the default and can be omitted
-});
-
-const completion = await client.chat.completions.create({
-  model: 'gpt-5.5',
-  messages: [
-    { role: 'developer', content: 'Talk like a pirate.' },
-    { role: 'user', content: 'Are semicolons optional in JavaScript?' },
-  ],
-});
-
-console.log(completion.choices[0].message.content);
-```
-
 ## Vision
 
 Use the Responses API to analyze images and generate text about visual content.
@@ -88,7 +68,7 @@ const client = new OpenAI({
 });
 
 const response = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: [
     {
       role: 'user',
@@ -130,9 +110,9 @@ const client = new OpenAI({
   },
 });
 
-const response = await client.chat.completions.create({
-  model: 'gpt-5.5',
-  messages: [{ role: 'user', content: 'Hello!' }],
+const response = await client.responses.create({
+  model: 'gpt-6.2-sol',
+  input: 'Hello!',
 });
 ```
 
@@ -240,7 +220,7 @@ import OpenAI from 'openai';
 const client = new OpenAI();
 
 const stream = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'Say "Sheep sleep deep" ten times fast!',
   stream: true,
 });
@@ -429,7 +409,7 @@ const client = new OpenAI({
 });
 
 // Or, configure per-request:
-await client.chat.completions.create({ messages: [{ role: 'user', content: 'How can I get the name of the current day in JavaScript?' }], model: 'gpt-5.5' }, {
+await client.responses.create({ model: 'gpt-6.2-sol', input: 'How can I get the name of the current day in JavaScript?' }, {
   maxRetries: 5,
 });
 ```
@@ -446,7 +426,7 @@ const client = new OpenAI({
 });
 
 // Override per-request:
-await client.chat.completions.create({ messages: [{ role: 'user', content: 'How can I list all files in a directory using Python?' }], model: 'gpt-5.5' }, {
+await client.responses.create({ model: 'gpt-6.2-sol', input: 'How can I list all files in a directory using Python?' }, {
   timeout: 5 * 1000,
 });
 ```
@@ -468,7 +448,7 @@ When native signal composition is unavailable or incompatible with the supplied 
 All object responses in the SDK provide a `_request_id` property which is added from the `x-request-id` response header so that you can quickly log failing requests and report them back to OpenAI.
 
 ```ts
-const response = await client.responses.create({ model: 'gpt-5.5', input: 'testing 123' });
+const response = await client.responses.create({ model: 'gpt-6.2-sol', input: 'testing 123' });
 console.log(response._request_id); // req_123
 ```
 
@@ -477,7 +457,7 @@ You can also access the Request ID using the `.withResponse()` method:
 ```ts
 const { data: stream, request_id } = await openai.responses
   .create({
-    model: 'gpt-5.5',
+    model: 'gpt-6.2-sol',
     input: 'Say this is a test',
     stream: true,
   })
@@ -531,35 +511,30 @@ Realtime model sessions can opt in to reconnection with `reconnect: true`. Each 
 
 ## Microsoft Azure OpenAI
 
-To use this library with [Azure OpenAI](https://learn.microsoft.com/azure/ai-services/openai/overview), use the `AzureOpenAI`
-class instead of the `OpenAI` class.
-
-> [!IMPORTANT]
-> The Azure API shape slightly differs from the core API shape which means that the static types for responses / params
-> won't always be correct.
+To use the [Azure OpenAI Responses API](https://learn.microsoft.com/azure/ai-foundry/openai/how-to/responses),
+configure the `OpenAI` client with your Azure v1 endpoint and pass your deployment name as `model`.
 
 ```ts
-import { AzureOpenAI } from 'openai';
+import OpenAI from 'openai';
 import { getBearerTokenProvider, DefaultAzureCredential } from '@azure/identity';
 
 const credential = new DefaultAzureCredential();
-const scope = 'https://cognitiveservices.azure.com/.default';
-const azureADTokenProvider = getBearerTokenProvider(credential, scope);
+const tokenProvider = getBearerTokenProvider(credential, 'https://ai.azure.com/.default');
 
-const openai = new AzureOpenAI({
-  azureADTokenProvider,
-  apiVersion: '<The API version, e.g. 2024-10-01-preview>',
+const client = new OpenAI({
+  apiKey: tokenProvider,
+  baseURL: 'https://example-endpoint.openai.azure.com/openai/v1/',
 });
 
-const result = await openai.chat.completions.create({
-  model: 'gpt-5.5',
-  messages: [{ role: 'user', content: 'Say hello!' }],
+const response = await client.responses.create({
+  model: 'deployment-name',
+  input: 'Say hello!',
 });
 
-console.log(result.choices[0]!.message?.content);
+console.log(response.output_text);
 ```
 
-For more information on support for the Azure API, see [docs/azure.md](docs/azure.md).
+For versioned Azure endpoints, see the [Azure client guide](docs/azure.md).
 
 ## Amazon Bedrock
 
@@ -616,7 +591,7 @@ Unlike `.asResponse()` this method consumes the body, returning once it is parse
 const client = new OpenAI();
 
 const httpResponse = await client.responses
-  .create({ model: 'gpt-5.5', input: 'say this is a test.' })
+  .create({ model: 'gpt-6.2-sol', input: 'say this is a test.' })
   .asResponse();
 
 // access the underlying web standard Response object
@@ -624,7 +599,7 @@ console.log(httpResponse.headers.get('X-My-Header'));
 console.log(httpResponse.statusText);
 
 const { data: modelResponse, response: raw } = await client.responses
-  .create({ model: 'gpt-5.5', input: 'say this is a test.' })
+  .create({ model: 'gpt-6.2-sol', input: 'say this is a test.' })
   .withResponse();
 console.log(raw.headers.get('X-My-Header'));
 console.log(modelResponse);
@@ -712,8 +687,9 @@ parameter. This library doesn't validate at runtime that the request matches the
 send will be sent as-is.
 
 ```ts
-client.chat.completions.create({
-  // ...
+client.responses.create({
+  model: 'gpt-6.2-sol',
+  input: 'Say hello!',
   // @ts-expect-error baz is not yet public
   baz: 'undocumented option',
 });

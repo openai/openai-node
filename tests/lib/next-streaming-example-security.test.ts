@@ -232,7 +232,7 @@ describe('Next Edge streaming example request boundaries', () => {
     expect(openai.constructor).toHaveBeenCalledOnce();
     expect(openai.createStream).toHaveBeenCalledWith(
       {
-        model: 'gpt-3.5-turbo',
+        model: 'gpt-6.2-sol',
         stream: true,
         messages: [{ role: 'user', content: 'Tell me why dogs are better than cats' }],
       },

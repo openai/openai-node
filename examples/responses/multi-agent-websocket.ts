@@ -17,7 +17,7 @@ async function main() {
   try {
     ws.send({
       type: 'response.create',
-      model: 'gpt-5.6-sol',
+      model: 'gpt-6.2-sol',
       input,
       multi_agent: { enabled: true },
     });

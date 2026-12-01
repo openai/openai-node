@@ -8,7 +8,7 @@ const openai = new OpenAI();
 async function main() {
   // Explicit non streaming params type:
   const params: OpenAI.Chat.ChatCompletionCreateParams = {
-    model: 'gpt-4',
+    model: 'gpt-6.2-sol',
     messages: [{ role: 'user', content: 'Say this is a test!' }],
   };
   const completion = await openai.chat.completions.create(params);
@@ -16,7 +16,7 @@ async function main() {
 
   // Explicit streaming params type:
   const streaming_params: OpenAI.Chat.ChatCompletionCreateParams = {
-    model: 'gpt-4',
+    model: 'gpt-6.2-sol',
     messages: [{ role: 'user', content: 'Say this is a test!' }],
     stream: true,
   };

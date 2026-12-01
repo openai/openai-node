@@ -32,7 +32,7 @@ function terminalEvent(status: TerminalStatus): TerminalEvent {
     incomplete_details: status === 'incomplete' ? { reason: 'max_output_tokens' } : null,
     instructions: null,
     metadata: null,
-    model: 'gpt-5.6-sol',
+    model: 'gpt-6.2-sol',
     output: [],
     parallel_tool_calls: true,
     temperature: null,
@@ -140,7 +140,7 @@ async function runExample(
     });
     expect(requests[0]).toMatchObject({
       type: 'response.create',
-      model: 'gpt-5.6-sol',
+      model: 'gpt-6.2-sol',
       multi_agent: { enabled: true },
     });
     return { ...(await outcome), output: output.join('') };

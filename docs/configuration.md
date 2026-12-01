@@ -27,7 +27,7 @@ Pass per-request options as the second argument to a resource method:
 ```ts
 const response = await client.responses.create(
   {
-    model: 'gpt-5.5',
+    model: 'gpt-6.2-sol',
     input: 'Summarize the latest status update.',
   },
   {
@@ -47,7 +47,7 @@ API and connection failures are represented by subclasses of `OpenAI.APIError`:
 
 ```ts
 try {
-  await client.responses.create({ model: 'gpt-5.5', input: 'Hello' });
+  await client.responses.create({ model: 'gpt-6.2-sol', input: 'Hello' });
 } catch (error) {
   if (error instanceof OpenAI.APIError) {
     console.error(error.status, error.name, error.requestID);
@@ -96,7 +96,7 @@ Parsed API responses expose `_request_id` from the response's `x-request-id` hea
 
 ```ts
 const result = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'Hello',
 });
 
@@ -107,7 +107,7 @@ Use `withResponse()` for both the parsed result and the underlying Web API `Resp
 
 ```ts
 const { data, response, request_id } = await client.responses
-  .create({ model: 'gpt-5.5', input: 'Hello' })
+  .create({ model: 'gpt-6.2-sol', input: 'Hello' })
   .withResponse();
 
 console.log(data.output_text, response.status, request_id);
@@ -116,7 +116,7 @@ console.log(data.output_text, response.status, request_id);
 `asResponse()` returns the raw response without consuming its body:
 
 ```ts
-const response = await client.responses.create({ model: 'gpt-5.5', input: 'Hello' }).asResponse();
+const response = await client.responses.create({ model: 'gpt-6.2-sol', input: 'Hello' }).asResponse();
 ```
 
 See the [raw-response example](../examples/client/raw-response.ts).

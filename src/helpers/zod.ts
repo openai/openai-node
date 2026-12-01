@@ -271,7 +271,7 @@ function parseZodObject<ZodInput extends ZodTypeLike>(
  *
  * ```ts
  * const completion = await client.chat.completions.parse({
- *    model: 'gpt-4o-2024-08-06',
+ *    model: 'gpt-6.2-sol',
  *    messages: [
  *      { role: 'system', content: 'You are a helpful math tutor.' },
  *      { role: 'user', content: 'solve 8x + 31 = 2' },
@@ -339,7 +339,7 @@ export function zodResponseFormat<ZodInput extends ZodTypeLike>(
  *
  * ```ts
  * const response = await client.responses.parse({
- *   model: 'gpt-5.5',
+ *   model: 'gpt-6.2-sol',
  *   input: 'Describe the weather.',
  *   text: { format: zodTextFormat(Weather, 'weather') },
  * });

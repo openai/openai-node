@@ -149,7 +149,7 @@ describe('Next Edge streaming example cancellation through the public SDK', () =
     const transport = vi.fn<typeof fetch>(async (input, options) => {
       expect(String(input)).toBe('https://example.test/v1/chat/completions');
       expect(JSON.parse(String(options?.body))).toEqual({
-        model: 'gpt-3.5-turbo',
+        model: 'gpt-6.2-sol',
         stream: true,
         messages: [{ role: 'user', content: 'A synthetic prompt' }],
       });

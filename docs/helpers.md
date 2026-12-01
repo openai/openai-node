@@ -28,7 +28,7 @@ const MathResponse = z.object({
 const client = new OpenAI();
 
 const completion = await client.chat.completions.parse({
-  model: 'gpt-4o-2024-08-06',
+  model: 'gpt-6.2-sol',
   messages: [
     { role: 'system', content: 'You are a helpful math tutor.' },
     { role: 'user', content: 'solve 8x + 31 = 2' },

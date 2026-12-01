@@ -19,7 +19,7 @@ const client = new OpenAI();
 async function main() {
   const rsp = await client.responses.parse({
     input: 'solve 8x + 31 = 2',
-    model: 'gpt-4o-2024-08-06',
+    model: 'gpt-6.2-sol',
     text: {
       format: zodTextFormat(MathResponse, 'math_response'),
     },

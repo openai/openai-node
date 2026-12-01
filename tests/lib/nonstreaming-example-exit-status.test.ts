@@ -16,7 +16,7 @@ const math = {
 };
 const examples = [
   { file: 'client/raw-response.ts', kind: 'raw', model: 'gpt-3.5-turbo-instruct' },
-  { file: 'responses/structured-outputs.ts', kind: 'structured', model: 'gpt-4o-2024-08-06' },
+  { file: 'responses/structured-outputs.ts', kind: 'structured', model: 'gpt-6.2-sol' },
   { file: 'bedrock/responses.ts', kind: 'bedrock', model: 'openai.gpt-5.4' },
 ] as const;
 

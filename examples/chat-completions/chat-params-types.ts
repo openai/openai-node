@@ -10,7 +10,7 @@ async function main() {
   // ---------------- Explicit non-streaming params ------------
 
   const params: OpenAI.Chat.ChatCompletionCreateParams = {
-    model: 'gpt-4',
+    model: 'gpt-6.2-sol',
     messages: [{ role: 'user', content: 'Say this is a test!' }],
   };
   const completion = await openai.chat.completions.create(params);
@@ -19,7 +19,7 @@ async function main() {
   // ---------------- Explicit streaming params ----------------
 
   const streamingParams: OpenAI.Chat.ChatCompletionCreateParams = {
-    model: 'gpt-4',
+    model: 'gpt-6.2-sol',
     messages: [{ role: 'user', content: 'Say this is a test!' }],
     stream: true,
   };
@@ -33,12 +33,12 @@ async function main() {
   // ---------------- Explicit (non)streaming types ----------------
 
   const params1: OpenAI.Chat.ChatCompletionCreateParamsNonStreaming = {
-    model: 'gpt-4',
+    model: 'gpt-6.2-sol',
     messages: [{ role: 'user', content: 'Say this is a test!' }],
   };
 
   const params2: OpenAI.Chat.ChatCompletionCreateParamsStreaming = {
-    model: 'gpt-4',
+    model: 'gpt-6.2-sol',
     messages: [{ role: 'user', content: 'Say this is a test!' }],
     stream: true,
   };
@@ -51,7 +51,7 @@ async function main() {
   // If you didn't include it then you'd also get an error saying that
   // `role: string` is not assignable.
   const streamingParams2 = {
-    model: 'gpt-4',
+    model: 'gpt-6.2-sol',
     messages: [{ role: 'user' as const, content: 'Say this is a test!' }],
     stream: true as const,
   };
@@ -65,7 +65,7 @@ async function main() {
 
   // Without the `as const` for `stream`.
   const streamingParams3 = {
-    model: 'gpt-4',
+    model: 'gpt-6.2-sol',
     messages: [{ role: 'user' as const, content: 'Say this is a test!' }],
     stream: true,
   };
@@ -103,7 +103,7 @@ export async function createCompletionParams(
   stream: boolean,
 ): Promise<OpenAI.Chat.ChatCompletionCreateParams> {
   const params = {
-    model: 'gpt-3.5-turbo',
+    model: 'gpt-6.2-sol',
     messages: [{ role: 'user' as const, content: 'Hello!' }],
     stream,
   };
