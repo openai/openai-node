@@ -1,5 +1,28 @@
 # Changelog
 
+## [7.66.0](https://github.com/openai/openai-node/compare/v7.65.0...v7.66.0) (2026-11-30)
+
+
+### Features
+
+* **api:** deprecate Evals and saved prompt references ([#3210](https://github.com/openai/openai-node/issues/3210)) ([3be15c7](https://github.com/openai/openai-node/commit/3be15c729126aa752bcda1853784a9476e7067c4))
+
+
+### Bug Fixes
+
+* **deps-dev:** bump @aws-sdk/credential-provider-node from 3.972.94 to 3.972.97 ([#3179](https://github.com/openai/openai-node/issues/3179)) ([3f29002](https://github.com/openai/openai-node/commit/3f29002444d578bf6d511ec4167faedc181af0b8))
+* **deps-dev:** bump @cloudflare/workers-types from 5.20261115.1 to 5.20261121.1 in /ecosystem-tests/cloudflare-worker ([#3201](https://github.com/openai/openai-node/issues/3201)) ([0775fb0](https://github.com/openai/openai-node/commit/0775fb05db02ef108d1a545ddac0d6877837c316))
+* **deps-dev:** bump @swc/core from 1.16.18 to 1.16.22 ([#3185](https://github.com/openai/openai-node/issues/3185)) ([8d3299e](https://github.com/openai/openai-node/commit/8d3299ee3f5eb1fe7a52f6e48be392d6dc1e2f14))
+* **deps-dev:** bump oxlint from 1.90.0 to 1.93.0 ([#3183](https://github.com/openai/openai-node/issues/3183)) ([38c87dd](https://github.com/openai/openai-node/commit/38c87dd1301f33c2b352f0d66d542d6f37c829d2))
+* **deps-dev:** bump puppeteer from 25.17.0 to 25.18.1 in /ecosystem-tests/browser-direct-import ([#3199](https://github.com/openai/openai-node/issues/3199)) ([d654d93](https://github.com/openai/openai-node/commit/d654d93d7f53a8b77f77c4f6bf748e2428c6c5b0))
+* **deps-dev:** bump puppeteer from 25.17.0 to 25.18.1 in /ecosystem-tests/ts-browser-webpack ([#3205](https://github.com/openai/openai-node/issues/3205)) ([2d5a7be](https://github.com/openai/openai-node/commit/2d5a7beec51b67f1a93e0ae43294e0c9c0d372c5))
+* **deps-dev:** bump tslib from 2.8.1 to 2.9.1 ([#3202](https://github.com/openai/openai-node/issues/3202)) ([8a5f490](https://github.com/openai/openai-node/commit/8a5f490f4f1c46075be39144cf1f933f4f9c8d90))
+* **deps-dev:** bump ultracite from 8.1.0 to 8.2.1 ([#3181](https://github.com/openai/openai-node/issues/3181)) ([69077c2](https://github.com/openai/openai-node/commit/69077c2568613764fc8d152dce7782348924ada9))
+* **deps-dev:** bump vitest from 5.0.5 to 5.1.0 ([#3186](https://github.com/openai/openai-node/issues/3186)) ([54de24f](https://github.com/openai/openai-node/commit/54de24ffc86be66147220056ce7d9d87db98f185))
+* **deps-dev:** bump vitest from 5.1.0 to 5.1.1 ([#3203](https://github.com/openai/openai-node/issues/3203)) ([661ab41](https://github.com/openai/openai-node/commit/661ab41dcedecd8badd39c82f019dea7c86b063a))
+* **deps-dev:** bump webpack from 5.112.2 to 5.113.0 in /ecosystem-tests/ts-browser-webpack ([#3204](https://github.com/openai/openai-node/issues/3204)) ([de82978](https://github.com/openai/openai-node/commit/de82978e267280021d775956306840473ef39dec))
+* **realtime:** allow explicitly configured ws endpoints ([#3209](https://github.com/openai/openai-node/issues/3209)) ([dc3c180](https://github.com/openai/openai-node/commit/dc3c18043da0f41924f5d0e3eec0c7028dea439e))
+
 ## [7.65.0](https://github.com/openai/openai-node/compare/v7.64.0...v7.65.0) (2026-11-26)
 
 
