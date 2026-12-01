@@ -21,5 +21,6 @@ test('translation streams real speech and returns a French transcript', async ()
   requireEnvironment('OPENAI_EXAMPLE_AUDIO_PCM');
   const audio = process.env['OPENAI_EXAMPLE_AUDIO_PCM'];
   assert.ok(audio);
-  await runExample(directory, 'translation', [/renard/iu, /chien/iu], [audio]);
+  // The dedicated fixture describes a red apple on a table; see README.md.
+  await runExample(directory, 'translation', [/pomme/iu, /rouge/iu, /table/iu], [audio]);
 });
