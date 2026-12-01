@@ -21,3 +21,17 @@ Run from this directory after installing and building at the repository root.
 | `pnpm run test:live`   | Live end-to-end suite |
 
 Type checking, linting, and formatting use the shared repository configuration.
+
+## Live translation fixture
+
+The live suite expects 24 kHz mono PCM16 speech saying: "The red apple is on the table. Please leave the red apple on the table." It checks for the French concepts `pomme`, `rouge`, and `table`. A slower utterance with repeated context makes this clearer than the short fox pangram used by the separate WebRTC sample.
+
+With `espeak` and `ffmpeg` installed, prepare the same fixture as CI and run the suite from this directory:
+
+```sh
+espeak -v en-us -s 140 -w /tmp/example-translation.wav 'The red apple is on the table. Please leave the red apple on the table.'
+ffmpeg -y -i /tmp/example-translation.wav -ar 24000 -ac 1 -f s16le /tmp/example-translation.pcm
+OPENAI_EXAMPLE_AUDIO_PCM=/tmp/example-translation.pcm pnpm test:live
+```
+
+The translation program itself accepts any audio file in that format, for example `pnpm translation /tmp/example-translation.pcm`.
