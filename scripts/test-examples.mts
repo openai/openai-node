@@ -20,13 +20,21 @@ async function findSuites(directory: URL, relative = ''): Promise<string[]> {
 }
 async function main() {
   const suites = await findSuites(examples);
-  const directories = suites.toSorted();
+  // These providers remain executable locally while their protected CI setup is deferred.
+  const deferredProviders = new Set(['azure', 'bedrock', 'mtls']);
+  const deferProviders = process.argv.includes('--exclude-deferred-providers');
+  const directories = suites
+    .filter((directory) => !deferProviders || !deferredProviders.has(directory.split('/')[0] ?? ''))
+    .toSorted();
   if (directories.length === 0) {
     throw new Error('No live example suites found');
   }
   if (process.argv.includes('--list')) {
     console.log(JSON.stringify(directories));
   } else {
+    if (deferProviders) {
+      console.log('Deferred live CI providers: Azure (including Realtime), Bedrock, mTLS/X.509');
+    }
     const pending = directories.values();
     const worker = async () => {
       for (const directory of pending) {

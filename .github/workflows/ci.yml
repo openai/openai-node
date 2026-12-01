@@ -389,15 +389,6 @@ jobs:
           espeak -w "$RUNNER_TEMP/example-speech.wav" 'The quick brown fox jumped over the lazy dogs.'
           ffmpeg -y -i "$RUNNER_TEMP/example-speech.wav" -ar 24000 -ac 1 -f s16le "$RUNNER_TEMP/example-speech.pcm"
 
-      - name: Materialize private test certificates
-        env:
-          CERTIFICATE_PEM: ${{ secrets.OPENAI_X509_CLIENT_CERTIFICATE_CHAIN_PEM }}
-          PRIVATE_KEY_PEM: ${{ secrets.OPENAI_X509_CLIENT_PRIVATE_KEY_PEM }}
-        run: |
-          umask 077
-          printf '%s' "$CERTIFICATE_PEM" > "$RUNNER_TEMP/example-mtls-cert.pem"
-          printf '%s' "$PRIVATE_KEY_PEM" > "$RUNNER_TEMP/example-mtls-key.pem"
-
       - name: Run live examples and ecosystem tests
         run: |
           if [ -z "$OPENAI_API_KEY" ]; then
@@ -406,36 +397,17 @@ jobs:
           fi
           export OPENAI_EXAMPLE_AUDIO_WAV="$RUNNER_TEMP/example-speech.wav"
           export OPENAI_EXAMPLE_AUDIO_PCM="$RUNNER_TEMP/example-speech.pcm"
-          export OPENAI_MTLS_CERT_PATH="$RUNNER_TEMP/example-mtls-cert.pem"
-          export OPENAI_MTLS_KEY_PATH="$RUNNER_TEMP/example-mtls-key.pem"
-          export OPENAI_MTLS_CERT_CHAIN="$OPENAI_MTLS_CERT_PATH"
-          export OPENAI_MTLS_KEY="$OPENAI_MTLS_KEY_PATH"
-          trap 'rm -f "$OPENAI_MTLS_CERT_PATH" "$OPENAI_MTLS_KEY_PATH"' EXIT
-          pnpm examples:test
+          pnpm examples:test --exclude-deferred-providers
           pnpm tsn ecosystem-tests/cli.ts --live --verbose --parallel --jobs=4 --retry=3
         env:
           DISABLE_V8_COMPILE_CACHE: '1'
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          AZURE_OPENAI_ENDPOINT: ${{ vars.AZURE_OPENAI_ENDPOINT }}
-          AZURE_OPENAI_DEPLOYMENT: ${{ vars.AZURE_OPENAI_DEPLOYMENT }}
-          AZURE_OPENAI_REALTIME_DEPLOYMENT: ${{ vars.AZURE_OPENAI_REALTIME_DEPLOYMENT }}
-          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
-          BEDROCK_AUTH: bearer
-          OPENAI_X509_IDENTITY_PROVIDER_ID: ${{ vars.OPENAI_X509_IDENTITY_PROVIDER_ID }}
-          OPENAI_X509_SERVICE_ACCOUNT_ID: ${{ vars.OPENAI_X509_SERVICE_ACCOUNT_ID }}
           OPENAI_EXAMPLE_BROWSER_CHANNEL: chrome
           OPENAI_AUDIO_DEVICE: pulse
           PULSE_SINK: openai_examples
           PULSE_SOURCE: openai_examples.monitor
           PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
           PUPPETEER_SKIP_DOWNLOAD: 'true'
-
-      - name: Remove private test certificates
-        if: always()
-        run: rm -f "$RUNNER_TEMP/example-mtls-cert.pem" "$RUNNER_TEMP/example-mtls-key.pem"
 
   ecosystem_tests:
     name: ecosystem tests

@@ -33,7 +33,7 @@ pnpm examples:test
 
 Tests launch the same package scripts documented for users, call real services, and assert expected output or resulting artifacts. They do not replace SDK clients, transports, model replies, or devices with mocks. Exact output checks suit deterministic prompts; other samples check structured fields, semantic invariants, or files rather than snapshotting model prose.
 
-Every executable sample belongs in its package's live suite. Helpers, browser modules, and guest/container assets are exercised through their owning application. Missing credentials, model access, external runtimes, or devices fail the suite rather than skip it. The protected live CI job discovers every `live.test.ts` package, including nested ones, and invokes its own `test:live` command. Four packages run concurrently; a failing package does not prevent the others from running. Support-only guest directories are exercised by the desktop application. Static checks run separately without credentials.
+Every executable sample belongs in its package's live suite. Helpers, browser modules, and guest/container assets are exercised through their owning application. Missing credentials, model access, external runtimes, or devices fail the suite rather than skip it. The runner discovers every `live.test.ts` package, including nested ones, and invokes its own `test:live` command. `pnpm examples:test` runs all suites. Protected CI uses `pnpm examples:test --exclude-deferred-providers` to exclude Azure (including Realtime), Bedrock, and mTLS/X.509 until their CI configuration is ready. This is an explicit provider deferral, not automatic skipping based on missing credentials. Four packages run concurrently; a failing package does not prevent the others from running. Support-only guest directories are exercised by the desktop application. Static checks run separately without credentials.
 
 A successful process exit alone is insufficient. Check the answer, tool result, image/audio artifact, or verified application state. Give each program a deadline and clean up processes and external resources. Do not print captured provider output in failure messages or upload it as an artifact.
 
@@ -46,9 +46,9 @@ A successful process exit alone is insufficient. Check the answer, tool result, 
 
 ## Live CI environment
 
-The `examples` job in `.github/workflows/ci.yml` runs on protected pushes to `main`, using the `ci` environment. It installs browser and virtual-audio prerequisites, builds the SDK, and runs every package. Untrusted pull requests receive static checks without provider credentials.
+The `examples` job in `.github/workflows/ci.yml` runs on protected pushes to `main`, using the `ci` environment. It installs browser and virtual-audio prerequisites, builds the SDK, and runs every non-deferred package. Untrusted pull requests receive static checks without provider credentials.
 
-Configure these in that environment before expecting a green live run:
+Only OpenAI configuration is currently required for the protected live job. Azure, Bedrock, and mTLS/X.509 configuration is deferred and is not a merge prerequisite. Their requirements are retained below for running those suites explicitly and enabling them in CI later:
 
 | Service      | Secrets                                                                          | Variables / prerequisites                                                                                                             |
 | ------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ Configure these in that environment before expecting a green live run:
 
 The runner needs local Docker for the desktop fixture, Deno and Bun for mTLS, Chromium, and FFmpeg/PulseAudio. The workflow synthesizes known spoken input for recording and WebRTC tests. Local audio tests need `OPENAI_AUDIO_DEVICE=pulse`, a virtual sink in `PULSE_SINK`, and its monitor in `PULSE_SOURCE`; Realtime and WebRTC tests use `OPENAI_EXAMPLE_AUDIO_PCM` (24 kHz mono PCM16) and `OPENAI_EXAMPLE_AUDIO_WAV` respectively.
 
-The PEM secrets are scoped to a separate certificate-setup step. Tests receive paths to temporary mode-0600 files; raw PEM values are not inherited by example processes. Cleanup runs even when a test fails.
+When running mTLS/X.509 suites explicitly, provide certificate and key file paths as documented in `mtls/README.md`; protect private key files and remove temporary material afterward. The current CI job does not load provider credentials or materialize certificates for the deferred suites.
 
 The desktop live suite currently exercises the Linux container backend. Mac VM provisioning and execution remain unverified until an Apple Silicon runner with VM support is available.
 
