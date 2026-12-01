@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import OpenAI from 'openai';
 
@@ -33,7 +33,7 @@ async function createProvider(region: string) {
 
 async function main() {
   const region = process.env['AWS_REGION'] ?? process.env['AWS_DEFAULT_REGION'] ?? 'us-east-1';
-  const model = process.env['BEDROCK_MODEL'] ?? 'us.openai.gpt-5.6-sol';
+  const model = process.env['BEDROCK_MODEL'] ?? 'us.openai.gpt-6-sol';
   const client = new OpenAI({ provider: await createProvider(region) });
   const request = {
     model,

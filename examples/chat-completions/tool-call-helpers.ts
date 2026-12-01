@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import OpenAI from 'openai';
 import type { RunnableToolFunction } from 'openai/lib/RunnableFunction';
@@ -65,7 +65,8 @@ const tools: RunnableToolFunction<any>[] = [
 async function main() {
   const runner = await openai.chat.completions
     .runTools({
-      model: 'gpt-4-1106-preview',
+      model: 'gpt-6.1-terra',
+      reasoning_effort: 'none',
       stream: true,
       tools,
       messages: [

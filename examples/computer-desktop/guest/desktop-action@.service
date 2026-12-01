@@ -7,7 +7,7 @@ After=desktop.service
 User=root
 Group=root
 Environment=DISPLAY=:1 HOME=/home/desktop
-ExecStart=/usr/bin/python3 -I /opt/desktop/action.py
+ExecStart=/usr/bin/flock --no-fork --exclusive /run/desktop-owner /opt/desktop/node /opt/desktop/action.ts --service
 StandardInput=null
 StandardOutput=null
 StandardError=null

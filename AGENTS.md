@@ -56,3 +56,11 @@ Read [NODE_VERSION_POLICY.md](NODE_VERSION_POLICY.md): sole authority for lifecy
 ```sh
 node --experimental-strip-types scripts/check-node-version-policy.ts
 ```
+
+## Examples
+
+- Every directory under `examples/` must have a `README.md` explaining its purpose, behavior, setup, and usage, and a private `package.json` owning its dependencies and execution commands. Support directories document the application that exercises them.
+- Keep one shared examples TypeScript project and CI job. Linting and formatting use the canonical repository scripts and configuration; do not add per-sample configurations.
+- Example tests are live end-to-end tests only: execute the documented programs and assert expected output or artifacts. No mocked clients, transports, or provider responses. This rule does not replace SDK unit tests.
+- Run every executable example in protected live CI, including browser, Linux desktop, and audio samples. Azure (including Realtime), Bedrock, and mTLS/X.509 CI configuration is deferred; keep their live suites runnable explicitly and do not require those credentials for the remaining CI suites. Mac VM execution is deferred until a suitable runner is available. Missing prerequisites fail rather than skip. Exercise helper modules through their owning programs.
+- Capture and validate output without leaking credentials or sensitive payloads into CI logs. Bound process lifetimes and clean up processes and external resources.

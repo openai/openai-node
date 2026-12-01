@@ -80,7 +80,7 @@ Look up the repository-relative path in the [Castiron generated-file inventory](
 
 - **Incorrect API field.** If the API schema gives a field the wrong type or marks it required incorrectly, fix the schema and regenerate the SDK.
 - **Incorrect generated code.** If the schema is correct but the SDK exposes the wrong type or sends the wrong value, fix the generation configuration or compiler and regenerate. Verify the fix with a regression test that calls the public SDK.
-- **Handwritten helper or example.** Keep SDK-specific extensions in handwritten files and test them directly. For instance, [polling.ts](../src/lib/polling.ts) is handwritten. The [examples directory](../examples/) contains handwritten examples.
+- **Handwritten helper or example.** Keep SDK-specific extensions in handwritten files and test them directly. For instance, [polling.ts](../src/lib/polling.ts) is handwritten. The [examples directory](../examples/) contains handwritten examples, which use live end-to-end tests.
 
 Regeneration replaces owned files, including generated tests, docs, and workflows, and removes retired paths. Review the output and inventory together. Resolve ownership collisions before regenerating. Never hand-edit generated output or its inventory. Maintainers enforce this policy in code review.
 
@@ -127,19 +127,12 @@ vulnerability details in public GitHub issues or pull requests.
 
 ## Adding and running examples
 
-All files in the `examples/` directory are not modified by the generator and can be freely edited or added to.
-
-```ts
-// add an example to examples/<category>/<your-example>.ts
-
-#!/usr/bin/env -S npm run tsn -- -T
-…
-```
+Examples are handwritten. Each directory owns a README, package manifest, and execution commands. Follow the [example policy](../examples/README.md) for shared static checks and live end-to-end tests.
 
 ```sh
-$ chmod +x examples/<category>/<your-example>.ts
-# run the example against your api
-$ npm run tsn -- -T examples/<category>/<your-example>.ts
+pnpm --dir examples/chat-completions run demo
+pnpm --dir examples/chat-completions test:live
+pnpm examples:typecheck
 ```
 
 ## Using the repository from source

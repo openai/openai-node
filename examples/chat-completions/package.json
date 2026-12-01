@@ -1,0 +1,39 @@
+{
+  "name": "openai-example-chat-completions",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "chat-params-types": "node chat-params-types.ts",
+    "demo": "node demo.ts",
+    "function-call-diy": "node function-call-diy.ts",
+    "function-call-stream-raw": "node function-call-stream-raw.ts",
+    "function-call-stream": "node function-call-stream.ts",
+    "function-call": "node function-call.ts",
+    "logprobs": "node logprobs.ts",
+    "parsing-run-tools": "node parsing-run-tools.ts",
+    "parsing-stream": "node parsing-stream.ts",
+    "parsing-tools-stream": "node parsing-tools-stream.ts",
+    "parsing-tools": "node parsing-tools.ts",
+    "parsing": "node parsing.ts",
+    "stream-to-client-browser": "node stream-to-client-browser.ts",
+    "stream-to-client-express": "node stream-to-client-express.ts",
+    "stream-to-client-raw": "node stream-to-client-raw.ts",
+    "stream": "node stream.ts",
+    "tool-call-helpers-zod": "node tool-call-helpers-zod.ts",
+    "tool-call-helpers": "node tool-call-helpers.ts",
+    "tool-calls-stream": "node tool-calls-stream.ts",
+    "types": "node types.ts",
+    "ui-generation": "node ui-generation.ts",
+    "test:live": "node --test live.test.ts",
+    "stream-to-client-next": "node stream-to-client-next-cli.ts"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "openai": "workspace:*",
+    "zod": "^3.25 || ^4.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6"
+  },
+  "type": "module"
+}

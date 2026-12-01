@@ -18,9 +18,10 @@ in-target passwd --lock root
 awk -F: '$1 == "root" { found=1; if ($2 !~ /^[!*]/) exit 1 } END { if (!found) exit 1 }' /target/etc/shadow
 awk -F: '$3 >= 1000 && $3 < 65534 { if ($1 != "desktop" || $3 != 10000 || $7 != "/usr/sbin/nologin") exit 1; found++ } END { if (found != 1) exit 1 }' /target/etc/passwd
 printf "%s\n" BP22-LATE-ACCOUNT-CHECKS-PASSED >/dev/hvc0
-cp /cdrom/bp22/fixed/action.py /cdrom/bp22/fixed/start.py /cdrom/bp22/fixed/fixture.html /target/opt/desktop/
+cp /cdrom/bp22/fixed/action.ts /cdrom/bp22/fixed/start.ts /cdrom/bp22/fixed/fixture.html /cdrom/bp22/fixed/node /target/opt/desktop/
 chmod 0755 /target/opt/desktop
 chmod 0644 /target/opt/desktop/*
+chmod 0755 /target/opt/desktop/node
 cp /cdrom/bp22/desktop.service /cdrom/bp22/desktop-action.socket /cdrom/bp22/desktop-action@.service /target/etc/systemd/system/
 printf "%s\n" BP22-LATE-SERVICES >/dev/hvc0
 in-target systemctl enable desktop.service desktop-action.socket

@@ -89,12 +89,12 @@ for await (const chunk of stream) {
 }
 ```
 
-For a runnable example, see [`examples/bedrock/runtime-chat.ts`](../examples/bedrock/runtime-chat.ts). It defaults to SigV4 authentication, ignores any stale `AWS_BEARER_TOKEN_BEDROCK`, and uses `us.openai.gpt-5.6-sol`:
+For a runnable example, see [`examples/bedrock/runtime-chat.ts`](../examples/bedrock/runtime-chat.ts). It defaults to SigV4 authentication, ignores any stale `AWS_BEARER_TOKEN_BEDROCK`, and uses `us.openai.gpt-6-sol`. Install and build from the repository root with `pnpm install --frozen-lockfile` and `pnpm build`, then run:
 
 ```sh
-AWS_REGION=us-east-1 pnpm tsn examples/bedrock/runtime-chat.ts
-AWS_REGION=us-east-1 BEDROCK_MODEL=us.openai.gpt-5.6-terra BEDROCK_STREAM=1 pnpm tsn examples/bedrock/runtime-chat.ts
-AWS_REGION=us-east-1 BEDROCK_AUTH=bearer BEDROCK_MODEL=us.openai.gpt-5.6-luna pnpm tsn examples/bedrock/runtime-chat.ts
+AWS_REGION=us-east-1 pnpm --dir examples/bedrock run runtime-chat
+AWS_REGION=us-east-1 BEDROCK_STREAM=1 pnpm --dir examples/bedrock run runtime-chat
+AWS_REGION=us-east-1 BEDROCK_AUTH=bearer pnpm --dir examples/bedrock run runtime-chat
 ```
 
 The bearer example requires `AWS_BEARER_TOKEN_BEDROCK` to be configured. Streaming remains opt-in and depends on support for the selected AWS deployment and model.

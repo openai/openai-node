@@ -68,7 +68,7 @@ describe('ecosystem test CLI', () => {
 
     expect(workflowCondition(liveJob)).toBe(protectedMainCondition);
     expect(liveJob).toContain('\n    environment: ci\n');
-    expect(liveJob).toContain('pnpm tsn examples/chat-completions/demo.ts');
+    expect(liveJob).toContain('pnpm examples:test');
     expect(liveJob).toContain(
       'pnpm tsn ecosystem-tests/cli.ts --live --verbose --parallel --jobs=4 --retry=3',
     );

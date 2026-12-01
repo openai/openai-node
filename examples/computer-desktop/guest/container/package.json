@@ -1,0 +1,10 @@
+{
+  "name": "openai-example-computer-desktop-guest-container",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "preflight": "node ../../container-runtime.ts preflight",
+    "test:live": "pnpm --dir ../.. test:live"
+  },
+  "type": "module"
+}

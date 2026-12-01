@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import { formatWithOptions } from 'node:util';
 import OpenAI from 'openai';
@@ -85,7 +85,8 @@ async function main() {
 
   while (true) {
     const stream = await openai.chat.completions.create({
-      model: 'gpt-3.5-turbo',
+      // Legacy function-role messages require GPT-4.1; current reasoning models use tool-role messages.
+      model: 'gpt-4.1',
       messages,
       functions,
       stream: true,

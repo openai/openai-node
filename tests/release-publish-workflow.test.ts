@@ -67,12 +67,39 @@ describe('Windows build CI gate', () => {
             BENCHMARKS_RESULT: 'success',
             ECOSYSTEM_RESULT: 'success',
             WINDOWS_BUILD_RESULT: windowsBuildResult,
+            EXAMPLES_TYPES_RESULT: 'success',
           },
         },
       );
 
       expect(result.error).toBeUndefined();
       expect(result.status).toBe(windowsBuildResult === 'success' ? 0 : 1);
+    },
+  );
+});
+
+describe('examples type-check CI gate', () => {
+  test.each(['success', 'failure', 'cancelled', 'skipped'])(
+    'handles a %s example type check when other required checks pass',
+    (examplesResult) => {
+      expect(testMatrixJob).toMatch(/needs: \[[^\n]*\bexamples_types\b[^\n]*\]/u);
+      const result = spawnSync(
+        'bash',
+        ['-e', '-o', 'pipefail', '-c', workflowRunStep('Tests (all)', testMatrixJob)],
+        {
+          encoding: 'utf-8',
+          env: {
+            ...process.env,
+            TEST_RESULT: 'success',
+            BENCHMARKS_RESULT: 'success',
+            ECOSYSTEM_RESULT: 'success',
+            WINDOWS_BUILD_RESULT: 'success',
+            EXAMPLES_TYPES_RESULT: examplesResult,
+          },
+        },
+      );
+      expect(result.error).toBeUndefined();
+      expect(result.status).toBe(examplesResult === 'success' ? 0 : 1);
     },
   );
 });

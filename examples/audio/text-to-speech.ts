@@ -12,12 +12,13 @@ What a wonderful world
 
 async function main(): Promise<void> {
   const response = await openai.audio.speech.create({
-    model: 'tts-1',
+    model: 'gpt-4o-mini-tts',
     voice: 'nova',
     input: exampleText,
   });
 
   await playAudio(response);
+  console.log('Finished playback');
 }
 
 async function run() {

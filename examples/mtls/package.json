@@ -1,0 +1,21 @@
+{
+  "name": "openai-example-mtls",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "node": "node node.ts",
+    "bun": "bun bun.ts",
+    "deno": "deno run --unstable-byonm --unstable-http --allow-env --allow-read --allow-net deno.ts",
+    "x509-workload-identity": "node x509-workload-identity.ts",
+    "test:live": "node --test live.test.ts"
+  },
+  "dependencies": {
+    "openai": "workspace:*",
+    "undici": "^8.9.0"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "@types/deno": "2.7.0"
+  }
+}

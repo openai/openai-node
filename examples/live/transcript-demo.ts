@@ -172,14 +172,14 @@ export async function runTranscriptDemo(
   };
   live.on('event', onEvent);
   const session: OpenAI.Live.SessionConfig = {
-    model: process.env['OPENAI_LIVE_MODEL'] ?? 'gpt-live-1',
+    model: process.env['OPENAI_LIVE_MODEL'] ?? 'gpt-live-1.1',
     instructions:
       'You are a helpful picnic planner. Listen to the user and use the backend for answers. Brief acknowledgments are fine. When the user interrupts, listen and then answer their updated request.',
     audio: { format: { type: 'audio/pcm', rate: SAMPLE_RATE }, output: { voice: 'marin' } },
     delegation: {
       type: 'responses',
       responses: {
-        model: process.env['OPENAI_LIVE_BACKEND_MODEL'] ?? 'gpt-5.6-sol',
+        model: process.env['OPENAI_LIVE_BACKEND_MODEL'] ?? 'gpt-6.2-sol',
         instructions:
           'For the first picnic request give a detailed five-sentence menu. If the user changes to breakfast, give one short sentence. No tools are needed.',
         max_output_tokens: 500,

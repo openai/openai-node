@@ -5,10 +5,10 @@ import { OpenAIRealtimeTranslationWS } from 'openai/realtime/translations/ws';
 
 async function main() {
   try {
-    const model = process.env['OPENAI_TRANSLATION_MODEL'];
+    const model = process.env['OPENAI_TRANSLATION_MODEL'] ?? 'gpt-realtime-translate';
     const [audioPath] = process.argv.slice(2);
-    if (!model || !audioPath) {
-      throw new Error('Set OPENAI_TRANSLATION_MODEL and pass an input audio file path.');
+    if (!audioPath) {
+      throw new Error('Pass an input audio file path.');
     }
     const client = new OpenAI();
     const connection = await OpenAIRealtimeTranslationWS.create(client, { model });

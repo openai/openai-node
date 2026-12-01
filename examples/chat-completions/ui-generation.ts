@@ -32,13 +32,19 @@ const UISchema: z.ZodType<UI> = z.lazy(() =>
 
 async function main() {
   const completion = await openai.chat.completions.parse({
-    model: 'gpt-6.2-sol',
+    model: 'gpt-6.1-terra',
+    reasoning_effort: 'none',
+    max_completion_tokens: 2048,
     messages: [
       {
         role: 'system',
         content: 'You are a UI generator AI. Convert the user input into a UI.',
       },
-      { role: 'user', content: 'Make a User Profile Form' },
+      {
+        role: 'user',
+        content:
+          'Make a compact User Profile Form with name and email fields and a submit button. Use at most 8 nodes and 2 levels of nesting.',
+      },
     ],
     response_format: zodResponseFormat(UISchema, 'ui'),
   });

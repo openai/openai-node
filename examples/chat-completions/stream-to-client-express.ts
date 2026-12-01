@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 // This file demonstrates how to stream from the server the chunks as
 // a new-line separated JSON-encoded stream.
@@ -8,7 +8,7 @@
 //   OPENAI_EXAMPLE_HOST=0.0.0.0 OPENAI_EXAMPLE_ALLOW_REMOTE=true \
 //     OPENAI_EXAMPLE_TLS_CERT_FILE=server-cert.pem \
 //     OPENAI_EXAMPLE_TLS_KEY_FILE=server-key.pem \
-//     OPENAI_EXAMPLE_AUTH_TOKEN="$(openssl rand -hex 32)" npm run tsn -- -T \
+//     OPENAI_EXAMPLE_AUTH_TOKEN="$(openssl rand -hex 32)" node \
 //     examples/chat-completions/stream-to-client-express.ts
 //
 // Remote HTTPS requests must include: Authorization: Bearer <OPENAI_EXAMPLE_AUTH_TOKEN>
@@ -148,7 +148,8 @@ const handleRequest = async (req: Request, res: Response) => {
     }
 
     const completionRequest = {
-      model: 'gpt-6.2-sol',
+      model: 'gpt-6.1-terra',
+      reasoning_effort: 'none' as const,
       stream: true as const,
       messages: [{ role: 'user' as const, content: req.body }],
     };

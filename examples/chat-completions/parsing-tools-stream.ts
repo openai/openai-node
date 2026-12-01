@@ -14,7 +14,8 @@ async function main() {
 
   const stream = client.chat.completions
     .stream({
-      model: 'gpt-4o-2024-08-06',
+      model: 'gpt-6.1-terra',
+      reasoning_effort: 'none',
       messages: [
         {
           role: 'user',

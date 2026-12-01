@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import OpenAI from 'openai';
 
@@ -8,10 +8,10 @@ const client = new OpenAI();
 async function main() {
   // getting just raw Response:
   {
-    const response = await client.completions
+    const response = await client.chat.completions
       .create({
-        prompt: 'Say this is a test',
-        model: 'gpt-3.5-turbo-instruct',
+        messages: [{ role: 'user', content: 'Reply with exactly: This is a test' }],
+        model: 'gpt-6.2-sol',
       })
       .asResponse();
     console.log(`response headers:`, Object.fromEntries(response.headers.entries()));
@@ -20,10 +20,10 @@ async function main() {
 
   // getting the usual return value plus raw Response:
   {
-    const { data: completion, response } = await client.completions
+    const { data: completion, response } = await client.chat.completions
       .create({
-        prompt: 'Say this is a test',
-        model: 'gpt-3.5-turbo-instruct',
+        messages: [{ role: 'user', content: 'Reply with exactly: This is a test' }],
+        model: 'gpt-6.2-sol',
       })
       .withResponse();
     console.log(`response headers:`, Object.fromEntries(response.headers.entries()));

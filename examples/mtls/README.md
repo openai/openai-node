@@ -20,28 +20,26 @@ Install Undici alongside the SDK:
 
 ```sh
 npm install openai "undici@^7"
-node node.mjs
+node node.ts
 ```
 
 The Node.js example uses `undici.Agent({ connect: { cert, key } })`, passes the matching `undici.fetch`, and closes the dispatcher when finished. Use a Node.js version supported by the Undici release npm installs; current Undici 8 requires Node.js 22.19 or later. For an encrypted PEM private key, also set `OPENAI_MTLS_KEY_PASSPHRASE`; passphrase handling is an Undici/Node transport capability rather than an SDK option.
 
 ## Deno
 
-```sh
-deno run --allow-env --allow-read --allow-net deno.mjs
-```
-
-The Deno example uses `Deno.createHttpClient`, maps the client-certificate option names across the supported Deno 1.28+ range, attaches that client inside a custom `fetch`, and closes the HTTP client when finished. On Deno 1.x, where `Deno.createHttpClient` is still unstable, add the flag to the command:
+From the repository root, run `pnpm install --frozen-lockfile` and `pnpm build` using Node.js 24. Then, from this example directory:
 
 ```sh
-deno run --unstable --allow-env --allow-read --allow-net deno.mjs
+pnpm run deno
 ```
+
+The package command uses `--unstable-byonm` to resolve the locally built workspace SDK and `--unstable-http` to enable `Deno.createHttpClient` on the CI-pinned Deno 1.39 runtime. The example attaches that client inside a custom `fetch` and closes it when finished.
 
 ## Bun
 
 ```sh
 bun add openai
-bun bun.mjs
+bun bun.ts
 ```
 
 The Bun example passes `tls: { cert, key }` to Bun's native `fetch`.
@@ -72,17 +70,32 @@ export OPENAI_X509_SERVICE_ACCOUNT_ID='your-enrolled-service-account-id'
 
 # Build package self-imports when running the example from an SDK repository checkout.
 pnpm build
-node examples/mtls/x509-workload-identity.mjs
+node examples/mtls/x509-workload-identity.ts
 ```
 
 Set `OPENAI_X509_CLIENT_KEY_PASSPHRASE` when the PEM private key is encrypted. Existing local fixtures can instead provide certificate and key paths through `OPENAI_MTLS_CERT_CHAIN` and `OPENAI_MTLS_KEY`, identity selectors through `OPENAI_IDENTITY_PROVIDER_ID` and `OPENAI_SERVICE_ACCOUNT_ID`, and an optional tenant through `OPENAI_X509_PROJECT_ID`. The example ignores ambient API keys, admin keys, base URLs, organizations, and ordinary API-key projects so only the selected X.509 identity and tenant determine the request. Keep private-key files readable only by their owner, use managed secret injection where available, and never log PEM contents, passphrases, issued bearer tokens, or proxy credentials.
 
 Proxying is always explicit: set `OPENAI_X509_PROXY_MODE=http_connect` or `OPENAI_X509_PROXY_MODE=https_connect` together with a matching `HTTPS_PROXY` URL. Prefer `https_connect` when the proxy URL includes credentials: `http_connect` sends proxy authentication unencrypted to the explicitly selected proxy and must only be used on a trusted network. The default `direct` mode ignores ambient proxy variables. The SDK requires verified target and proxy TLS, validates the proxy protocol, and configures the workload certificate only for target TLS. The example closes its SDK-owned credential after the request.
 
-From a repository checkout, the following command builds the SDK first and then runs the same explicit live-service check:
+From a repository checkout, build the SDK and run the shared live examples suite, which includes this workload-identity check:
 
 ```sh
-pnpm test:live:x509
+pnpm build
+pnpm examples:test
 ```
 
 This check fails without owner-provisioned, enrolled credentials. Rotate a certificate by constructing a new `workloadIdentity.fromX509` credential and creating or cloning the client with it; close the previous credential after in-flight requests finish.
+
+## Package commands
+
+Run from this directory after installing and building at the repository root.
+
+| Command                           | Program                     |
+| --------------------------------- | --------------------------- |
+| `pnpm run node`                   | `node.ts`                   |
+| `pnpm run bun`                    | `bun.ts`                    |
+| `pnpm run deno`                   | `deno.ts`                   |
+| `pnpm run x509-workload-identity` | `x509-workload-identity.ts` |
+| `pnpm run test:live`              | Live end-to-end suite       |
+
+Type checking, linting, and formatting use the shared repository configuration.

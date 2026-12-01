@@ -126,7 +126,8 @@ export default async function handler(request: Request): Promise<Response> {
   const openai = new OpenAI();
   const stream = openai.chat.completions.stream(
     {
-      model: 'gpt-6.2-sol',
+      model: 'gpt-6.1-terra',
+      reasoning_effort: 'none',
       stream: true,
       messages: [{ role: 'user', content: prompt }],
     },

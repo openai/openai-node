@@ -20,12 +20,12 @@ const openai = new OpenAI({
   apiKey: tokenProvider,
 });
 
-const result = await openai.chat.completions.create({
+const response = await openai.responses.create({
   model: deployment,
-  messages: [{ role: 'user', content: 'Say hello!' }],
+  input: 'Say hello!',
 });
 
-console.log(result.choices[0]!.message?.content);
+console.log(response.output_text);
 ```
 
 With the v1 API, the `model` parameter is your Azure deployment name. See the
@@ -38,10 +38,6 @@ For dated Azure OpenAI API versions, use the `AzureOpenAI` class instead of the 
 > [!IMPORTANT]
 > The Azure API shape slightly differs from the core API shape which means that the static types for responses / params
 > won't always be correct.
-
-> [!WARNING]
-> The Azure OpenAI Assistants API is deprecated and will be retired on August 26, 2026. For existing integrations,
-> see the [Azure Assistants example](../examples/azure/assistants.ts).
 
 ```ts
 import { AzureOpenAI } from 'openai';

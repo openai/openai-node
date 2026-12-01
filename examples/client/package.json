@@ -1,0 +1,14 @@
+{
+  "name": "openai-example-client",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "errors": "node errors.ts",
+    "raw-response": "node raw-response.ts",
+    "test:live": "node --test live.test.ts"
+  },
+  "dependencies": {
+    "openai": "workspace:*"
+  },
+  "type": "module"
+}
