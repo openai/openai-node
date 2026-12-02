@@ -233,7 +233,7 @@ export namespace RealtimeSessionCreateResponse {
        * detection accuracy (reducing false positives) and model performance by improving
        * perception of the input audio.
        */
-      noise_reduction?: Input.NoiseReduction;
+      noise_reduction?: Input.NoiseReduction | null;
 
       transcription?: RealtimeAPI.AudioTranscription;
 
@@ -673,7 +673,7 @@ export namespace RealtimeTranscriptionSessionCreateResponse {
       /**
        * Configuration for input audio noise reduction.
        */
-      noise_reduction?: Input.NoiseReduction;
+      noise_reduction?: Input.NoiseReduction | null;
 
       transcription?: RealtimeAPI.AudioTranscription;
 

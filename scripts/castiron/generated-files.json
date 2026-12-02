@@ -871,7 +871,7 @@
     },
     "src/resources/realtime/client-secrets.ts": {
       "mode": "100644",
-      "sha256": "342a253e2f3eb01963f9e554ef884d1dee23c1b938682e67ab2b1e94255c4b2d"
+      "sha256": "ef8b6e84e52674df20f7d12f3518b2f5018f745e7302643ba5b36b8cc0c8ae2c"
     },
     "src/resources/realtime/index.ts": {
       "mode": "100644",
@@ -879,7 +879,7 @@
     },
     "src/resources/realtime/realtime.ts": {
       "mode": "100644",
-      "sha256": "77bf531e5eef2595aed30d75673198c4f45aff3f22e272f8e7f86611919968d8"
+      "sha256": "c827dd2e9727f283ef9375056081ead7ac3f1e763a1bfb26bfbd1cd0a23ab898"
     },
     "src/resources/realtime/translations.ts": {
       "mode": "100644",
