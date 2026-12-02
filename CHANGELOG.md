@@ -1,5 +1,17 @@
 # Changelog
 
+## [7.68.0](https://github.com/openai/openai-node/compare/v7.67.0...v7.68.0) (2026-12-02)
+
+
+### Features
+
+* **api:** allow disabling noise reduction in Realtime sessions ([#3222](https://github.com/openai/openai-node/issues/3222)) ([b2fa002](https://github.com/openai/openai-node/commit/b2fa002d66c3748025e72f98e5a30949ec82c7da))
+
+
+### Bug Fixes
+
+* **responses:** accept URL citations in streamed function arguments ([#3220](https://github.com/openai/openai-node/issues/3220)) ([e4cee61](https://github.com/openai/openai-node/commit/e4cee6128c9fdd5c6c4ceac86331d742fd340766))
+
 ## [7.67.0](https://github.com/openai/openai-node/compare/v7.66.0...v7.67.0) (2026-12-01)
 
 
