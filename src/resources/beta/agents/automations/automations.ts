@@ -477,7 +477,7 @@ export namespace AutomationAgentConfig {
    */
   export interface Compaction {
     /**
-     * Whether context is compacted in the background. Defaults to false.
+     * Always false. Context compaction is blocking.
      */
     async: boolean;
   }
@@ -919,8 +919,7 @@ export namespace AutomationTargetParam {
      */
     export interface Agent {
       /**
-       * Context compaction settings. Omit to keep the current settings. A supplied
-       * object replaces the settings; null or an empty object uses blocking compaction.
+       * Context compaction settings.
        */
       compaction?: Agent.Compaction | null;
 
@@ -979,14 +978,11 @@ export namespace AutomationTargetParam {
 
     export namespace Agent {
       /**
-       * Context compaction settings. Omit to keep the current settings. A supplied
-       * object replaces the settings; null or an empty object uses blocking compaction.
+       * Context compaction settings.
        */
       export interface Compaction {
         /**
-         * Whether to compact context in the background. Omission or null defaults to
-         * false. Set to true to enable background compaction. Background compaction may
-         * increase token usage.
+         * Accepted for compatibility and ignored. Context compaction is always blocking.
          */
         async?: boolean | null;
       }
