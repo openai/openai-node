@@ -1234,7 +1234,7 @@ export interface RealtimeAudioConfigInput {
    * detection accuracy (reducing false positives) and model performance by improving
    * perception of the input audio.
    */
-  noise_reduction?: RealtimeAudioConfigInput.NoiseReduction;
+  noise_reduction?: RealtimeAudioConfigInput.NoiseReduction | null;
 
   /**
    * Configuration for input audio transcription, defaults to off and can be set to
@@ -3897,7 +3897,7 @@ export interface RealtimeTranscriptionSessionAudioInput {
    * detection accuracy (reducing false positives) and model performance by improving
    * perception of the input audio.
    */
-  noise_reduction?: RealtimeTranscriptionSessionAudioInput.NoiseReduction;
+  noise_reduction?: RealtimeTranscriptionSessionAudioInput.NoiseReduction | null;
 
   /**
    * Configuration for input audio transcription, defaults to off and can be set to
