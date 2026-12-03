@@ -1,5 +1,18 @@
 # Changelog
 
+## [7.69.0](https://github.com/openai/openai-node/compare/v7.68.0...v7.69.0) (2026-12-03)
+
+
+### Features
+
+* **api:** support monthly spend limits on project API keys ([#3227](https://github.com/openai/openai-node/issues/3227)) ([11ee148](https://github.com/openai/openai-node/commit/11ee148240b13f66652bc22e8517bfa40cb55f0e))
+
+
+### Chores
+
+* **api:** clarify blocking agent context compaction ([#3223](https://github.com/openai/openai-node/issues/3223)) ([19bb896](https://github.com/openai/openai-node/commit/19bb896127fd7f27890cd6083359791a097bf79b))
+* **api:** clarify environment file uploads and model examples ([#3225](https://github.com/openai/openai-node/issues/3225)) ([ffbff2d](https://github.com/openai/openai-node/commit/ffbff2def8b52f60e081fbc8411b991d22deef29))
+
 ## [7.68.0](https://github.com/openai/openai-node/compare/v7.67.0...v7.68.0) (2026-12-02)
 
 
