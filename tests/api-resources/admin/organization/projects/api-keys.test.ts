@@ -47,6 +47,11 @@ describe('resource apiKeys', () => {
       project_id: 'project_id',
       expires_in_seconds: 1,
       scopes: ['api.all.read'],
+      spend_limit: {
+        currency: 'USD',
+        interval: 'month',
+        threshold_amount: 1,
+      },
     });
   });
 

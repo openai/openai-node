@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Castiron. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../../../../core/resource';
+import * as ProjectsAPI from '../projects';
 import { APIPromise } from '../../../../../core/api-promise';
 import { RequestOptions } from '../../../../../internal/request-options';
 import { path } from '../../../../../internal/utils/path';
@@ -73,6 +74,11 @@ export interface APIKeyCreateResponse {
    * expire.
    */
   expires_at?: number | null;
+
+  /**
+   * The hard spend limit for this API key, or null if no limit is configured.
+   */
+  spend_limit?: ProjectsAPI.ProjectAPIKeySpendLimit | null;
 }
 
 export interface APIKeyCreateParams {
@@ -95,6 +101,34 @@ export interface APIKeyCreateParams {
    * Body param: API key scopes.
    */
   scopes?: Array<string>;
+
+  /**
+   * Body param: The monthly hard spend limit for the new API key.
+   */
+  spend_limit?: APIKeyCreateParams.SpendLimit | null;
+}
+
+export namespace APIKeyCreateParams {
+  /**
+   * The monthly hard spend limit for the new API key.
+   */
+  export interface SpendLimit {
+    /**
+     * The currency for the threshold amount. Currently, only `USD` is supported.
+     */
+    currency: 'USD';
+
+    /**
+     * The time interval for evaluating spend against the threshold. Currently, only
+     * `month` is supported.
+     */
+    interval: 'month';
+
+    /**
+     * The monthly hard spend limit amount, in USD cents.
+     */
+    threshold_amount: number;
+  }
 }
 
 export declare namespace APIKeys {

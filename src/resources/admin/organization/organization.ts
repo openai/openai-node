@@ -136,6 +136,7 @@ import { Health } from './health/health';
 import * as ProjectsAPI from './projects/projects';
 import {
   Project,
+  ProjectAPIKeySpendLimit,
   ProjectCreateParams,
   ProjectListParams,
   ProjectResidency,
@@ -362,6 +363,7 @@ export declare namespace Organization {
   export {
     Projects as Projects,
     type Project as Project,
+    type ProjectAPIKeySpendLimit as ProjectAPIKeySpendLimit,
     type ProjectResidency as ProjectResidency,
     type ProjectsPage as ProjectsPage,
     type ProjectCreateParams as ProjectCreateParams,

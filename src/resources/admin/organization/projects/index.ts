@@ -48,6 +48,7 @@ export {
 export {
   Projects,
   type Project,
+  type ProjectAPIKeySpendLimit,
   type ProjectResidency,
   type ProjectCreateParams,
   type ProjectUpdateParams,
