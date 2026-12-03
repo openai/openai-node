@@ -3,7 +3,7 @@
   "files": {
     "api.md": {
       "mode": "100644",
-      "sha256": "9ec0195171e29a771427b117d7b49b2ae858ca110a711a55851c256b45078be6"
+      "sha256": "5e3912bc97b19b70e7f0c3d2e1c27b570a27f6ece2c6420898b8bead9fc30e8a"
     },
     "src/client.ts": {
       "mode": "100644",
@@ -103,7 +103,7 @@
     },
     "src/resources/admin/organization/index.ts": {
       "mode": "100644",
-      "sha256": "58aaad8694e1979b6aa26254b8e4eee6ceff3bad0024e0c0e84dc8eefc71d5de"
+      "sha256": "96700cb32d461e7d411be9619ae5afa0b70930f40128949056b4b6a7fa42db71"
     },
     "src/resources/admin/organization/invites.ts": {
       "mode": "100644",
@@ -111,7 +111,7 @@
     },
     "src/resources/admin/organization/organization.ts": {
       "mode": "100644",
-      "sha256": "855be36d60276eabd2eae537e85c2c1f56e629572e16ce07abaaedd7c78fbebe"
+      "sha256": "24f07f18bc4932d7397f96dac3077e24ad743afe6c4f8a0216493f19bb9ab9c4"
     },
     "src/resources/admin/organization/projects.ts": {
       "mode": "100644",
@@ -247,7 +247,7 @@
     },
     "src/resources/admin/organization/usage.ts": {
       "mode": "100644",
-      "sha256": "ef3feeffd0d14bf52a786422c74ee96a15070ae94326fcbf92a7be84ca85e303"
+      "sha256": "cc4550cf756c1fafe8dd69c54de27cb44755959f334270c919c1f8722cee374e"
     },
     "src/resources/admin/organization/users.ts": {
       "mode": "100644",
