@@ -1507,6 +1507,7 @@ Methods:
 Types:
 
 - <code><a href="./src/resources/admin/organization/projects/projects.ts">Project</a></code>
+- <code><a href="./src/resources/admin/organization/projects/projects.ts">ProjectAPIKeySpendLimit</a></code>
 - <code><a href="./src/resources/admin/organization/projects/projects.ts">ProjectResidency</a></code>
 
 Methods:

@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Castiron. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../../../core/resource';
+import * as ProjectsAPI from './projects';
 import { APIPromise } from '../../../../core/api-promise';
 import {
   ConversationCursorPage,
@@ -156,12 +157,12 @@ export class APIKeys extends APIResource {
   }
 
   /**
-   * Updates the scopes and/or expiration of an existing API key in the project,
-   * including a service-account-owned key. Requires permission to write project API
-   * keys.
+   * Updates the scopes, expiration, or monthly hard spend limit of an existing
+   * project API key, including keys owned by service accounts. Requires permission
+   * to write project API keys.
    *
-   * Provide at least one of `scopes` or `expires_in_seconds`. Omitted fields stay
-   * unchanged; neither field accepts `null`. Both changes are saved together.
+   * Provide at least one of `scopes`, `expires_in_seconds`, or `spend_limit`.
+   * Omitted fields stay unchanged. Set `spend_limit` to `null` to remove the limit.
    *
    * `scopes` replaces the key's scope restrictions using the same scope identifiers
    * as the dashboard. An empty array means All permissions, subject to the owner's
@@ -407,6 +408,11 @@ export interface ProjectAPIKey {
    * expire.
    */
   expires_at?: number | null;
+
+  /**
+   * Represents a hard spend limit configured for a project API key.
+   */
+  spend_limit?: ProjectsAPI.ProjectAPIKeySpendLimit | null;
 }
 
 export namespace ProjectAPIKey {
@@ -521,6 +527,36 @@ export interface APIKeyUpdateParams {
    * Scopes do not change the owner's roles or grant administrative permissions.
    */
   scopes?: Array<string>;
+
+  /**
+   * Body param: The monthly hard spend limit for this API key. Set to `null` to
+   * remove the limit.
+   */
+  spend_limit?: APIKeyUpdateParams.SpendLimit | null;
+}
+
+export namespace APIKeyUpdateParams {
+  /**
+   * The monthly hard spend limit for this API key. Set to `null` to remove the
+   * limit.
+   */
+  export interface SpendLimit {
+    /**
+     * The currency for the threshold amount. Currently, only `USD` is supported.
+     */
+    currency: 'USD';
+
+    /**
+     * The time interval for evaluating spend against the threshold. Currently, only
+     * `month` is supported.
+     */
+    interval: 'month';
+
+    /**
+     * The monthly hard spend limit amount, in USD cents.
+     */
+    threshold_amount: number;
+  }
 }
 
 export interface APIKeyListParams extends ConversationCursorPageParams {

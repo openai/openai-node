@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Castiron. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../../../../core/resource';
+import * as ProjectsAPI from '../projects';
 import * as APIKeysAPI from './api-keys';
 import { APIKeyCreateParams, APIKeyCreateResponse, APIKeys } from './api-keys';
 import { APIPromise } from '../../../../../core/api-promise';
@@ -442,6 +443,11 @@ export namespace ServiceAccountCreateResponse {
      * expire.
      */
     expires_at?: number | null;
+
+    /**
+     * Represents a hard spend limit configured for a project API key.
+     */
+    spend_limit?: ProjectsAPI.ProjectAPIKeySpendLimit | null;
   }
 }
 
@@ -472,6 +478,34 @@ export interface ServiceAccountCreateParams {
    * `create_service_account_only` is true.
    */
   expires_in_seconds?: number | null;
+
+  /**
+   * The monthly hard spend limit to set on the API key.
+   */
+  spend_limit?: ServiceAccountCreateParams.SpendLimit | null;
+}
+
+export namespace ServiceAccountCreateParams {
+  /**
+   * The monthly hard spend limit to set on the API key.
+   */
+  export interface SpendLimit {
+    /**
+     * The currency for the threshold amount. Currently, only `USD` is supported.
+     */
+    currency: 'USD';
+
+    /**
+     * The time interval for evaluating spend against the threshold. Currently, only
+     * `month` is supported.
+     */
+    interval: 'month';
+
+    /**
+     * The monthly hard spend limit amount, in USD cents.
+     */
+    threshold_amount: number;
+  }
 }
 
 export interface ServiceAccountRetrieveParams {
