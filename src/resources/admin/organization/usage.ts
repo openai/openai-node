@@ -115,7 +115,7 @@ export class Usage extends APIResource {
    *
    * @example
    * ```ts
-   * const response =
+   * const usageCostsResponse =
    *   await client.admin.organization.usage.costs({
    *     start_time: 0,
    *   });
@@ -310,6 +310,624 @@ export type CostQuantityUnit =
   | 'gibibyte_hours'
   | 'images'
   | 'characters';
+
+export interface UsageCostsResponse {
+  data: Array<UsageCostsResponse.Data>;
+
+  has_more: boolean;
+
+  next_page: string | null;
+
+  object: 'page';
+}
+
+export namespace UsageCostsResponse {
+  export interface Data {
+    end_time: number;
+
+    object: 'bucket';
+
+    results: Array<
+      | Data.OrganizationUsageCompletionsResult
+      | Data.OrganizationUsageEmbeddingsResult
+      | Data.OrganizationUsageModerationsResult
+      | Data.OrganizationUsageImagesResult
+      | Data.OrganizationUsageAudioSpeechesResult
+      | Data.OrganizationUsageAudioTranscriptionsResult
+      | Data.OrganizationUsageVectorStoresResult
+      | Data.OrganizationUsageCodeInterpreterSessionsResult
+      | Data.OrganizationUsageFileSearchesResult
+      | Data.OrganizationUsageWebSearchesResult
+      | Data.OrganizationCostsResult
+    >;
+
+    start_time: number;
+  }
+
+  export namespace Data {
+    /**
+     * The aggregated completions usage details of the specific time bucket.
+     */
+    export interface OrganizationUsageCompletionsResult {
+      /**
+       * The aggregated number of input tokens used, including cached and cache-write
+       * tokens. This includes text, audio, and image tokens. For customers subscribed to
+       * Scale Tier, this includes Scale Tier tokens.
+       */
+      input_tokens: number;
+
+      /**
+       * The count of requests made to the model.
+       */
+      num_model_requests: number;
+
+      object: 'organization.usage.completions.result';
+
+      /**
+       * The aggregated number of output tokens used across text, audio, and image
+       * outputs. For customers subscribed to Scale Tier, this includes Scale Tier
+       * tokens.
+       */
+      output_tokens: number;
+
+      /**
+       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
+       * usage result.
+       */
+      api_key_id?: string | null;
+
+      /**
+       * When grouped by `api_source`, `agents_api` identifies attributed Agents API
+       * activity and `unlabeled` includes all records without published source
+       * attribution, including historical and unknown origins. Unlabeled does not imply
+       * direct API usage. Without source grouping, this field is null.
+       */
+      api_source?: 'agents_api' | 'unlabeled' | null;
+
+      /**
+       * When `group_by=batch`, this field tells whether the grouped usage result is
+       * batch or not.
+       */
+      batch?: boolean | null;
+
+      /**
+       * The aggregated number of uncached audio input tokens used.
+       */
+      input_audio_tokens?: number;
+
+      /**
+       * The aggregated number of input tokens written to the cache with a 12-hour
+       * retention period.
+       */
+      input_cache_write_12h_tokens?: number;
+
+      /**
+       * The aggregated number of input tokens written to the cache with a 30-minute
+       * retention period. May be absent or null for older responses.
+       */
+      input_cache_write_30m_tokens?: number | null;
+
+      /**
+       * The aggregated number of input tokens written to the cache across 30-minute and
+       * 12-hour retention periods.
+       */
+      input_cache_write_tokens?: number;
+
+      /**
+       * The aggregated number of cached audio input tokens used.
+       */
+      input_cached_audio_tokens?: number;
+
+      /**
+       * The aggregated number of cached image input tokens used.
+       */
+      input_cached_image_tokens?: number;
+
+      /**
+       * The aggregated number of cached text input tokens used.
+       */
+      input_cached_text_tokens?: number;
+
+      /**
+       * The aggregated number of cached input tokens used across text, audio, and image
+       * inputs. For customers subscribed to Scale Tier, this includes Scale Tier tokens.
+       */
+      input_cached_tokens?: number;
+
+      /**
+       * The aggregated number of uncached image input tokens used.
+       */
+      input_image_tokens?: number;
+
+      /**
+       * The aggregated number of uncached text input tokens used, excluding cache-write
+       * tokens.
+       */
+      input_text_tokens?: number;
+
+      /**
+       * The aggregated number of uncached input tokens used across text, audio, and
+       * image inputs, excluding cache-write tokens.
+       */
+      input_uncached_tokens?: number;
+
+      /**
+       * When `group_by=model`, this field provides the model name of the grouped usage
+       * result.
+       */
+      model?: string | null;
+
+      /**
+       * The aggregated number of audio output tokens used.
+       */
+      output_audio_tokens?: number;
+
+      /**
+       * The aggregated number of image output tokens used.
+       */
+      output_image_tokens?: number;
+
+      /**
+       * The aggregated number of text output tokens used.
+       */
+      output_text_tokens?: number;
+
+      /**
+       * When `group_by=project_id`, this field provides the project ID of the grouped
+       * usage result.
+       */
+      project_id?: string | null;
+
+      /**
+       * When `group_by=service_tier`, this field provides the service tier of the
+       * grouped usage result.
+       */
+      service_tier?: string | null;
+
+      /**
+       * When `group_by=user_id`, this field provides the user ID of the grouped usage
+       * result.
+       */
+      user_id?: string | null;
+    }
+
+    /**
+     * The aggregated embeddings usage details of the specific time bucket.
+     */
+    export interface OrganizationUsageEmbeddingsResult {
+      /**
+       * The aggregated number of input tokens used.
+       */
+      input_tokens: number;
+
+      /**
+       * The count of requests made to the model.
+       */
+      num_model_requests: number;
+
+      object: 'organization.usage.embeddings.result';
+
+      /**
+       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
+       * usage result.
+       */
+      api_key_id?: string | null;
+
+      /**
+       * When `group_by=model`, this field provides the model name of the grouped usage
+       * result.
+       */
+      model?: string | null;
+
+      /**
+       * When `group_by=project_id`, this field provides the project ID of the grouped
+       * usage result.
+       */
+      project_id?: string | null;
+
+      /**
+       * When `group_by=user_id`, this field provides the user ID of the grouped usage
+       * result.
+       */
+      user_id?: string | null;
+    }
+
+    /**
+     * The aggregated moderations usage details of the specific time bucket.
+     */
+    export interface OrganizationUsageModerationsResult {
+      /**
+       * The aggregated number of input tokens used.
+       */
+      input_tokens: number;
+
+      /**
+       * The count of requests made to the model.
+       */
+      num_model_requests: number;
+
+      object: 'organization.usage.moderations.result';
+
+      /**
+       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
+       * usage result.
+       */
+      api_key_id?: string | null;
+
+      /**
+       * When `group_by=model`, this field provides the model name of the grouped usage
+       * result.
+       */
+      model?: string | null;
+
+      /**
+       * When `group_by=project_id`, this field provides the project ID of the grouped
+       * usage result.
+       */
+      project_id?: string | null;
+
+      /**
+       * When `group_by=user_id`, this field provides the user ID of the grouped usage
+       * result.
+       */
+      user_id?: string | null;
+    }
+
+    /**
+     * The aggregated images usage details of the specific time bucket.
+     */
+    export interface OrganizationUsageImagesResult {
+      /**
+       * The number of images processed.
+       */
+      images: number;
+
+      /**
+       * The count of requests made to the model.
+       */
+      num_model_requests: number;
+
+      object: 'organization.usage.images.result';
+
+      /**
+       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
+       * usage result.
+       */
+      api_key_id?: string | null;
+
+      /**
+       * When `group_by=model`, this field provides the model name of the grouped usage
+       * result.
+       */
+      model?: string | null;
+
+      /**
+       * When `group_by=project_id`, this field provides the project ID of the grouped
+       * usage result.
+       */
+      project_id?: string | null;
+
+      /**
+       * When `group_by=size`, this field provides the image size of the grouped usage
+       * result.
+       */
+      size?: string | null;
+
+      /**
+       * When `group_by=source`, this field provides the source of the grouped usage
+       * result, possible values are `image.generation`, `image.edit`, `image.variation`.
+       */
+      source?: string | null;
+
+      /**
+       * When `group_by=user_id`, this field provides the user ID of the grouped usage
+       * result.
+       */
+      user_id?: string | null;
+    }
+
+    /**
+     * The aggregated audio speeches usage details of the specific time bucket.
+     */
+    export interface OrganizationUsageAudioSpeechesResult {
+      /**
+       * The number of characters processed.
+       */
+      characters: number;
+
+      /**
+       * The count of requests made to the model.
+       */
+      num_model_requests: number;
+
+      object: 'organization.usage.audio_speeches.result';
+
+      /**
+       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
+       * usage result.
+       */
+      api_key_id?: string | null;
+
+      /**
+       * When `group_by=model`, this field provides the model name of the grouped usage
+       * result.
+       */
+      model?: string | null;
+
+      /**
+       * When `group_by=project_id`, this field provides the project ID of the grouped
+       * usage result.
+       */
+      project_id?: string | null;
+
+      /**
+       * When `group_by=user_id`, this field provides the user ID of the grouped usage
+       * result.
+       */
+      user_id?: string | null;
+    }
+
+    /**
+     * The aggregated audio transcriptions usage details of the specific time bucket.
+     */
+    export interface OrganizationUsageAudioTranscriptionsResult {
+      /**
+       * The count of requests made to the model.
+       */
+      num_model_requests: number;
+
+      object: 'organization.usage.audio_transcriptions.result';
+
+      /**
+       * The number of seconds processed.
+       */
+      seconds: number;
+
+      /**
+       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
+       * usage result.
+       */
+      api_key_id?: string | null;
+
+      /**
+       * When `group_by=model`, this field provides the model name of the grouped usage
+       * result.
+       */
+      model?: string | null;
+
+      /**
+       * When `group_by=project_id`, this field provides the project ID of the grouped
+       * usage result.
+       */
+      project_id?: string | null;
+
+      /**
+       * When `group_by=user_id`, this field provides the user ID of the grouped usage
+       * result.
+       */
+      user_id?: string | null;
+    }
+
+    /**
+     * The aggregated vector stores usage details of the specific time bucket.
+     */
+    export interface OrganizationUsageVectorStoresResult {
+      object: 'organization.usage.vector_stores.result';
+
+      /**
+       * The vector stores usage in bytes.
+       */
+      usage_bytes: number;
+
+      /**
+       * When `group_by=project_id`, this field provides the project ID of the grouped
+       * usage result.
+       */
+      project_id?: string | null;
+    }
+
+    /**
+     * The aggregated code interpreter sessions usage details of the specific time
+     * bucket.
+     */
+    export interface OrganizationUsageCodeInterpreterSessionsResult {
+      /**
+       * The number of code interpreter sessions.
+       */
+      num_sessions: number;
+
+      object: 'organization.usage.code_interpreter_sessions.result';
+
+      /**
+       * When `group_by=project_id`, this field provides the project ID of the grouped
+       * usage result.
+       */
+      project_id?: string | null;
+    }
+
+    /**
+     * The aggregated file search calls usage details of the specific time bucket.
+     */
+    export interface OrganizationUsageFileSearchesResult {
+      /**
+       * The count of file search calls.
+       */
+      num_requests: number;
+
+      object: 'organization.usage.file_searches.result';
+
+      /**
+       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
+       * usage result.
+       */
+      api_key_id?: string | null;
+
+      /**
+       * When `group_by=project_id`, this field provides the project ID of the grouped
+       * usage result.
+       */
+      project_id?: string | null;
+
+      /**
+       * When `group_by=user_id`, this field provides the user ID of the grouped usage
+       * result.
+       */
+      user_id?: string | null;
+
+      /**
+       * When `group_by=vector_store_id`, this field provides the vector store ID of the
+       * grouped usage result.
+       */
+      vector_store_id?: string | null;
+    }
+
+    /**
+     * The aggregated web search calls usage details of the specific time bucket.
+     */
+    export interface OrganizationUsageWebSearchesResult {
+      /**
+       * The count of model requests.
+       */
+      num_model_requests: number;
+
+      /**
+       * The count of web search calls.
+       */
+      num_requests: number;
+
+      object: 'organization.usage.web_searches.result';
+
+      /**
+       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
+       * usage result.
+       */
+      api_key_id?: string | null;
+
+      /**
+       * When grouped by `api_source`, `agents_api` identifies attributed Agents API
+       * activity and `unlabeled` includes all records without published source
+       * attribution, including historical and unknown origins. Unlabeled does not imply
+       * direct API usage. Without source grouping, this field is null.
+       */
+      api_source?: 'agents_api' | 'unlabeled' | null;
+
+      /**
+       * When `group_by=context_level`, this field provides the search context size of
+       * the grouped usage result.
+       */
+      context_level?: string | null;
+
+      /**
+       * When `group_by=model`, this field provides the model name of the grouped usage
+       * result.
+       */
+      model?: string | null;
+
+      /**
+       * When `group_by=project_id`, this field provides the project ID of the grouped
+       * usage result.
+       */
+      project_id?: string | null;
+
+      /**
+       * When `group_by=user_id`, this field provides the user ID of the grouped usage
+       * result.
+       */
+      user_id?: string | null;
+    }
+
+    /**
+     * The aggregated costs details of the specific time bucket.
+     */
+    export interface OrganizationCostsResult {
+      object: 'organization.costs.result';
+
+      /**
+       * The monetary value in its associated currency.
+       */
+      amount?: OrganizationCostsResult.Amount;
+
+      /**
+       * When `group_by=api_key_id`, this field provides the API Key ID of the grouped
+       * costs result.
+       */
+      api_key_id?: string | null;
+
+      /**
+       * When grouped by `api_source`, `agents_api` identifies attributed Agents API
+       * activity and `unlabeled` includes all records without published source
+       * attribution, including historical and unknown origins. Unlabeled does not imply
+       * direct API usage. Without source grouping, this field is null.
+       */
+      api_source?: 'agents_api' | 'unlabeled' | null;
+
+      /**
+       * When `group_by=line_item`, this field provides the line item of the grouped
+       * costs result.
+       */
+      line_item?: string | null;
+
+      /**
+       * The model associated with the billed product, including purchased capacity. This
+       * may differ from the model ID used in a request, including fine-tuned model IDs.
+       * Null when line_item is null or a model association is unavailable or not
+       * applicable.
+       */
+      model?: string | null;
+
+      /**
+       * When `group_by=project_id`, this field provides the project ID of the grouped
+       * costs result.
+       */
+      project_id?: string | null;
+
+      /**
+       * When `group_by=line_item`, this field provides the quantity of the grouped costs
+       * result.
+       */
+      quantity?: number | null;
+
+      /**
+       * The unit of the `quantity` value. If no single supported unit applies to the
+       * result, this field is `null`.
+       */
+      quantity_unit?: UsageAPI.CostQuantityUnit | null;
+
+      /**
+       * The billed token category: `input`, `output`, `input_cached`,
+       * `input_cache_write_30m`, `input_cache_write_12h`, or `total`. For inference
+       * charges, `input` excludes separately billed cache reads and writes. For Scale
+       * Tier purchases, these categories describe purchased capacity. Null when
+       * line_item is null or when the category is unknown or inapplicable. Additional
+       * values may be introduced in the future.
+       */
+      token_type?: string | null;
+
+      /**
+       * When `group_by=user_id`, this field provides the user ID of the grouped costs
+       * result.
+       */
+      user_id?: string | null;
+    }
+
+    export namespace OrganizationCostsResult {
+      /**
+       * The monetary value in its associated currency.
+       */
+      export interface Amount {
+        /**
+         * Lowercase ISO-4217 currency e.g. "usd"
+         */
+        currency?: string;
+
+        /**
+         * The numeric value of the cost.
+         */
+        value?: number;
+      }
+    }
+  }
+}
 
 export interface UsageAudioSpeechesResponse {
   data: Array<UsageAudioSpeechesResponse.Data>;
@@ -2122,606 +2740,6 @@ export interface UsageCompletionsResponse {
 }
 
 export namespace UsageCompletionsResponse {
-  export interface Data {
-    end_time: number;
-
-    object: 'bucket';
-
-    results: Array<
-      | Data.OrganizationUsageCompletionsResult
-      | Data.OrganizationUsageEmbeddingsResult
-      | Data.OrganizationUsageModerationsResult
-      | Data.OrganizationUsageImagesResult
-      | Data.OrganizationUsageAudioSpeechesResult
-      | Data.OrganizationUsageAudioTranscriptionsResult
-      | Data.OrganizationUsageVectorStoresResult
-      | Data.OrganizationUsageCodeInterpreterSessionsResult
-      | Data.OrganizationUsageFileSearchesResult
-      | Data.OrganizationUsageWebSearchesResult
-      | Data.OrganizationCostsResult
-    >;
-
-    start_time: number;
-  }
-
-  export namespace Data {
-    /**
-     * The aggregated completions usage details of the specific time bucket.
-     */
-    export interface OrganizationUsageCompletionsResult {
-      /**
-       * The aggregated number of input tokens used, including cached and cache-write
-       * tokens. This includes text, audio, and image tokens. For customers subscribed to
-       * Scale Tier, this includes Scale Tier tokens.
-       */
-      input_tokens: number;
-
-      /**
-       * The count of requests made to the model.
-       */
-      num_model_requests: number;
-
-      object: 'organization.usage.completions.result';
-
-      /**
-       * The aggregated number of output tokens used across text, audio, and image
-       * outputs. For customers subscribed to Scale Tier, this includes Scale Tier
-       * tokens.
-       */
-      output_tokens: number;
-
-      /**
-       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
-       * usage result.
-       */
-      api_key_id?: string | null;
-
-      /**
-       * When grouped by `api_source`, `agents_api` identifies attributed Agents API
-       * activity and `unlabeled` includes all records without published source
-       * attribution, including historical and unknown origins. Unlabeled does not imply
-       * direct API usage. Without source grouping, this field is null.
-       */
-      api_source?: 'agents_api' | 'unlabeled' | null;
-
-      /**
-       * When `group_by=batch`, this field tells whether the grouped usage result is
-       * batch or not.
-       */
-      batch?: boolean | null;
-
-      /**
-       * The aggregated number of uncached audio input tokens used.
-       */
-      input_audio_tokens?: number;
-
-      /**
-       * The aggregated number of input tokens written to the cache with a 12-hour
-       * retention period.
-       */
-      input_cache_write_12h_tokens?: number;
-
-      /**
-       * The aggregated number of input tokens written to the cache with a 30-minute
-       * retention period. May be absent or null for older responses.
-       */
-      input_cache_write_30m_tokens?: number | null;
-
-      /**
-       * The aggregated number of input tokens written to the cache across 30-minute and
-       * 12-hour retention periods.
-       */
-      input_cache_write_tokens?: number;
-
-      /**
-       * The aggregated number of cached audio input tokens used.
-       */
-      input_cached_audio_tokens?: number;
-
-      /**
-       * The aggregated number of cached image input tokens used.
-       */
-      input_cached_image_tokens?: number;
-
-      /**
-       * The aggregated number of cached text input tokens used.
-       */
-      input_cached_text_tokens?: number;
-
-      /**
-       * The aggregated number of cached input tokens used across text, audio, and image
-       * inputs. For customers subscribed to Scale Tier, this includes Scale Tier tokens.
-       */
-      input_cached_tokens?: number;
-
-      /**
-       * The aggregated number of uncached image input tokens used.
-       */
-      input_image_tokens?: number;
-
-      /**
-       * The aggregated number of uncached text input tokens used, excluding cache-write
-       * tokens.
-       */
-      input_text_tokens?: number;
-
-      /**
-       * The aggregated number of uncached input tokens used across text, audio, and
-       * image inputs, excluding cache-write tokens.
-       */
-      input_uncached_tokens?: number;
-
-      /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
-       */
-      model?: string | null;
-
-      /**
-       * The aggregated number of audio output tokens used.
-       */
-      output_audio_tokens?: number;
-
-      /**
-       * The aggregated number of image output tokens used.
-       */
-      output_image_tokens?: number;
-
-      /**
-       * The aggregated number of text output tokens used.
-       */
-      output_text_tokens?: number;
-
-      /**
-       * When `group_by=project_id`, this field provides the project ID of the grouped
-       * usage result.
-       */
-      project_id?: string | null;
-
-      /**
-       * When `group_by=service_tier`, this field provides the service tier of the
-       * grouped usage result.
-       */
-      service_tier?: string | null;
-
-      /**
-       * When `group_by=user_id`, this field provides the user ID of the grouped usage
-       * result.
-       */
-      user_id?: string | null;
-    }
-
-    /**
-     * The aggregated embeddings usage details of the specific time bucket.
-     */
-    export interface OrganizationUsageEmbeddingsResult {
-      /**
-       * The aggregated number of input tokens used.
-       */
-      input_tokens: number;
-
-      /**
-       * The count of requests made to the model.
-       */
-      num_model_requests: number;
-
-      object: 'organization.usage.embeddings.result';
-
-      /**
-       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
-       * usage result.
-       */
-      api_key_id?: string | null;
-
-      /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
-       */
-      model?: string | null;
-
-      /**
-       * When `group_by=project_id`, this field provides the project ID of the grouped
-       * usage result.
-       */
-      project_id?: string | null;
-
-      /**
-       * When `group_by=user_id`, this field provides the user ID of the grouped usage
-       * result.
-       */
-      user_id?: string | null;
-    }
-
-    /**
-     * The aggregated moderations usage details of the specific time bucket.
-     */
-    export interface OrganizationUsageModerationsResult {
-      /**
-       * The aggregated number of input tokens used.
-       */
-      input_tokens: number;
-
-      /**
-       * The count of requests made to the model.
-       */
-      num_model_requests: number;
-
-      object: 'organization.usage.moderations.result';
-
-      /**
-       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
-       * usage result.
-       */
-      api_key_id?: string | null;
-
-      /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
-       */
-      model?: string | null;
-
-      /**
-       * When `group_by=project_id`, this field provides the project ID of the grouped
-       * usage result.
-       */
-      project_id?: string | null;
-
-      /**
-       * When `group_by=user_id`, this field provides the user ID of the grouped usage
-       * result.
-       */
-      user_id?: string | null;
-    }
-
-    /**
-     * The aggregated images usage details of the specific time bucket.
-     */
-    export interface OrganizationUsageImagesResult {
-      /**
-       * The number of images processed.
-       */
-      images: number;
-
-      /**
-       * The count of requests made to the model.
-       */
-      num_model_requests: number;
-
-      object: 'organization.usage.images.result';
-
-      /**
-       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
-       * usage result.
-       */
-      api_key_id?: string | null;
-
-      /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
-       */
-      model?: string | null;
-
-      /**
-       * When `group_by=project_id`, this field provides the project ID of the grouped
-       * usage result.
-       */
-      project_id?: string | null;
-
-      /**
-       * When `group_by=size`, this field provides the image size of the grouped usage
-       * result.
-       */
-      size?: string | null;
-
-      /**
-       * When `group_by=source`, this field provides the source of the grouped usage
-       * result, possible values are `image.generation`, `image.edit`, `image.variation`.
-       */
-      source?: string | null;
-
-      /**
-       * When `group_by=user_id`, this field provides the user ID of the grouped usage
-       * result.
-       */
-      user_id?: string | null;
-    }
-
-    /**
-     * The aggregated audio speeches usage details of the specific time bucket.
-     */
-    export interface OrganizationUsageAudioSpeechesResult {
-      /**
-       * The number of characters processed.
-       */
-      characters: number;
-
-      /**
-       * The count of requests made to the model.
-       */
-      num_model_requests: number;
-
-      object: 'organization.usage.audio_speeches.result';
-
-      /**
-       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
-       * usage result.
-       */
-      api_key_id?: string | null;
-
-      /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
-       */
-      model?: string | null;
-
-      /**
-       * When `group_by=project_id`, this field provides the project ID of the grouped
-       * usage result.
-       */
-      project_id?: string | null;
-
-      /**
-       * When `group_by=user_id`, this field provides the user ID of the grouped usage
-       * result.
-       */
-      user_id?: string | null;
-    }
-
-    /**
-     * The aggregated audio transcriptions usage details of the specific time bucket.
-     */
-    export interface OrganizationUsageAudioTranscriptionsResult {
-      /**
-       * The count of requests made to the model.
-       */
-      num_model_requests: number;
-
-      object: 'organization.usage.audio_transcriptions.result';
-
-      /**
-       * The number of seconds processed.
-       */
-      seconds: number;
-
-      /**
-       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
-       * usage result.
-       */
-      api_key_id?: string | null;
-
-      /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
-       */
-      model?: string | null;
-
-      /**
-       * When `group_by=project_id`, this field provides the project ID of the grouped
-       * usage result.
-       */
-      project_id?: string | null;
-
-      /**
-       * When `group_by=user_id`, this field provides the user ID of the grouped usage
-       * result.
-       */
-      user_id?: string | null;
-    }
-
-    /**
-     * The aggregated vector stores usage details of the specific time bucket.
-     */
-    export interface OrganizationUsageVectorStoresResult {
-      object: 'organization.usage.vector_stores.result';
-
-      /**
-       * The vector stores usage in bytes.
-       */
-      usage_bytes: number;
-
-      /**
-       * When `group_by=project_id`, this field provides the project ID of the grouped
-       * usage result.
-       */
-      project_id?: string | null;
-    }
-
-    /**
-     * The aggregated code interpreter sessions usage details of the specific time
-     * bucket.
-     */
-    export interface OrganizationUsageCodeInterpreterSessionsResult {
-      /**
-       * The number of code interpreter sessions.
-       */
-      num_sessions: number;
-
-      object: 'organization.usage.code_interpreter_sessions.result';
-
-      /**
-       * When `group_by=project_id`, this field provides the project ID of the grouped
-       * usage result.
-       */
-      project_id?: string | null;
-    }
-
-    /**
-     * The aggregated file search calls usage details of the specific time bucket.
-     */
-    export interface OrganizationUsageFileSearchesResult {
-      /**
-       * The count of file search calls.
-       */
-      num_requests: number;
-
-      object: 'organization.usage.file_searches.result';
-
-      /**
-       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
-       * usage result.
-       */
-      api_key_id?: string | null;
-
-      /**
-       * When `group_by=project_id`, this field provides the project ID of the grouped
-       * usage result.
-       */
-      project_id?: string | null;
-
-      /**
-       * When `group_by=user_id`, this field provides the user ID of the grouped usage
-       * result.
-       */
-      user_id?: string | null;
-
-      /**
-       * When `group_by=vector_store_id`, this field provides the vector store ID of the
-       * grouped usage result.
-       */
-      vector_store_id?: string | null;
-    }
-
-    /**
-     * The aggregated web search calls usage details of the specific time bucket.
-     */
-    export interface OrganizationUsageWebSearchesResult {
-      /**
-       * The count of model requests.
-       */
-      num_model_requests: number;
-
-      /**
-       * The count of web search calls.
-       */
-      num_requests: number;
-
-      object: 'organization.usage.web_searches.result';
-
-      /**
-       * When `group_by=api_key_id`, this field provides the API key ID of the grouped
-       * usage result.
-       */
-      api_key_id?: string | null;
-
-      /**
-       * When grouped by `api_source`, `agents_api` identifies attributed Agents API
-       * activity and `unlabeled` includes all records without published source
-       * attribution, including historical and unknown origins. Unlabeled does not imply
-       * direct API usage. Without source grouping, this field is null.
-       */
-      api_source?: 'agents_api' | 'unlabeled' | null;
-
-      /**
-       * When `group_by=context_level`, this field provides the search context size of
-       * the grouped usage result.
-       */
-      context_level?: string | null;
-
-      /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
-       */
-      model?: string | null;
-
-      /**
-       * When `group_by=project_id`, this field provides the project ID of the grouped
-       * usage result.
-       */
-      project_id?: string | null;
-
-      /**
-       * When `group_by=user_id`, this field provides the user ID of the grouped usage
-       * result.
-       */
-      user_id?: string | null;
-    }
-
-    /**
-     * The aggregated costs details of the specific time bucket.
-     */
-    export interface OrganizationCostsResult {
-      object: 'organization.costs.result';
-
-      /**
-       * The monetary value in its associated currency.
-       */
-      amount?: OrganizationCostsResult.Amount;
-
-      /**
-       * When `group_by=api_key_id`, this field provides the API Key ID of the grouped
-       * costs result.
-       */
-      api_key_id?: string | null;
-
-      /**
-       * When grouped by `api_source`, `agents_api` identifies attributed Agents API
-       * activity and `unlabeled` includes all records without published source
-       * attribution, including historical and unknown origins. Unlabeled does not imply
-       * direct API usage. Without source grouping, this field is null.
-       */
-      api_source?: 'agents_api' | 'unlabeled' | null;
-
-      /**
-       * When `group_by=line_item`, this field provides the line item of the grouped
-       * costs result.
-       */
-      line_item?: string | null;
-
-      /**
-       * When `group_by=project_id`, this field provides the project ID of the grouped
-       * costs result.
-       */
-      project_id?: string | null;
-
-      /**
-       * When `group_by=line_item`, this field provides the quantity of the grouped costs
-       * result.
-       */
-      quantity?: number | null;
-
-      /**
-       * The unit of the `quantity` value. If no single supported unit applies to the
-       * result, this field is `null`.
-       */
-      quantity_unit?: UsageAPI.CostQuantityUnit | null;
-
-      /**
-       * When `group_by=user_id`, this field provides the user ID of the grouped costs
-       * result.
-       */
-      user_id?: string | null;
-    }
-
-    export namespace OrganizationCostsResult {
-      /**
-       * The monetary value in its associated currency.
-       */
-      export interface Amount {
-        /**
-         * Lowercase ISO-4217 currency e.g. "usd"
-         */
-        currency?: string;
-
-        /**
-         * The numeric value of the cost.
-         */
-        value?: number;
-      }
-    }
-  }
-}
-
-export interface UsageCostsResponse {
-  data: Array<UsageCostsResponse.Data>;
-
-  has_more: boolean;
-
-  next_page: string | null;
-
-  object: 'page';
-}
-
-export namespace UsageCostsResponse {
   export interface Data {
     end_time: number;
 
@@ -7804,11 +7822,11 @@ export interface UsageWebSearchCallsParams {
 export declare namespace Usage {
   export {
     type CostQuantityUnit as CostQuantityUnit,
+    type UsageCostsResponse as UsageCostsResponse,
     type UsageAudioSpeechesResponse as UsageAudioSpeechesResponse,
     type UsageAudioTranscriptionsResponse as UsageAudioTranscriptionsResponse,
     type UsageCodeInterpreterSessionsResponse as UsageCodeInterpreterSessionsResponse,
     type UsageCompletionsResponse as UsageCompletionsResponse,
-    type UsageCostsResponse as UsageCostsResponse,
     type UsageDecisionsResponse as UsageDecisionsResponse,
     type UsageEmbeddingsResponse as UsageEmbeddingsResponse,
     type UsageFileSearchCallsResponse as UsageFileSearchCallsResponse,
