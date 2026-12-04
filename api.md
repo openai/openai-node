@@ -1214,6 +1214,15 @@ Methods:
 
 ## Organization
 
+Types:
+
+- <code><a href="./src/resources/admin/organization/organization.ts">OrganizationProfile</a></code>
+
+Methods:
+
+- <code title="get /organization">client.admin.organization.<a href="./src/resources/admin/organization/organization.ts">retrieve</a>() -> OrganizationProfile</code>
+- <code title="post /organization">client.admin.organization.<a href="./src/resources/admin/organization/organization.ts">update</a>({ ...params }) -> OrganizationProfile</code>
+
 ### AuditLogs
 
 Types:
@@ -1777,6 +1786,29 @@ Methods:
 - <code title="post /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">update</a>(alertRuleID, { ...params }) -> HealthAlertRule</code>
 - <code title="get /organization/health/alert_rules">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">list</a>({ ...params }) -> HealthAlertRulesPage</code>
 - <code title="delete /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">delete</a>(alertRuleID, { ...params }) -> DeletedHealthAlertRule</code>
+
+### ServiceTierSettings
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/service-tier-settings.ts">OrganizationServiceTierSettings</a></code>
+
+Methods:
+
+- <code title="get /organization/service_tier_settings">client.admin.organization.serviceTierSettings.<a href="./src/resources/admin/organization/service-tier-settings.ts">retrieve</a>() -> OrganizationServiceTierSettings</code>
+- <code title="post /organization/service_tier_settings">client.admin.organization.serviceTierSettings.<a href="./src/resources/admin/organization/service-tier-settings.ts">update</a>({ ...params }) -> OrganizationServiceTierSettings</code>
+
+### APIKeySettings
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/api-key-settings.ts">APIKeyCreationUpdate</a></code>
+- <code><a href="./src/resources/admin/organization/api-key-settings.ts">OrganizationAPIKeySettings</a></code>
+
+Methods:
+
+- <code title="get /organization/api_key_settings">client.admin.organization.apiKeySettings.<a href="./src/resources/admin/organization/api-key-settings.ts">retrieve</a>() -> OrganizationAPIKeySettings</code>
+- <code title="post /organization/api_key_settings">client.admin.organization.apiKeySettings.<a href="./src/resources/admin/organization/api-key-settings.ts">update</a>({ ...params }) -> OrganizationAPIKeySettings</code>
 
 # [Responses](src/resources/responses/api.md)
 
