@@ -3,7 +3,7 @@ import OpenAI from 'openai';
 import { Stream } from 'openai/core/streaming';
 import { zodResponsesFunction } from 'openai/helpers/zod';
 import { zodAgentTextFormat } from 'openai/helpers/beta/agents/zod';
-import { functionTool } from 'openai/lib/beta/agents/function-tool';
+import { functionTool, toolFailure, withToolContext } from 'openai/lib/beta/agents/function-tool';
 import { z } from 'zod/v4';
 
 const sessionID = 'session_creation';
@@ -152,6 +152,33 @@ describe('creation-stream tool handlers', () => {
     expect(cancel).toHaveBeenCalledOnce();
   });
 
+  test('submits an intentional failure from a schema-validated creation tool', async () => {
+    const { client, bodies } = setup();
+    const tool = functionTool(
+      zodResponsesFunction({
+        name: 'lookup',
+        parameters: z.object({ id: z.string() }),
+        function: () => toolFailure('Choose a different item.'),
+      }),
+    );
+    const stream = await client.beta.agents.sessions.create({
+      ...params,
+      toolHandlers: { lookup: tool.handler },
+    });
+    await stream.finalResult();
+    expect(bodies[1]).toEqual({
+      events: [
+        {
+          type: 'agent.session.input.tool_result',
+          turn_id: turnID,
+          call_id: 'call_lookup',
+          success: false,
+          error: 'Choose a different item.',
+        },
+      ],
+    });
+  });
+
   test('keeps creation route and response mode overrides out of tool results', async () => {
     const { client, requests, bodies } = setup();
     const submit = vi.spyOn(client.beta.agents.sessions.events, 'create');
@@ -173,7 +200,10 @@ describe('creation-stream tool handlers', () => {
       throw new Error('private application detail');
     });
     const { client, bodies } = setup();
-    const stream = await client.beta.agents.sessions.create({ ...params, toolHandlers: { lookup: handler } });
+    const stream = await client.beta.agents.sessions.create({
+      ...params,
+      toolHandlers: { lookup: withToolContext(handler) },
+    });
     const iterator = stream[Symbol.asyncIterator]();
     await iterator.next();
     await iterator.next();
@@ -188,7 +218,10 @@ describe('creation-stream tool handlers', () => {
     }
     await iterator.next();
     await iterator.return?.();
-    expect(handler).toHaveBeenCalledWith({ id: 'A123' });
+    expect(handler).toHaveBeenCalledWith(
+      { id: 'A123' },
+      { session_id: sessionID, turn_id: turnID, call_id: 'call_lookup', tool_name: 'lookup' },
+    );
     expect(bodies[1]).toEqual({
       events: [
         {
