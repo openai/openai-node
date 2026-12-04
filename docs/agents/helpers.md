@@ -90,6 +90,8 @@ await stream.finalResult();
 
 Here, your application checks availability in `canReserve` and persists the result in `reserveOnce`. The frozen context also includes `tool_name`. Register the wrapped handler directly in `toolHandlers` so the stream can supply its context.
 
+A schema handler from `functionTool()` passes only validated arguments to its callback. Wrapping that handler directly in `withToolContext()` leaves it unchanged, including error reporting. If you need the IDs before validation, use `withToolContext((args, context) => ...)` and call `tool.handler(args)` inside your callback.
+
 Return `toolFailure(message)` from any handler, including a schema-validated function, to send `success: false` with a reason. The model sees the exact message. Include only details you intend to share. Ordinary objects, even those containing `success` or `error`, remain successful JSON results. An intentional failure does not trigger `onToolError`.
 
 `onToolError` optionally observes argument, execution, and output failures. It receives the original local `error` and call IDs; redact sensitive details before logging. The SDK does not log these errors or send their details to the model. Async observers are awaited; observer failures are ignored unless the stream was aborted.

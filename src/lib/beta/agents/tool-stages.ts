@@ -13,13 +13,18 @@ export type StagedToolHandler = ((
   setStage?: (stage: AgentToolError['stage']) => void,
 ) => ReturnType<AgentToolHandler>) & { [toolStages]?: true };
 
+/** @internal */
+export type ContextToolHandler = (
+  args: Parameters<AgentToolHandler>[0],
+  context: AgentToolContext,
+) => ReturnType<AgentToolHandler>;
+
 /** Opt in to receiving call identity without changing existing callbacks' arguments. @internal */
 export const toolContext = Symbol.for('openai.beta.agents.toolContext');
 
 /** @internal */
 export function acceptsToolContext(
   handler: StagedToolHandler,
-): handler is StagedToolHandler &
-  ((args: Parameters<AgentToolHandler>[0], context: AgentToolContext) => ReturnType<AgentToolHandler>) {
+): handler is StagedToolHandler & ContextToolHandler {
   return Object.getOwnPropertyDescriptor(handler, toolContext)?.value === true;
 }

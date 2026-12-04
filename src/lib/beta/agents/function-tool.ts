@@ -5,19 +5,26 @@ import type { AgentToolParam } from '../../../resources/beta/agents/agents';
 import { isInputContent } from './tool-output';
 import type { AgentToolContext } from './tool-error';
 import { toolContext, toolStages } from './tool-stages';
-import type { StagedToolHandler } from './tool-stages';
+import type { ContextToolHandler, StagedToolHandler } from './tool-stages';
 
 export type { AgentToolContext } from './tool-error';
 export { toolFailure } from './tool-output';
 
+function reportsToolStages(handler: ContextToolHandler | StagedToolHandler): handler is StagedToolHandler {
+  return Object.getOwnPropertyDescriptor(handler, toolStages)?.value === true;
+}
+
 /**
  * Register a handler that needs the session, turn, and call IDs before running a tool.
  * Use the IDs together to deduplicate side effects. Both creation and follow-up streams
- * supply a frozen context separate from the model's arguments.
+ * supply a frozen context separate from the model's arguments. A functionTool handler
+ * is returned unchanged because its callback accepts only validated arguments.
  */
-export function withToolContext(
-  handler: (args: Parameters<AgentToolHandler>[0], context: AgentToolContext) => ReturnType<AgentToolHandler>,
-): AgentToolHandler {
+export function withToolContext(handler: ContextToolHandler): AgentToolHandler {
+  // A schema handler reserves its second argument for the dispatcher's stage reporter.
+  if (reportsToolStages(handler)) {
+    return handler;
+  }
   const wrapped = (args: Parameters<AgentToolHandler>[0], context?: AgentToolContext) => {
     if (!context) {
       throw new OpenAIError('withToolContext requires dispatch by an Agents session stream');

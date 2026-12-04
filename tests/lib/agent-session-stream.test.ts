@@ -174,6 +174,47 @@ describe('agents sessions.stream public transport', () => {
     expect(JSON.stringify(tool.definition)).not.toContain('catalog_local');
   });
 
+  test.each([false, true])(
+    'preserves schema validation inside withToolContext (observer=%s)',
+    async (observe) => {
+      const execute = vi.fn(({ value }: { value: number }) => String(value));
+      const tool = functionTool(
+        zodResponsesFunction({
+          name: 'lookup',
+          parameters: z.object({ value: z.number() }),
+          function: execute,
+        }),
+      );
+      const onToolError = vi.fn();
+      const { client, requests } = transport([
+        turn(),
+        call('invalid', { value: 'invalid' }),
+        call('valid', { value: 42 }),
+        ...ending(),
+      ]);
+      await collect(
+        client.beta.agents.sessions.stream('session_test', {
+          input: 'x',
+          toolHandlers: { lookup: withToolContext(tool.handler) },
+          ...(observe ? { onToolError } : {}),
+        }),
+      );
+      expect(execute.mock.calls).toEqual([[{ value: 42 }]]);
+      expect(
+        posts(requests)
+          .slice(1)
+          .map(({ body }) => body.events?.[0]),
+      ).toEqual([
+        expect.objectContaining({ call_id: 'invalid', success: false, error: 'Tool handler failed.' }),
+        expect.objectContaining({ call_id: 'valid', success: true, output: '42' }),
+      ]);
+      expect(onToolError).toHaveBeenCalledTimes(observe ? 1 : 0);
+      if (observe) {
+        expect(onToolError).toHaveBeenCalledWith(expect.objectContaining({ stage: 'arguments' }));
+      }
+    },
+  );
+
   test('shares normalized accessor-backed request options with tool submissions', async () => {
     const { signal } = new AbortController();
     const alternate = AbortSignal.abort();
