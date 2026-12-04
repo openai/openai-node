@@ -139,6 +139,24 @@ The first coordinator `turn.created` event selects the turn. Initial idle events
 
 Break out of `for await`, call `stream.abort()`, or pass a request `signal` to close local requests. This does not cancel the backend turn. Cancellation interrupts waiting for an asynchronous handler but cannot undo work the callback already started. For observing an active session without submitting input, use `client.beta.agents.sessions.events.stream()`.
 
+## Find Agents tool types
+
+Import `AgentToolParam` from `openai/resources/beta/agents` for entries in `agent.tools` when creating a session. It is a union of the supported request shapes. Its namespace also exposes a named type for each tool.
+
+```ts
+import type { AgentToolParam } from 'openai/resources/beta/agents';
+
+const webSearch = {
+  type: 'web_search',
+  mode: 'live',
+  allowed_domains: ['nasa.gov'],
+} satisfies AgentToolParam.AgentToolConfigParamWebSearch;
+
+const tools: AgentToolParam[] = [webSearch];
+```
+
+If you know the tool's `type` value, you can also select the type with `Extract<AgentToolParam, { type: 'web_search' }>`. For a tool returned in a session, use `AgentTool` from the same module. For example, the returned web search configuration has type `AgentTool.AgentToolResourceWebSearch`.
+
 ## Typed application tools (beta)
 
 Use `functionTool()` with `zodResponsesFunction()` or `standardResponsesFunction()` to share a schema and callback between the hosted definition and local execution. Arguments are validated before your callback runs. Bind application services through closures or bound methods.
