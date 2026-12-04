@@ -11,6 +11,13 @@ import {
   AdminAPIKeys,
   AdminAPIKeysPage,
 } from './admin-api-keys';
+import * as APIKeySettingsAPI from './api-key-settings';
+import {
+  APIKeyCreationUpdate,
+  APIKeySettingUpdateParams,
+  APIKeySettings,
+  OrganizationAPIKeySettings,
+} from './api-key-settings';
 import * as AuditLogsAPI from './audit-logs';
 import { AuditLogListParams, AuditLogListResponse, AuditLogListResponsesPage, AuditLogs } from './audit-logs';
 import * as CertificatesAPI from './certificates';
@@ -74,6 +81,12 @@ import {
   Roles,
   RolesPage,
 } from './roles';
+import * as ServiceTierSettingsAPI from './service-tier-settings';
+import {
+  OrganizationServiceTierSettings,
+  ServiceTierSettingUpdateParams,
+  ServiceTierSettings,
+} from './service-tier-settings';
 import * as SpendAlertsAPI from './spend-alerts';
 import {
   OrganizationSpendAlert,
@@ -163,6 +176,15 @@ import {
   WorkloadIdentityProviders,
   WorkloadIdentityProvidersPage,
 } from './workload-identity-providers/workload-identity-providers';
+import { APIPromise } from '../../../core/api-promise';
+import { RequestOptions } from '../../../internal/request-options';
+
+function resolveResourceRequestOptions(
+  options: RequestOptions | undefined,
+  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
+): Promise<RequestOptions> {
+  return Promise.resolve(options).then(buildOptions);
+}
 
 export class Organization extends APIResource {
   auditLogs: AuditLogsAPI.AuditLogs = new AuditLogsAPI.AuditLogs(this._client);
@@ -182,6 +204,104 @@ export class Organization extends APIResource {
   certificates: CertificatesAPI.Certificates = new CertificatesAPI.Certificates(this._client);
   projects: ProjectsAPI.Projects = new ProjectsAPI.Projects(this._client);
   health: HealthAPI.Health = new HealthAPI.Health(this._client);
+  serviceTierSettings: ServiceTierSettingsAPI.ServiceTierSettings =
+    new ServiceTierSettingsAPI.ServiceTierSettings(this._client);
+  apiKeySettings: APIKeySettingsAPI.APIKeySettings = new APIKeySettingsAPI.APIKeySettings(this._client);
+
+  /**
+   * Retrieve the organization bound to the Admin API key. Requires
+   * organization.read.
+   *
+   * @example
+   * ```ts
+   * const organizationProfile =
+   *   await client.admin.organization.retrieve();
+   * ```
+   */
+  retrieve(options?: RequestOptions): APIPromise<OrganizationProfile> {
+    return this._client.get(
+      '/organization',
+      resolveResourceRequestOptions(options, (options) => ({
+        ...options,
+        __security: { adminAPIKeyAuth: true },
+      })),
+    );
+  }
+
+  /**
+   * Update the organization bound to the Admin API key. Requires organization.write.
+   *
+   * @example
+   * ```ts
+   * const organizationProfile =
+   *   await client.admin.organization.update({ title: 'x' });
+   * ```
+   */
+  update(body: OrganizationUpdateParams, options?: RequestOptions): APIPromise<OrganizationProfile> {
+    return this._client.post(
+      '/organization',
+      resolveResourceRequestOptions(options, (options) => ({
+        body,
+        ...options,
+        __security: { adminAPIKeyAuth: true },
+      })),
+    );
+  }
+}
+
+export interface OrganizationProfile {
+  /**
+   * The public organization ID.
+   */
+  id: string;
+
+  created_at: number;
+
+  description: string | null;
+
+  /**
+   * The organization slug.
+   */
+  name: string | null;
+
+  object: 'organization';
+
+  personal: boolean;
+
+  /**
+   * The organization display name.
+   */
+  title: string | null;
+}
+
+export type OrganizationUpdateParams =
+  | OrganizationUpdateParams.TitleUpdate
+  | OrganizationUpdateParams.DescriptionUpdate;
+
+export declare namespace OrganizationUpdateParams {
+  export interface TitleUpdate {
+    /**
+     * Organization display name, with at least one non-whitespace character.
+     */
+    title: string;
+
+    /**
+     * Organization description. Send an empty string to clear it.
+     */
+    description?: string;
+  }
+
+  export interface DescriptionUpdate {
+    /**
+     * Organization description. Send an empty string to clear it.
+     */
+    description: string;
+
+    /**
+     * Organization display name, with at least one non-whitespace character.
+     */
+    title?: string;
+  }
 }
 
 Organization.AuditLogs = AuditLogs;
@@ -200,8 +320,15 @@ Organization.SpendAlerts = SpendAlerts;
 Organization.Certificates = Certificates;
 Organization.Projects = Projects;
 Organization.Health = Health;
+Organization.ServiceTierSettings = ServiceTierSettings;
+Organization.APIKeySettings = APIKeySettings;
 
 export declare namespace Organization {
+  export {
+    type OrganizationProfile as OrganizationProfile,
+    type OrganizationUpdateParams as OrganizationUpdateParams,
+  };
+
   export {
     AuditLogs as AuditLogs,
     type AuditLogListResponse as AuditLogListResponse,
@@ -372,4 +499,17 @@ export declare namespace Organization {
   };
 
   export { Health as Health };
+
+  export {
+    ServiceTierSettings as ServiceTierSettings,
+    type OrganizationServiceTierSettings as OrganizationServiceTierSettings,
+    type ServiceTierSettingUpdateParams as ServiceTierSettingUpdateParams,
+  };
+
+  export {
+    APIKeySettings as APIKeySettings,
+    type APIKeyCreationUpdate as APIKeyCreationUpdate,
+    type OrganizationAPIKeySettings as OrganizationAPIKeySettings,
+    type APIKeySettingUpdateParams as APIKeySettingUpdateParams,
+  };
 }
