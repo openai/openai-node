@@ -288,6 +288,26 @@ describe('agents sessions.stream public transport', () => {
     expect(body.locked).toBe(false);
   });
 
+  test('can skip the idle check while still subscribing before sending input', async () => {
+    const events = [turn(), ...ending()];
+    const { client, requests, cancel } = transport(events);
+    const stream = client.beta.agents.sessions.stream('session_test', {
+      input: 'Continue',
+      assumeIdle: true,
+      idempotencyKey: 'next-message',
+    });
+    expect(requests).toHaveLength(0);
+    expect(await collect(stream)).toEqual(events);
+    expect(requests.map(({ request }) => `${request.method} ${new URL(request.url).pathname}`)).toEqual([
+      'GET /v1/agents/sessions/session_test/events',
+      'POST /v1/agents/sessions/session_test/events',
+    ]);
+    expect(requests[0]?.request.headers.has('idempotency-key')).toBe(false);
+    expect(requests[1]?.request.headers.get('idempotency-key')).toBe('next-message');
+    expect(requests[1]?.body).not.toHaveProperty('assumeIdle');
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   test('rejects empty input or an active session before subscribing', async () => {
     const { client, requests } = transport([], { status: 'in_progress' });
     expect(() => client.beta.agents.sessions.stream('session_test', { input: '' })).toThrow(
@@ -818,14 +838,17 @@ describe('agents sessions.stream public transport', () => {
     expect(cancel).toHaveBeenCalledOnce();
   });
 
-  test('closes subscription when input fails before the event iterator starts', async () => {
-    const { client, cancel, body } = transport([], { post: () => badRequest('invalid input') });
-    await expect(
-      collect(client.beta.agents.sessions.stream('session_test', { input: 'x' })),
-    ).rejects.toBeInstanceOf(BadRequestError);
-    expect(cancel).toHaveBeenCalledOnce();
-    expect(body.locked).toBe(false);
-  });
+  test.each([false, true])(
+    'closes subscription when input fails before iteration (assumeIdle=%s)',
+    async (assumeIdle) => {
+      const { client, cancel, body } = transport([], { post: () => badRequest('invalid input') });
+      await expect(
+        collect(client.beta.agents.sessions.stream('session_test', { input: 'x', assumeIdle })),
+      ).rejects.toBeInstanceOf(BadRequestError);
+      expect(cancel).toHaveBeenCalledOnce();
+      expect(body.locked).toBe(false);
+    },
+  );
 
   test('early break closes the reader without dispatching the yielded tool', async () => {
     const handler = vi.fn(() => 'ok');

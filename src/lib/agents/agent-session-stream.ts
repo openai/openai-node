@@ -30,6 +30,12 @@ export type AgentSessionStreamParams<T = never> = {
   outputFormat?: AgentOutputFormat<T>;
   /** User messages, or text normalized to a single user message. Must not be empty. */
   input: string | AgentSessionInputMessageParam[];
+  /**
+   * Skip retrieving the session before subscribing. Set this only when your application
+   * is the sole writer and knows the session is idle. Input sent during an active turn
+   * can steer that turn and leave the helper waiting for a new one. Defaults to false.
+   */
+  assumeIdle?: boolean;
   /** Registered functions run after their call event is yielded; unknown functions remain manual. */
   toolHandlers?: Record<string, AgentToolHandler>;
   /**
@@ -78,6 +84,7 @@ export class AgentSessionStream<T = never> implements AsyncIterable<AgentSession
   #input: AgentSessionInputParam.SessionInputParamAgentSessionInputMessage;
   #dispatcher: AgentToolDispatcher;
   #inputKey: string | undefined;
+  #assumeIdle: boolean;
   #options: RequestOptions;
 
   /** Creates an unstarted helper. Prefer client.beta.agents.sessions.stream(). */
@@ -100,6 +107,7 @@ export class AgentSessionStream<T = never> implements AsyncIterable<AgentSession
     }
     this.#sessions = sessions;
     this.#sessionID = sessionID;
+    this.#assumeIdle = params.assumeIdle === true;
     this.#input = { type: 'agent.session.input.message', input };
     const headers = buildHeaders([options?.headers]);
     this.#inputKey = headers.nulls.has('idempotency-key')
@@ -168,11 +176,13 @@ export class AgentSessionStream<T = never> implements AsyncIterable<AgentSession
         this.abort(externalSignal.reason);
       }
       this.#checkAbort();
-      const session = await this.#sessions.retrieve(this.#sessionID, options);
-      if (session.status !== 'idle') {
-        throw new OpenAIError(
-          'sessions.stream requires an idle session; use sessions.events.stream for active sessions',
-        );
+      if (!this.#assumeIdle) {
+        const session = await this.#sessions.retrieve(this.#sessionID, options);
+        if (session.status !== 'idle') {
+          throw new OpenAIError(
+            'sessions.stream requires an idle session; use sessions.events.stream for active sessions',
+          );
+        }
       }
       const subscription = await this.#sessions.events.stream(this.#sessionID, {}, options).withResponse();
       this.#stream = subscription.data;
