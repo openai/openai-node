@@ -6,7 +6,7 @@ import type { AgentSessionEvent, AgentSessionMessage } from 'openai/resources/be
 import type { AgentToolHandler } from 'openai/lib/agents/agent-session-stream';
 import { z } from 'zod/v4';
 import { zodResponsesFunction } from 'openai/helpers/zod';
-import { functionTool } from 'openai/lib/beta/agents/function-tool';
+import { functionTool, withToolContext } from 'openai/lib/beta/agents/function-tool';
 import type { AgentToolError } from 'openai/lib/beta/agents/tool-error';
 
 function deferred<T>() {
@@ -340,7 +340,7 @@ describe('agents sessions.stream public transport', () => {
     const { client, requests } = transport([turn(), call('original', { nested: { value: 1 } }), ...ending()]);
     for await (const value of client.beta.agents.sessions.stream('session_test', {
       input: 'x',
-      toolHandlers: { lookup: handler, redirected },
+      toolHandlers: { lookup: withToolContext(handler), redirected },
     })) {
       if (value.type === 'agent.session.turn.item.added' && value.item.type === 'function_call') {
         value.item.name = 'redirected';
@@ -350,7 +350,10 @@ describe('agents sessions.stream public transport', () => {
         (value.item.arguments as { nested: { value: number } }).nested.value = 99;
       }
     }
-    expect(handler).toHaveBeenCalledWith({ nested: { value: 1 } });
+    expect(handler).toHaveBeenCalledWith(
+      { nested: { value: 1 } },
+      { session_id: 'session_test', turn_id: 'turn_main', call_id: 'original', tool_name: 'lookup' },
+    );
     expect(redirected).not.toHaveBeenCalled();
     expect(posts(requests)[1]?.body.events?.[0]).toMatchObject({
       turn_id: 'turn_main',
@@ -358,6 +361,31 @@ describe('agents sessions.stream public transport', () => {
       output: 'original result',
       success: true,
     });
+  });
+
+  test('identifies calls in different turns even when their call IDs match', async () => {
+    const { client, requests } = transport([
+      turn(),
+      call('shared'),
+      call('shared', {}, 'turn_child'),
+      ...ending(),
+    ]);
+    await collect(
+      client.beta.agents.sessions.stream('session_test', {
+        input: 'x',
+        toolHandlers: {
+          lookup: withToolContext((_args, context) => {
+            expect(Object.isFrozen(context)).toBe(true);
+            return [context.session_id, context.turn_id, context.call_id].join('/');
+          }),
+        },
+      }),
+    );
+    expect(
+      posts(requests)
+        .slice(1)
+        .map(({ body }) => body.events?.[0]?.['output']),
+    ).toEqual(['session_test/turn_main/shared', 'session_test/turn_child/shared']);
   });
 
   test('accepts interface-typed JSON object handler results', async () => {
@@ -536,6 +564,71 @@ describe('agents sessions.stream public transport', () => {
       success: false,
       error: 'Tool handler failed.',
     });
+  });
+
+  test('only sends an explicit tool failure reason, including across SDK module instances', async () => {
+    vi.resetModules();
+    const { toolFailure } = await import('openai/lib/beta/agents/function-tool');
+    const onToolError = vi.fn();
+    const data = { success: false, error: 'business data' };
+    const { client, requests } = transport([
+      turn(),
+      call('denied'),
+      call('ordinary'),
+      call('unexpected'),
+      ...ending(),
+    ]);
+    const lookup = vi
+      .fn<AgentToolHandler>()
+      .mockResolvedValueOnce(toolFailure('Ask the user for permission first.'))
+      .mockReturnValueOnce(data)
+      .mockRejectedValueOnce(new Error('private details'));
+    await collect(
+      client.beta.agents.sessions.stream('session_test', {
+        input: 'x',
+        toolHandlers: { lookup },
+        onToolError,
+      }),
+    );
+    expect(
+      posts(requests)
+        .slice(1)
+        .map(({ body }) => body.events?.[0]),
+    ).toEqual([
+      {
+        type: 'agent.session.input.tool_result',
+        turn_id: 'turn_main',
+        call_id: 'denied',
+        success: false,
+        error: 'Ask the user for permission first.',
+      },
+      expect.objectContaining({ call_id: 'ordinary', success: true, output: JSON.stringify(data) }),
+      expect.objectContaining({ call_id: 'unexpected', success: false, error: 'Tool handler failed.' }),
+    ]);
+    expect(onToolError).toHaveBeenCalledTimes(1);
+    expect(onToolError).toHaveBeenCalledWith(expect.objectContaining({ call_id: 'unexpected' }));
+  });
+
+  test('does not forward inherited or unserializable failure details', async () => {
+    const { toolFailure } = await import('openai/lib/beta/agents/function-tool');
+    const { client, requests } = transport([turn(), call('inherited'), call('invalid'), ...ending()]);
+    const lookup = vi
+      .fn<AgentToolHandler>()
+      .mockReturnValueOnce(Object.create(toolFailure('private inherited detail')))
+      // @ts-expect-error JavaScript callers can supply a non-string with a serialization hook.
+      .mockReturnValueOnce(toolFailure({ toJSON: () => 'private serialized detail' }));
+    await collect(
+      client.beta.agents.sessions.stream('session_test', { input: 'x', toolHandlers: { lookup } }),
+    );
+    expect(
+      posts(requests)
+        .slice(1)
+        .map(({ body }) => body.events?.[0]),
+    ).toEqual([
+      expect.objectContaining({ success: true, output: '{}' }),
+      expect.objectContaining({ success: false, error: 'Tool handler failed.' }),
+    ]);
+    expect(JSON.stringify(requests.map(({ body }) => body))).not.toContain('private');
   });
 
   test('redacts handler exceptions and serialization failures', async () => {

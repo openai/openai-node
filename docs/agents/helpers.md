@@ -71,6 +71,27 @@ for await (const event of stream) {
 }
 ```
 
+Wrap a handler with `withToolContext()` to receive the call IDs separately from the model's arguments. This works in both streamed session creation and follow-up turns. Use the session, turn, and call IDs together to look up a saved result or key an idempotent operation. The SDK cannot guarantee that an external side effect runs only once.
+
+```ts
+import { toolFailure, withToolContext } from 'openai/lib/beta/agents/function-tool';
+
+const stream = client.beta.agents.sessions.stream(session.id, {
+  input: 'Reserve the requested item.',
+  toolHandlers: {
+    reserve: withToolContext((args, { session_id, turn_id, call_id }) => {
+      if (!canReserve(args)) return toolFailure('Ask the user to choose an available item.');
+      return reserveOnce(JSON.stringify([session_id, turn_id, call_id]), args);
+    }),
+  },
+});
+await stream.finalResult();
+```
+
+Here, your application checks availability in `canReserve` and persists the result in `reserveOnce`. The frozen context also includes `tool_name`. Register the wrapped handler directly in `toolHandlers` so the stream can supply its context.
+
+Return `toolFailure(message)` from any handler, including a schema-validated function, to send `success: false` with a reason. The model sees the exact message. Include only details you intend to share. Ordinary objects, even those containing `success` or `error`, remain successful JSON results. An intentional failure does not trigger `onToolError`.
+
 `onToolError` optionally observes argument, execution, and output failures. It receives the original local `error` and call IDs; redact sensitive details before logging. The SDK does not log these errors or send their details to the model. Async observers are awaited; observer failures are ignored unless the stream was aborted.
 
 Register the corresponding function on the agent before using a handler. Each input and tool-result submission uses a distinct idempotency key preserved across retries. `idempotencyKey` applies to input only; a case-insensitive `Idempotency-Key` request header takes precedence. Request options are passed as the third argument.
