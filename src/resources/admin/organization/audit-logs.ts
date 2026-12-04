@@ -1100,7 +1100,18 @@ export namespace AuditLogListResponse {
         | ExternalStorageAPI.AwsExternalStorageProvider
         | ExternalStorageAPI.AzureExternalStorageProvider
         | ExternalStorageAPI.GcpExternalStorageProvider
-        | ExternalStorageAPI.OciExternalStorageProvider;
+        | ExternalStorageAPI.OciExternalStorageProvider
+        | Data.CustomEndpoint;
+    }
+
+    export namespace Data {
+      /**
+       * Registration of a custom endpoint. The audit event records only the provider
+       * type.
+       */
+      export interface CustomEndpoint {
+        type: 'custom_endpoint';
+      }
     }
   }
 

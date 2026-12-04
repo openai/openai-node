@@ -140,6 +140,18 @@ export class ExternalStorage extends APIResource {
    *   });
    * ```
    */
+  create<Provider extends ExternalStorageCreateParams['provider']>(
+    body: ExternalStorageCreateParams & { provider: Provider },
+    options?: RequestOptions,
+  ): APIPromise<
+    ExternalStorageConfiguration & {
+      provider: Extract<ExternalStorageConfiguration['provider'], { type: Provider['type'] }>;
+    }
+  >;
+  create(
+    body: ExternalStorageCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<ExternalStorageConfiguration>;
   create(
     body: ExternalStorageCreateParams,
     options?: RequestOptions,
@@ -374,6 +386,20 @@ export interface AzureExternalStorageProvider {
   type: 'azure';
 }
 
+export interface CustomEndpointProvider {
+  endpoint_url: string;
+
+  signing_secret_hint: string;
+
+  type: 'custom_endpoint';
+
+  /**
+   * Returned only when creating a custom endpoint. Save it when you create the
+   * endpoint.
+   */
+  signing_secret?: string;
+}
+
 export interface ExternalStorageConfiguration {
   id: string;
 
@@ -389,7 +415,8 @@ export interface ExternalStorageConfiguration {
     | AwsExternalStorageProvider
     | AzureExternalStorageProvider
     | GcpExternalStorageProvider
-    | OciExternalStorageProvider;
+    | OciExternalStorageProvider
+    | CustomEndpointProvider;
 
   status: 'pending' | 'validated' | 'degraded' | 'unhealthy';
 }
@@ -435,7 +462,8 @@ export interface ExternalStorageCreateParams {
     | ExternalStorageCreateParams.Aws
     | ExternalStorageCreateParams.Azure
     | ExternalStorageCreateParams.Gcp
-    | ExternalStorageCreateParams.Oci;
+    | ExternalStorageCreateParams.Oci
+    | ExternalStorageCreateParams.CustomEndpoint;
 }
 
 export namespace ExternalStorageCreateParams {
@@ -482,6 +510,22 @@ export namespace ExternalStorageCreateParams {
 
     type: 'oci';
   }
+
+  export interface CustomEndpoint {
+    /**
+     * The base URL for your storage endpoint. Use an absolute `https://` URL of up to
+     * 2,048 characters without credentials, a query string, or a fragment.
+     */
+    endpoint_url: string;
+
+    type: 'custom_endpoint';
+
+    /**
+     * Required for a global project. Defaults to the assigned geography for a regional
+     * project and must match it when supplied.
+     */
+    geography?: string;
+  }
 }
 
 export interface ExternalStorageListParams extends Omit<CursorPageParams, 'after'> {
@@ -499,6 +543,7 @@ export declare namespace ExternalStorage {
   export {
     type AwsExternalStorageProvider as AwsExternalStorageProvider,
     type AzureExternalStorageProvider as AzureExternalStorageProvider,
+    type CustomEndpointProvider as CustomEndpointProvider,
     type ExternalStorageConfiguration as ExternalStorageConfiguration,
     type ExternalStorageDeleted as ExternalStorageDeleted,
     type GcpExternalStorageProvider as GcpExternalStorageProvider,

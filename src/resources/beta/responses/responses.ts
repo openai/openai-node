@@ -13432,6 +13432,11 @@ export namespace BetaResponsesClientEvent {
     service_tier?: ResponsesAPI.BetaServiceTier | null;
 
     /**
+     * Routing for customer-hosted PSP storage.
+     */
+    storage_routing?: ResponseCreate.StorageRouting | null;
+
+    /**
      * Whether to store the generated model response for later retrieval via API.
      * Defaults to true when omitted. If set to true, response data will be stored for
      * at least 30 days, subject to the
@@ -13784,6 +13789,16 @@ export namespace BetaResponsesClientEvent {
        * models after `gpt-5`.
        */
       summary?: 'auto' | 'concise' | 'detailed' | null;
+    }
+
+    /**
+     * Routing for customer-hosted PSP storage.
+     */
+    export interface StorageRouting {
+      /**
+       * Customer-provided routing key for PSP storage.
+       */
+      routing_key?: string | null;
     }
 
     /**
@@ -15928,6 +15943,11 @@ export interface ResponseCreateParamsBase {
   service_tier?: BetaServiceTier | null;
 
   /**
+   * Body param: Routing for customer-hosted PSP storage.
+   */
+  storage_routing?: ResponseCreateParams.StorageRouting | null;
+
+  /**
    * Body param: Whether to store the generated model response for later retrieval
    * via API. Defaults to true when omitted. If set to true, response data will be
    * stored for at least 30 days, subject to the
@@ -16279,6 +16299,16 @@ export namespace ResponseCreateParams {
      * models after `gpt-5`.
      */
     summary?: 'auto' | 'concise' | 'detailed' | null;
+  }
+
+  /**
+   * Routing for customer-hosted PSP storage.
+   */
+  export interface StorageRouting {
+    /**
+     * Customer-provided routing key for PSP storage.
+     */
+    routing_key?: string | null;
   }
 
   /**

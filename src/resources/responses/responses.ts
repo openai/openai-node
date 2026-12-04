@@ -10110,6 +10110,11 @@ export namespace ResponsesClientEvent {
     service_tier?: ResponsesAPI.ServiceTier | null;
 
     /**
+     * Routing for customer-hosted PSP storage.
+     */
+    storage_routing?: ResponseCreate.StorageRouting | null;
+
+    /**
      * Whether to store the generated model response for later retrieval via API.
      * Defaults to true when omitted. If set to true, response data will be stored for
      * at least 30 days, subject to the
@@ -10390,6 +10395,16 @@ export namespace ResponsesClientEvent {
        * backend may retain cache entries for longer.
        */
       ttl?: '30m' | '12h';
+    }
+
+    /**
+     * Routing for customer-hosted PSP storage.
+     */
+    export interface StorageRouting {
+      /**
+       * Customer-provided routing key for PSP storage.
+       */
+      routing_key?: string | null;
     }
 
     /**
@@ -12381,6 +12396,11 @@ export interface ResponseCreateParamsBase {
   service_tier?: ServiceTier | null;
 
   /**
+   * Routing for customer-hosted PSP storage.
+   */
+  storage_routing?: ResponseCreateParams.StorageRouting | null;
+
+  /**
    * Whether to store the generated model response for later retrieval via API.
    * Defaults to true when omitted. If set to true, response data will be stored for
    * at least 30 days, subject to the
@@ -12652,6 +12672,16 @@ export namespace ResponseCreateParams {
      * backend may retain cache entries for longer.
      */
     ttl?: '30m' | '12h';
+  }
+
+  /**
+   * Routing for customer-hosted PSP storage.
+   */
+  export interface StorageRouting {
+    /**
+     * Customer-provided routing key for PSP storage.
+     */
+    routing_key?: string | null;
   }
 
   /**
