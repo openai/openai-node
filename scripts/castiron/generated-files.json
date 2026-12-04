@@ -391,7 +391,7 @@
     },
     "src/resources/beta/agents/sessions/sessions.ts": {
       "mode": "100644",
-      "sha256": "e6eec392702818b7551e059e242b6b42f6cfd8d6e8e4491d05a764c3038dbcb0"
+      "sha256": "513f8e3b2b21b5df5af21554518c18dc8b2daf18c86239de4f3be5f080ad4383"
     },
     "src/resources/beta/agents/sessions/subagents.ts": {
       "mode": "100644",
