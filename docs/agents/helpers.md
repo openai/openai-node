@@ -24,6 +24,20 @@ for await (const event of stream) {
 
 `outputText(message)` joins that message's `output_text` content blocks in order. It works on messages from streaming events and REST results, preserves both commentary and final-answer phases, and does not modify or fetch anything.
 
+### Skip the idle check for a known idle session
+
+By default, each follow-up retrieves the session to check that it is idle, subscribes to events, and submits input. If your application controls all writes and has already observed the session return to idle, pass `assumeIdle: true` alongside `input` to skip the first request. The helper still subscribes before sending input.
+
+```ts
+const next = client.beta.agents.sessions.stream(session.id, {
+  input: 'Explain the previous answer.',
+  assumeIdle: true,
+});
+await next.finalResult();
+```
+
+Keep the default if you are unsure of the session state. Sending input during an active turn can steer it and leave the helper waiting for a new turn. The idle check cannot prevent another writer from racing your submission.
+
 ## Handle stream errors
 
 When you create a session with `stream: true` or subscribe with `client.beta.agents.sessions.events.stream()`, the default decoder yields server-sent error events instead of throwing `APIError`. Handle `type: 'error'` in your iteration loop to keep receiving later lifecycle events, such as `agent.session.idle`. HTTP errors, network failures, and malformed JSON still throw.
