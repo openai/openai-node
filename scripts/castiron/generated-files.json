@@ -3,7 +3,7 @@
   "files": {
     "api.md": {
       "mode": "100644",
-      "sha256": "063fab58922ca52238029f98a7393c9a7ad3d74322d966af77354b9189a377d8"
+      "sha256": "f18e9a38ea5038ae8872acb08301228c886063bee0c1907bd34303af31e061d4"
     },
     "src/client.ts": {
       "mode": "100644",
@@ -47,7 +47,7 @@
     },
     "src/resources/admin/organization/audit-logs.ts": {
       "mode": "100644",
-      "sha256": "2f6918bd5e722e3e093c72ed986c928beea05fdcd9015afb0b448f4f8590f9b3"
+      "sha256": "c894ba1970f41fefee4b46bc77b7d97a659b3e22f7fb3b83e03bef562a829207"
     },
     "src/resources/admin/organization/certificates.ts": {
       "mode": "100644",
@@ -63,7 +63,7 @@
     },
     "src/resources/admin/organization/external-storage.ts": {
       "mode": "100644",
-      "sha256": "742c4b423a5cb23350683241d37732a3fea5b88f65932d79d1c3a32d7849ee61"
+      "sha256": "e9d489f5bc25b035974720c2730e0551a22f5c7346b5e3c5ab3b09dd2f7ce151"
     },
     "src/resources/admin/organization/groups.ts": {
       "mode": "100644",
@@ -107,7 +107,7 @@
     },
     "src/resources/admin/organization/index.ts": {
       "mode": "100644",
-      "sha256": "2d80d38a4afc2001f44c904a14d2e0d26ecd55f2dc062e56a1b1507a6b7e2794"
+      "sha256": "2087e53dcd0ebc07a7da7003d98d85d2e720f11f7f8257f5623ea090e9d44791"
     },
     "src/resources/admin/organization/invites.ts": {
       "mode": "100644",
@@ -115,7 +115,7 @@
     },
     "src/resources/admin/organization/organization.ts": {
       "mode": "100644",
-      "sha256": "b61d8a9d18c395047945a1b4867305d2998ad0dd27574f8d5189076a5fb6f34a"
+      "sha256": "7303b12bd5b5a2455fbb992b927b22e04fb1e89850159b6956c3a66ebcfe892a"
     },
     "src/resources/admin/organization/projects.ts": {
       "mode": "100644",
@@ -523,7 +523,7 @@
     },
     "src/resources/beta/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "abd4b4a13c1b860c10c05c61ff9b2c07e434a47e0266999ee5660fe641408f0f"
+      "sha256": "64caabd784aa304e2fd69120b803605b55a31cdf30031621a6a01ca424a25445"
     },
     "src/resources/beta/responses/ws-base.ts": {
       "mode": "100644",
@@ -935,7 +935,7 @@
     },
     "src/resources/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "9fb2cf792e063822464d4724d96a6cd98f6e3fd2243b30ec83d0a88664ee0340"
+      "sha256": "db58c57f4e03367358f012b918b78642505635851ca80192b53d6f6a1c9ee19c"
     },
     "src/resources/responses/ws-base.ts": {
       "mode": "100644",

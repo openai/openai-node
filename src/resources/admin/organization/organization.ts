@@ -53,6 +53,7 @@ import * as ExternalStorageAPI from './external-storage';
 import {
   AwsExternalStorageProvider,
   AzureExternalStorageProvider,
+  CustomEndpointProvider,
   ExternalStorage,
   ExternalStorageConfiguration,
   ExternalStorageConfigurationsPage,
@@ -443,6 +444,7 @@ export declare namespace Organization {
     ExternalStorage as ExternalStorage,
     type AwsExternalStorageProvider as AwsExternalStorageProvider,
     type AzureExternalStorageProvider as AzureExternalStorageProvider,
+    type CustomEndpointProvider as CustomEndpointProvider,
     type ExternalStorageConfiguration as ExternalStorageConfiguration,
     type ExternalStorageDeleted as ExternalStorageDeleted,
     type GcpExternalStorageProvider as GcpExternalStorageProvider,

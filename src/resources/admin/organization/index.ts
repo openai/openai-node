@@ -55,6 +55,7 @@ export {
   ExternalStorage,
   type AwsExternalStorageProvider,
   type AzureExternalStorageProvider,
+  type CustomEndpointProvider,
   type ExternalStorageConfiguration,
   type ExternalStorageDeleted,
   type GcpExternalStorageProvider,
