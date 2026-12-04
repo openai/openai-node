@@ -25,6 +25,7 @@ describe('resource apiKeys', () => {
   test('retrieve: required and optional params', async () => {
     await client.admin.organization.projects.apiKeys.retrieve('api_key_id', {
       project_id: 'project_id',
+      include_disabled: true,
     });
   });
 
@@ -75,6 +76,7 @@ describe('resource apiKeys', () => {
           after: 'after',
           limit: 0,
           owner_project_access: 'active',
+          status: 'active',
         },
         { path: '/_stainless_unknown_path' },
       ),

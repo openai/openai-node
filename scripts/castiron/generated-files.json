@@ -119,7 +119,7 @@
     },
     "src/resources/admin/organization/projects/api-keys.ts": {
       "mode": "100644",
-      "sha256": "50b1acf5e94f59480e428e7e0355854df39cddd4949d4ebc9a2fbafb6a799657"
+      "sha256": "b5988054e01e37ae7ffb34afc9ded191b51423f4ffbb137412555fa48af7e6ea"
     },
     "src/resources/admin/organization/projects/certificates.ts": {
       "mode": "100644",
@@ -1099,7 +1099,7 @@
     },
     "tests/api-resources/admin/organization/projects/api-keys.test.ts": {
       "mode": "100644",
-      "sha256": "6a2397687c749d50f7722b9bd0173f65a0f524a7e94472dbc259d0455e70b557"
+      "sha256": "d3552deb0e49a96bf98f8227907a504f5196b78aa8b786d3fdea89b60fb642a5"
     },
     "tests/api-resources/admin/organization/projects/certificates.test.ts": {
       "mode": "100644",
