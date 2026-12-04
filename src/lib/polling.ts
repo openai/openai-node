@@ -7,7 +7,8 @@ import { sleep } from '../internal/utils/sleep';
 
 type PollOptions = RequestOptions & { pollIntervalMs?: number };
 
-function sleepUntilAborted(milliseconds: number, signal: AbortSignal): Promise<void> {
+/** @internal */
+export function sleepUntilAborted(milliseconds: number, signal: AbortSignal): Promise<void> {
   // oxlint-disable-next-line promise/avoid-new -- Timer and abort callbacks need a portable Promise bridge.
   return new Promise((resolve, reject) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
