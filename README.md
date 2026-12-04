@@ -26,6 +26,8 @@ import OpenAI from 'npm:openai';
 
 The full API of this library can be found in [api.md file](api.md) along with many [code examples](https://github.com/openai/openai-node/tree/main/examples).
 
+For the Agents API, see [session helpers](https://github.com/openai/openai-node/blob/main/docs/agents/helpers.md) and [TypeScript tool types](https://github.com/openai/openai-node/blob/main/docs/agents/helpers.md#find-agents-tool-types).
+
 The primary API for interacting with OpenAI models is the [Responses API](https://platform.openai.com/docs/api-reference/responses). You can generate text from the model with the code below.
 
 ```ts
