@@ -55,7 +55,7 @@ const stream = await client.beta.agents.sessions.create({
 });
 const result = await stream.finalResult();
 console.log(result.output_text);
-console.log(result.session_id, result.turn_id, result.turn.usage);
+console.log(result.session_id, result.turn_id);
 
 const followup = client.beta.agents.sessions
   .stream(result.session_id, {
@@ -66,7 +66,30 @@ for await (const event of followup) console.log(event.type);
 console.log((await followup.finalResult()).output_text);
 ```
 
-Call `stream.withResultCollection()` before iterating progress if you also want a final result; calling `finalResult()` directly enables collection automatically. Raw iteration retains no result messages. Repeated getters reuse the result. As with other streams, breaking out of iteration closes observation. `result.messages` preserves the final messages and annotations, and `result.turn` includes the turn's status and usage.
+Call `stream.withResultCollection()` before iterating progress if you also want a final result; calling `finalResult()` directly enables collection automatically. Raw iteration retains no result messages. Repeated getters reuse the result. As with other streams, breaking out of iteration closes observation. `result.messages` preserves the final messages and annotations, and `result.turn` is a snapshot. Its `usage` can still be null when the answer arrives.
+
+## Collect usage before deleting a session
+
+If you need token counts, call `waitForTurnUsage` with the turn from the result or a terminal event. Save the counts before deleting the session. After deletion you can't retrieve the turn.
+
+```ts
+import { waitForTurnUsage } from 'openai/lib/beta/agents/turn-usage';
+
+const usage = await waitForTurnUsage(client, result.turn, {
+  signal: AbortSignal.timeout(5_000),
+});
+if (usage === null) {
+  console.log('Usage is still unknown. Keep the session to check later.');
+} else {
+  console.log(result.turn_id, usage.input_tokens, usage.output_tokens);
+}
+```
+
+The helper returns existing counts without a request. Otherwise it retrieves the turn immediately and checks up to five times in total, waiting 500 ms between reads. Set `maxAttempts` and `pollIntervalMs` to adjust these defaults. Each read uses the usual SDK retries and request timeout. The signal in the example limits the whole operation. Cancellation and request errors reject the promise.
+
+The first available counts can change later. If all reads lack usage, the helper returns `null`. It leaves the stream result and session unchanged.
+
+## Handle tool calls
 
 Optional `toolHandlers` map configured function names to callbacks. Each callback receives a detached argument object and may return text, a JSON object, an array of supported input content, `null`, or a promise for one of those values. Callbacks run sequentially during iteration, after their original call event is yielded. Unregistered functions are left for manual handling through the raw events API. Invalid arguments and callback failures submit a generic failure result without exception text.
 
