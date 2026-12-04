@@ -36,8 +36,15 @@ export async function waitForTurnUsage(
     return usage;
   }
 
+  // The helper and client can come from different module builds. Snapshot public
+  // header entries, including removals, without passing a module-private brand.
+  const { values, nulls } = buildHeaders([headers]);
+  const entries: [string, string | null][] = [...values.entries()];
+  for (const name of nulls) {
+    entries.push([name, null]);
+  }
   const request = {
-    headers: buildHeaders([headers]),
+    headers: entries,
     ...(maxRetries === undefined ? {} : { maxRetries }),
     signal,
     ...(timeout === undefined ? {} : { timeout }),

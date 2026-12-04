@@ -857,6 +857,11 @@ const packedPackagePath = require('node:path');
     );
     run(process.execPath, ['computer-use-smoke.mjs', 'cjs']);
     run(process.execPath, ['computer-use-smoke.mjs', 'esm']);
+    fs.copyFileSync(
+      path.join(root, 'scripts/fixtures/agent-turn-usage-smoke.mjs'),
+      path.join(temporaryDirectory, 'agent-turn-usage-smoke.mjs'),
+    );
+    run(process.execPath, ['agent-turn-usage-smoke.mjs']);
     fs.symlinkSync(path.join(root, 'node_modules/undici'), optionalUndici, 'dir');
     for (const [inputType, consumer] of [
       [
