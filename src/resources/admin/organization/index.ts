@@ -126,11 +126,11 @@ export {
 export {
   Usage,
   type CostQuantityUnit,
-  type UsageCostsResponse,
   type UsageAudioSpeechesResponse,
   type UsageAudioTranscriptionsResponse,
   type UsageCodeInterpreterSessionsResponse,
   type UsageCompletionsResponse,
+  type UsageCostsResponse,
   type UsageDecisionsResponse,
   type UsageEmbeddingsResponse,
   type UsageFileSearchCallsResponse,
