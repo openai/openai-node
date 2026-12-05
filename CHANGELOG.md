@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.71.1](https://github.com/openai/openai-node/compare/v7.71.0...v7.71.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **examples:** stop logging request bodies in streaming proxies ([#3244](https://github.com/openai/openai-node/issues/3244)) ([83efc42](https://github.com/openai/openai-node/commit/83efc42218d891a37c36c52558241ea6a6bc3306))
+
 ## [7.71.0](https://github.com/openai/openai-node/compare/v7.70.0...v7.71.0) (2026-12-05)
 
 
