@@ -3,7 +3,7 @@
   "files": {
     "api.md": {
       "mode": "100644",
-      "sha256": "f18e9a38ea5038ae8872acb08301228c886063bee0c1907bd34303af31e061d4"
+      "sha256": "870c81f1e07768f055c33167a07b300fba750a0076fb0382b78fecee29b914d0"
     },
     "src/client.ts": {
       "mode": "100644",
@@ -335,7 +335,7 @@
     },
     "src/resources/beta/agents/agents.ts": {
       "mode": "100644",
-      "sha256": "fa7568077b3d6f1b2bbe75c27763d3fbf0593ad055e5cc2b1e50dfdd2709eae2"
+      "sha256": "9ec42be5e3998a202c5787d972f6b7ec8a9e6c2c73f91e2ffde4f888fcb5df2f"
     },
     "src/resources/beta/agents/automations.ts": {
       "mode": "100644",
@@ -373,9 +373,41 @@
       "mode": "100644",
       "sha256": "57fefece047a1f3bb6c577aaa7494991e8f7b80d612c34895bc3392d74214b56"
     },
+    "src/resources/beta/agents/history-stores.ts": {
+      "mode": "100644",
+      "sha256": "9c887f6c69a71ffd70a788283d5cddcfef176c04f2bf24bcc053bba6e59ca2f6"
+    },
+    "src/resources/beta/agents/history-stores/history-stores.ts": {
+      "mode": "100644",
+      "sha256": "5cb87d531d0bea975ceb3604709a8ae45c12fe046c0e489d4b332b64775b8d42"
+    },
+    "src/resources/beta/agents/history-stores/index.ts": {
+      "mode": "100644",
+      "sha256": "517309d2ac2cf35e82f6d4e8b4fdfcf1e6becaa042e28470f123926a1c236fc5"
+    },
+    "src/resources/beta/agents/history-stores/sessions.ts": {
+      "mode": "100644",
+      "sha256": "b361e216a1d13d45e0ad0eedbe4cc4f10812cd8e088623b2d401b1876e6538d0"
+    },
     "src/resources/beta/agents/index.ts": {
       "mode": "100644",
-      "sha256": "9fe5545c998229ee90ce864b5f04779adae8d487272af1ce726abdf9143b54d0"
+      "sha256": "5b9ef486546d906c0813c701c5e5e052935119f80678510d061a899992f336b4"
+    },
+    "src/resources/beta/agents/memory-stores.ts": {
+      "mode": "100644",
+      "sha256": "58524c7cadfccbdffba8e7f546e47b1239ea37070ab17f4dd480e74351c27d73"
+    },
+    "src/resources/beta/agents/memory-stores/index.ts": {
+      "mode": "100644",
+      "sha256": "32a1b3ed202156043990dc63cc55658f86e85bccabdeba12ac5de0807c9cd5a9"
+    },
+    "src/resources/beta/agents/memory-stores/memory-stores.ts": {
+      "mode": "100644",
+      "sha256": "8bc6b5c51f2a06fd4f9662794506c5bab1024e8697d7875eb16fe559d1155a4f"
+    },
+    "src/resources/beta/agents/memory-stores/notes.ts": {
+      "mode": "100644",
+      "sha256": "359f6b4af66c7a017eed55e2fd84bccdbb68501c9aed36aca375c3b91e71c60a"
     },
     "src/resources/beta/agents/sessions.ts": {
       "mode": "100644",
@@ -1272,6 +1304,22 @@
     "tests/api-resources/beta/agents/environments/templates.test.ts": {
       "mode": "100644",
       "sha256": "3a3b0ca62f3e42597b0da1a51ca49607420d3c33c57b2ffed4e58f97b5a93f80"
+    },
+    "tests/api-resources/beta/agents/history-stores/history-stores.test.ts": {
+      "mode": "100644",
+      "sha256": "c24259c5086f0037cf738bc02fe615a039949e9dd984412e400e7bc7d4c6e127"
+    },
+    "tests/api-resources/beta/agents/history-stores/sessions.test.ts": {
+      "mode": "100644",
+      "sha256": "59c0db0fa233be97b9fe3db87bfd2eee4fc990cd7f15ee81714b64765c8457ec"
+    },
+    "tests/api-resources/beta/agents/memory-stores/memory-stores.test.ts": {
+      "mode": "100644",
+      "sha256": "692612143479b9784227624a5cbbf0f9920d0712681146bf8843b472927d2ed6"
+    },
+    "tests/api-resources/beta/agents/memory-stores/notes.test.ts": {
+      "mode": "100644",
+      "sha256": "8b27103466de631e703fc75ba02c6da459d959d7102271f03522b8d5708c451a"
     },
     "tests/api-resources/beta/agents/sessions/artifacts.test.ts": {
       "mode": "100644",
