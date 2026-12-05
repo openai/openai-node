@@ -1350,8 +1350,8 @@ export interface AgentSession {
   status: 'idle' | 'in_progress' | 'requires_action' | 'failed' | 'budget_reached';
 
   /**
-   * Best-effort token usage for the session, or null if unknown. Recorded usage may
-   * change.
+   * Best-effort token usage for the session, including its subagents, or null if
+   * unknown. Recorded usage may change.
    */
   usage: TokenUsage | null;
 
@@ -1684,7 +1684,8 @@ export namespace AgentSession {
    */
   export interface SpendControl {
     /**
-     * Best-effort recorded spend floored to whole USD cents, or null when unavailable.
+     * Best-effort recorded spend for the session, including its subagents, floored to
+     * whole USD cents. Null when unavailable.
      */
     consumed: number | null;
 
@@ -5870,6 +5871,13 @@ export interface Subagent {
    * - `closed` - The subagent is closed.
    */
   status: 'active' | 'closed';
+
+  /**
+   * Best-effort token usage across this subagent's own turns, including turns after
+   * a resume. On list and retrieve, null means a subtotal is unavailable. Nested
+   * subagents have their own subtotals. Session usage already includes these tokens.
+   */
+  usage?: TokenUsage | null;
 }
 
 /**
