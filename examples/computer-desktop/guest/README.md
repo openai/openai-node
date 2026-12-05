@@ -70,6 +70,20 @@ node examples/computer-desktop/guest/setup.ts \
 This mode reads those originals and leaves them unchanged. You can combine it
 with the two executable overrides above.
 
+To run the offline setup regression on an Apple-silicon Mac, put vfkit and
+xorriso on your PATH and run this command from the SDK source root with the
+media directory described above.
+
+```sh
+DESKTOP_MEDIA_DIR=/absolute/path/to/media \
+  node --test --test-name-pattern='offline VM setup' examples/computer-desktop/live.test.ts
+```
+
+The test checks rejection of a corrupt Node archive, then runs setup with valid
+media and removes its temporary input archive as extraction starts. At the
+verified-media checkpoint it cancels provisioning, compares the staged
+executable with the pinned archive member, and removes its temporary runtimes.
+
 The guest runs TypeScript directly with a pinned Node.js 24.23.0 binary. Setup
 verifies the archive against the [official Node checksums](https://nodejs.org/dist/v24.23.0/SHASUMS256.txt)
 before extracting that one executable. The container uses the x64 build and the
