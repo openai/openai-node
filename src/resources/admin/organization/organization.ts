@@ -350,11 +350,11 @@ export declare namespace Organization {
   export {
     Usage as Usage,
     type CostQuantityUnit as CostQuantityUnit,
-    type UsageCostsResponse as UsageCostsResponse,
     type UsageAudioSpeechesResponse as UsageAudioSpeechesResponse,
     type UsageAudioTranscriptionsResponse as UsageAudioTranscriptionsResponse,
     type UsageCodeInterpreterSessionsResponse as UsageCodeInterpreterSessionsResponse,
     type UsageCompletionsResponse as UsageCompletionsResponse,
+    type UsageCostsResponse as UsageCostsResponse,
     type UsageDecisionsResponse as UsageDecisionsResponse,
     type UsageEmbeddingsResponse as UsageEmbeddingsResponse,
     type UsageFileSearchCallsResponse as UsageFileSearchCallsResponse,

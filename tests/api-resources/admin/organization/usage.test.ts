@@ -112,7 +112,7 @@ describe('resource usage', () => {
   });
 
   test('costs: only required params', async () => {
-    const responsePromise = client.admin.organization.usage.costs({ start_time: 0 });
+    const responsePromise = client.admin.organization.usage.costs({ start_time: 1796256000 });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -124,10 +124,10 @@ describe('resource usage', () => {
 
   test('costs: required and optional params', async () => {
     await client.admin.organization.usage.costs({
-      start_time: 0,
+      start_time: 1796256000,
       api_key_ids: ['string'],
       bucket_width: '1d',
-      end_time: 0,
+      end_time: 1796342400,
       group_by: ['project_id'],
       limit: 0,
       line_items: ['string'],
