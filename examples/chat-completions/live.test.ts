@@ -87,7 +87,9 @@ test('Express proxy forwards a live stream to the documented browser-style consu
   const server = startExample(directory, 'stream-to-client-express');
   try {
     await waitForOutput(server, /Started HTTP/u);
+    const startupOutput = server.output();
     await runExample(directory, 'stream-to-client-browser', [/dog/iu, /chat.completion/u]);
+    assert.ok(server.output() === startupOutput, 'Express proxy must keep requests out of stdout');
   } finally {
     await server.close();
   }
@@ -97,6 +99,7 @@ test('raw proxy forwards live text', async () => {
   const server = startExample(directory, 'stream-to-client-raw');
   try {
     await waitForOutput(server, /Started HTTP/u);
+    const startupOutput = server.output();
     const response = await fetch('http://127.0.0.1:3000', {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
@@ -106,6 +109,7 @@ test('raw proxy forwards live text', async () => {
     assert.equal(response.status, 200);
     const text = await response.text();
     assert.ok(text.includes('LIVE_STREAM_OK'), 'Raw proxy must forward model output');
+    assert.ok(server.output() === startupOutput, 'Raw proxy must keep requests out of stdout');
   } finally {
     await server.close();
   }

@@ -138,8 +138,6 @@ function rethrowUnlessClientAbort(
 }
 
 const handleRequest = async (req: Request, res: Response) => {
-  console.log('Received request:', req.body);
-
   const disconnect = watchClientDisconnect(req, res);
 
   try {
