@@ -1,5 +1,41 @@
 # Changelog
 
+## [7.70.0](https://github.com/openai/openai-node/compare/v7.69.0...v7.70.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** On external storage list, retrieve, and validate results, TypeScript callers must check `provider.type !== 'custom_endpoint'` before reading `provider.region`, even if they only use buckets. The same applies to `create()` when the request is typed as `ExternalStorageCreateParams`. ([#3240](https://github.com/openai/openai-node/issues/3240))
+
+### Features
+
+* **agents:** wait for delayed turn usage on demand ([#3233](https://github.com/openai/openai-node/issues/3233)) ([0cbc6ac](https://github.com/openai/openai-node/commit/0cbc6aca173174a4d30f9b741a310ef7ad17f601))
+* **api:** add memory and history to beta agents ([#3238](https://github.com/openai/openai-node/issues/3238)) ([0abe342](https://github.com/openai/openai-node/commit/0abe342de2e6e2ddd15dcc382da4552624819bd6))
+* **api:** add model and token category to organization costs ([#3226](https://github.com/openai/openai-node/issues/3226)) ([1799f19](https://github.com/openai/openai-node/commit/1799f19552d40e49df09d6114ee77a1779bab37c))
+* **api:** add organization profile and policy management ([#3237](https://github.com/openai/openai-node/issues/3237)) ([a3e6f23](https://github.com/openai/openai-node/commit/a3e6f23aeb1afa8dec70cda4d9015881a6f89ed3))
+* **api:** add project API key status filters ([#3235](https://github.com/openai/openai-node/issues/3235)) ([38f33f5](https://github.com/openai/openai-node/commit/38f33f5fe937e8cc031341697e5e33b69fc6af08))
+* **api:** support custom HTTPS providers for external storage ([#3240](https://github.com/openai/openai-node/issues/3240)) ([3b367c1](https://github.com/openai/openai-node/commit/3b367c142ac9ff052b44416fd4957f00a318ecc0))
+
+
+### Bug Fixes
+
+* **polling:** ignore out-of-range server intervals ([#3241](https://github.com/openai/openai-node/issues/3241)) ([b253ab2](https://github.com/openai/openai-node/commit/b253ab2db4784f4dc79c050e90edda5de1cb36d7))
+
+
+### Performance Improvements
+
+* **agents:** skip the idle lookup for known idle sessions ([#3231](https://github.com/openai/openai-node/issues/3231)) ([cb67f74](https://github.com/openai/openai-node/commit/cb67f74910fc4f19d026763dab8f91f32aaf5e8d))
+
+
+### Chores
+
+* **api:** clarify agent session deletion ([#3229](https://github.com/openai/openai-node/issues/3229)) ([bb4b67a](https://github.com/openai/openai-node/commit/bb4b67a72a6e3a675c80cff69b555d49791edc3c))
+
+
+### Documentation
+
+* **agents:** Show how to import tool types ([#3234](https://github.com/openai/openai-node/issues/3234)) ([2e8226e](https://github.com/openai/openai-node/commit/2e8226edfcc39806c04852ec1687efa9d35be08c))
+
 ## [7.69.0](https://github.com/openai/openai-node/compare/v7.68.0...v7.69.0) (2026-12-03)
 
 
