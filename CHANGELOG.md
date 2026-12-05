@@ -1,5 +1,17 @@
 # Changelog
 
+## [7.71.0](https://github.com/openai/openai-node/compare/v7.70.0...v7.71.0) (2026-12-05)
+
+
+### Features
+
+* **api:** group Completions usage and costs by completion window ([#3243](https://github.com/openai/openai-node/issues/3243)) ([03107ed](https://github.com/openai/openai-node/commit/03107edcb6fc81fae0a739d99a95902eafef5b80))
+
+
+### Bug Fixes
+
+* **examples:** stage offline Node media before verification ([#3242](https://github.com/openai/openai-node/issues/3242)) ([9460357](https://github.com/openai/openai-node/commit/9460357286b421f20f96f51af5a0479d38c6398c))
+
 ## [7.70.0](https://github.com/openai/openai-node/compare/v7.69.0...v7.70.0) (2026-12-05)
 
 
