@@ -139,6 +139,23 @@ export {
   type EnvironmentInfosPage,
 } from './environments/index';
 export {
+  HistoryStores,
+  type HistoryStore,
+  type HistoryStoreDeleted,
+  type HistoryStoreCreateParams,
+  type HistoryStoreUpdateParams,
+  type HistoryStoreListParams,
+  type HistoryStoresPage,
+} from './history-stores/index';
+export {
+  MemoryStores,
+  type MemoryStore,
+  type MemoryStoreCreateParams,
+  type MemoryStoreUpdateParams,
+  type MemoryStoreListParams,
+  type MemoryStoresPage,
+} from './memory-stores/index';
+export {
   Sessions,
   type SessionCreateParams,
   type SessionCreateParamsNonStreaming,
