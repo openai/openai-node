@@ -1,6 +1,8 @@
 // Pinned native TypeScript runtime, installed into offline guests before they boot.
+import { constants, createWriteStream } from 'node:fs';
 import { mkdir, open, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import { command, digest } from './runtime.ts';
 
 const { join } = path;
@@ -88,9 +90,26 @@ export async function installNode(
   signal?.throwIfAborted();
   await mkdir(directory, { mode: 0o700, recursive: true });
   const name = `node-v${nodeVersion}-linux-${architecture}`;
-  const archive = source ?? join(directory, `${name}.tar.xz`);
+  const archive = join(directory, `${name}.tar.xz`);
   const media = nodeMedia[architecture];
-  if (!source) {
+  if (source) {
+    // oxlint-disable-next-line no-bitwise -- Open read-only without blocking if the media path becomes a FIFO.
+    const input = await open(source, constants.O_RDONLY | constants.O_NONBLOCK);
+    try {
+      const info = await input.stat();
+      if (!info.isFile() || info.size !== media.size) {
+        throw new Error('Wrong Node runtime bytes.');
+      }
+      // Bound the copy even if the source grows. The inclusive end allows one extra byte for the size check.
+      await pipeline(
+        input.createReadStream({ end: media.size }),
+        createWriteStream(archive, { flags: 'wx', mode: 0o600 }),
+        { signal },
+      );
+    } finally {
+      await input.close();
+    }
+  } else {
     await download(
       `https://nodejs.org/dist/v${nodeVersion}/${name}.tar.xz`,
       archive,
