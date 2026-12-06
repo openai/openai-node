@@ -756,6 +756,12 @@ export interface ImageEditParamsBase {
   model?: (string & {}) | ImageModel | null;
 
   /**
+   * Controls content filtering for GPT Image edits. Use `auto` for standard
+   * filtering or `low` for less restrictive filtering.
+   */
+  moderation?: 'auto' | 'low';
+
+  /**
    * The number of images to generate. Must be between 1 and 10.
    */
   n?: number | null;

@@ -64,6 +64,7 @@ describe('resource images', () => {
       input_fidelity: 'high',
       markup: await toFile(Buffer.from('Example data'), 'README.md'),
       mask: await toFile(Buffer.from('Example data'), 'README.md'),
+      moderation: 'auto',
       n: 1,
       output_compression: 100,
       output_format: 'png',

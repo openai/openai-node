@@ -803,7 +803,7 @@
     },
     "src/resources/images.ts": {
       "mode": "100644",
-      "sha256": "cc952f9c37286f9706e9453ef01378f3d59260a83b6811d85c18c30543a555db"
+      "sha256": "1ba60548774599a887660b977bc06453d1d4d79a3cdd46ce8425a7e6349b1e78"
     },
     "src/resources/index.ts": {
       "mode": "100644",
@@ -1491,7 +1491,7 @@
     },
     "tests/api-resources/images.test.ts": {
       "mode": "100644",
-      "sha256": "9865342b0c63114ff80b8de757a4f7dd81361dc73b0f7d33202d2d7b092c59f7"
+      "sha256": "4fc089e643b6b2ef2f86d3139832dc73f53c2cc059883cbc0b30849a65c0459b"
     },
     "tests/api-resources/live/live.test.ts": {
       "mode": "100644",
