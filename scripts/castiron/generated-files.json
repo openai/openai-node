@@ -335,7 +335,7 @@
     },
     "src/resources/beta/agents/agents.ts": {
       "mode": "100644",
-      "sha256": "e7869fb761dace6fc9052e19289b9fff894fccb23ffc8df2aad887da2e79cff7"
+      "sha256": "964c33f305340663273024c376ec69f801d610f671525276008bf2cac7a2985a"
     },
     "src/resources/beta/agents/automations.ts": {
       "mode": "100644",
@@ -483,7 +483,7 @@
     },
     "src/resources/beta/agents/sessions/turns/turns.ts": {
       "mode": "100644",
-      "sha256": "e9b83f83cc5af0692e936ff3a15070c6e9758aaee93be285509c2217a1750cf3"
+      "sha256": "ffb431fa15e2d82805af170bcc745ee73a3098f997ab4684951628db9d0b6cd2"
     },
     "src/resources/beta/agents/vaults.ts": {
       "mode": "100644",
