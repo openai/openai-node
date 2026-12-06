@@ -453,6 +453,12 @@ export interface SessionCreateParamsBase {
   environment: AgentsAPI.EnvironmentParam;
 
   /**
+   * Cyber access program for all turns in this session. Omit to use the model
+   * default.
+   */
+  access_programs?: SessionCreateParams.AccessPrograms;
+
+  /**
    * Agent configuration. With `agent_id`, supplied fields override the saved agent
    * for this session. Without `agent_id`, `model` is required.
    */
@@ -516,6 +522,18 @@ export interface SessionCreateParamsBase {
 }
 
 export namespace SessionCreateParams {
+  /**
+   * Cyber access program for all turns in this session. Omit to use the model
+   * default.
+   */
+  export interface AccessPrograms {
+    /**
+     * Selects a cyber access program compatible with the model. Daybreak requires
+     * access to the selected tier. Omit to use the model default.
+     */
+    cyber?: 'standard' | 'daybreak_blue' | 'daybreak_red';
+  }
+
   /**
    * Agent configuration. With `agent_id`, supplied fields override the saved agent
    * for this session. Without `agent_id`, `model` is required.
@@ -656,6 +674,11 @@ export interface SessionCreateParamsStreaming extends SessionCreateParamsBase {
 
 export interface SessionUpdateParams {
   /**
+   * Cyber program for subsequent turns. Send null to restore the model default.
+   */
+  access_programs?: SessionUpdateParams.AccessPrograms | null;
+
+  /**
    * Agent settings to update on this session. Omitted fields stay unchanged.
    */
   agent?: SessionUpdateParams.Agent;
@@ -697,6 +720,17 @@ export interface SessionUpdateParams {
 }
 
 export namespace SessionUpdateParams {
+  /**
+   * Cyber program for subsequent turns. Send null to restore the model default.
+   */
+  export interface AccessPrograms {
+    /**
+     * Cyber access program for subsequent turns. Omit to keep the current selection or
+     * send null to restore the model default.
+     */
+    cyber?: 'standard' | 'daybreak_blue' | 'daybreak_red' | null;
+  }
+
   /**
    * Agent settings to update on this session. Omitted fields stay unchanged.
    */

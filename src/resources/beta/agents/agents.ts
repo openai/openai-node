@@ -1361,6 +1361,12 @@ export interface AgentSession {
   vault_ids: Array<string>;
 
   /**
+   * Access programs explicitly selected for this session. Omitted when the session
+   * uses the model default.
+   */
+  access_programs?: AgentSession.AccessPrograms;
+
+  /**
    * Default prompt cache lifetime for turns in this session, when configured.
    */
   prompt_cache_options?: AgentSession.PromptCacheOptions | null;
@@ -1692,6 +1698,17 @@ export namespace AgentSession {
      * The configured positive limit in USD cents, or null when unlimited.
      */
     limit: number | null;
+  }
+
+  /**
+   * Access programs explicitly selected for this session. Omitted when the session
+   * uses the model default.
+   */
+  export interface AccessPrograms {
+    /**
+     * The cyber access program explicitly selected for this session.
+     */
+    cyber: 'standard' | 'daybreak_blue' | 'daybreak_red';
   }
 
   /**
