@@ -23,6 +23,7 @@ describe('resource sessions', () => {
   test('create: required and optional params', async () => {
     await client.beta.agents.sessions.create({
       environment: { type: 'none' },
+      access_programs: { cyber: 'standard' },
       agent: {
         compaction: { async: true },
         experimental: { time_awareness: true },
@@ -86,6 +87,7 @@ describe('resource sessions', () => {
       client.beta.agents.sessions.update(
         'session_id',
         {
+          access_programs: { cyber: 'standard' },
           agent: {
             model: 'model',
             reasoning: { effort: 'none' },
