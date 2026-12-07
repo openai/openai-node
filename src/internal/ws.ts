@@ -1,4 +1,5 @@
 import { concatBytes, encodeUTF8 } from './utils/bytes';
+import { getPlatformHeaders } from './detect-platform';
 import { OpenAIError } from '../core/error';
 import type { WebSocketLike } from './ws-adapter';
 import type { OpenAI } from '../client';
@@ -101,6 +102,12 @@ const REDIRECT_SAFE_WEBSOCKET_HEADERS = new Set([
 ]);
 
 const WEBSOCKET_METADATA_HEADER_NAMES = new Set([
+  'x-stainless-lang',
+  'x-stainless-package-version',
+  'x-stainless-runtime',
+  'x-stainless-runtime-version',
+  'x-stainless-os',
+  'x-stainless-arch',
   'accept',
   'accept-encoding',
   'accept-language',
@@ -279,7 +286,21 @@ export function buildWebSocketOptions<Options extends Pick<CredentialedWebSocket
 export function protectWebSocketOptionsFromCredentialRedirects<Options extends CredentialedWebSocketOptions>(
   options: Options,
 ): Options {
-  const hasSensitiveHeader = Object.keys(options.headers ?? {}).some(isWebSocketCredentialHeader);
+  const headers = options.headers ?? {};
+  const hasSensitiveHeader = Object.keys(headers).some((name) => {
+    if (!isWebSocketCredentialHeader(name)) {
+      return false;
+    }
+    // Only immutable SDK-default values are safe; custom values and accessors remain protected.
+    const value = Object.getOwnPropertyDescriptor(headers, name)?.value;
+    return !(
+      typeof value === 'string' &&
+      Object.entries(getPlatformHeaders()).some(
+        ([platformName, platformValue]) =>
+          name.toLowerCase() === platformName.toLowerCase() && value === platformValue,
+      )
+    );
+  });
 
   if (!options.auth && !hasSensitiveHeader) {
     return options;

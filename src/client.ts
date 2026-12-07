@@ -793,6 +793,7 @@ export class OpenAI {
     const headers = buildHeaders([
       {
         'User-Agent': this.getUserAgent(),
+        ...getPlatformHeaders(),
         'OpenAI-Organization': this.organization,
         'OpenAI-Project': this.project,
       },
