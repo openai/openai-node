@@ -8,6 +8,7 @@ import { SidebandWS } from 'openai/resources/live/sideband/ws';
 import type { SidebandWSClientOptions, SidebandWSParameters } from 'openai/resources/live/sideband/ws';
 import type { ResponsesWSClientOptions } from 'openai/resources/responses/ws';
 import { VERSION } from 'openai/version';
+import { getPlatformHeaders } from '../../../src/internal/detect-platform';
 
 // SDK-owned input-contract tests. No network connections are opened.
 const { handshake } = vi.hoisted(() => ({ handshake: vi.fn() }));
@@ -94,6 +95,9 @@ describe.each(variants)('Live $name WebSocket inputs', ({ connect, path, query }
             handshakeTimeout: 1234,
             followRedirects: false,
             headers: {
+              ...Object.fromEntries(
+                Object.entries(getPlatformHeaders()).map(([name, value]) => [name.toLowerCase(), value]),
+              ),
               authorization: 'Bearer fake-live-key',
 
               'user-agent': `OpenAI/JS ${VERSION}`,
