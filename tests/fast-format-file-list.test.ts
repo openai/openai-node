@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const repoRoot = process.cwd();
-const source = 'export var value={a:1};\n';
+const source = "export const value={['a']:1};\n";
 const formattedSource = 'export const value = { a: 1 };\n';
 const describeBash = process.platform === 'win32' ? describe.skip : describe;
 
@@ -26,7 +26,10 @@ function withFormatFixture(run: (root: string) => void): void {
     }
     symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root, 'node_modules'), 'dir');
     // The expected output requires both the lint fix and formatting to reach the listed file.
-    writeFileSync(path.join(root, '.oxlintrc.json'), JSON.stringify({ rules: { 'no-var': 'error' } }));
+    writeFileSync(
+      path.join(root, '.oxlintrc.json'),
+      JSON.stringify({ rules: { 'no-useless-computed-key': 'error' } }),
+    );
     writeFileSync(path.join(root, 'unrelated.ts'), source);
     run(root);
   } finally {
