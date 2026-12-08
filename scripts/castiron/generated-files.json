@@ -111,7 +111,7 @@
     },
     "src/resources/admin/organization/invites.ts": {
       "mode": "100644",
-      "sha256": "49f55099b9b31302a2e5629390708503bfe5be5ba981a70473315f52569e49da"
+      "sha256": "aa21df4ab2452ddcb9abb4f0ab6dc26c0d853e5663f74335e31b6883d9f0234c"
     },
     "src/resources/admin/organization/organization.ts": {
       "mode": "100644",
@@ -555,7 +555,7 @@
     },
     "src/resources/beta/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "64caabd784aa304e2fd69120b803605b55a31cdf30031621a6a01ca424a25445"
+      "sha256": "933c47c482c0c25585097254ed13632a4dbcc43f03174e4677db32ca39753cc2"
     },
     "src/resources/beta/responses/ws-base.ts": {
       "mode": "100644",
@@ -967,7 +967,7 @@
     },
     "src/resources/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "db58c57f4e03367358f012b918b78642505635851ca80192b53d6f6a1c9ee19c"
+      "sha256": "c96d88c63b009b5c02ea191488047e9d3eb3fb85a24dfa358b710e88467d043b"
     },
     "src/resources/responses/ws-base.ts": {
       "mode": "100644",

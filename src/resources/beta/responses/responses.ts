@@ -13621,9 +13621,12 @@ export namespace BetaResponsesClientEvent {
      */
     export interface Image {
       /**
-       * Controls image context optimization. Defaults to `auto`, which uses the model,
-       * transport, and input to select a policy. Use `enabled` to require compression
-       * support or `disabled` to turn it off.
+       * Controls image context compression. The default, `auto`, depends on the model,
+       * transport, and input. WebSocket and HTTP requests can represent the same tool
+       * images differently, reducing prompt cache reuse. When replaying history with the
+       * same model, pass the `enabled` or `disabled` value from the earlier response's
+       * `image.context_compression` field, if present. Models that don't support
+       * compression reject `enabled`.
        */
       context_compression?: 'auto' | 'enabled' | 'disabled';
     }
@@ -16131,9 +16134,12 @@ export namespace ResponseCreateParams {
    */
   export interface Image {
     /**
-     * Controls image context optimization. Defaults to `auto`, which uses the model,
-     * transport, and input to select a policy. Use `enabled` to require compression
-     * support or `disabled` to turn it off.
+     * Controls image context compression. The default, `auto`, depends on the model,
+     * transport, and input. WebSocket and HTTP requests can represent the same tool
+     * images differently, reducing prompt cache reuse. When replaying history with the
+     * same model, pass the `enabled` or `disabled` value from the earlier response's
+     * `image.context_compression` field, if present. Models that don't support
+     * compression reject `enabled`.
      */
     context_compression?: 'auto' | 'enabled' | 'disabled';
   }
@@ -16665,9 +16671,12 @@ export namespace ResponseCompactParams {
    */
   export interface Image {
     /**
-     * Controls image context optimization. Defaults to `auto`, which uses the model,
-     * transport, and input to select a policy. Use `enabled` to require compression
-     * support or `disabled` to turn it off.
+     * Controls image context compression. The default, `auto`, depends on the model,
+     * transport, and input. WebSocket and HTTP requests can represent the same tool
+     * images differently, reducing prompt cache reuse. When replaying history with the
+     * same model, pass the `enabled` or `disabled` value from the earlier response's
+     * `image.context_compression` field, if present. Models that don't support
+     * compression reject `enabled`.
      */
     context_compression?: 'auto' | 'enabled' | 'disabled';
   }
