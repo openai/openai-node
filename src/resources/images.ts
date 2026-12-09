@@ -217,6 +217,14 @@ export interface ImageEditCompletedEvent {
   usage: ImageEditCompletedEvent.Usage;
 
   /**
+   * The image model ID for this request. For some model names, the API returns a
+   * dated version. For example, requesting `gpt-image-2` returns
+   * `gpt-image-2-2026-04-21`. Otherwise, the API returns the requested model ID or
+   * the endpoint’s default model ID.
+   */
+  model?: string;
+
+  /**
    * The effective safety identifier used for safety monitoring and abuse detection.
    * This is the non-empty `safety_identifier` from the request, or the deprecated
    * `user` value when `safety_identifier` is omitted, null, or empty.
@@ -365,6 +373,14 @@ export interface ImageGenCompletedEvent {
   usage: ImageGenCompletedEvent.Usage;
 
   /**
+   * The image model ID for this request. For some model names, the API returns a
+   * dated version. For example, requesting `gpt-image-2` returns
+   * `gpt-image-2-2026-04-21`. Otherwise, the API returns the requested model ID or
+   * the endpoint’s default model ID.
+   */
+  model?: string;
+
+  /**
    * The effective safety identifier used for safety monitoring and abuse detection.
    * This is the non-empty `safety_identifier` from the request, or the deprecated
    * `user` value when `safety_identifier` is omitted, null, or empty.
@@ -510,6 +526,14 @@ export interface ImagesResponse {
    * The list of generated images.
    */
   data?: Array<Image>;
+
+  /**
+   * The image model ID for this request. For some model names, the API returns a
+   * dated version. For example, requesting `gpt-image-2` returns
+   * `gpt-image-2-2026-04-21`. Otherwise, the API returns the requested model ID or
+   * the endpoint’s default model ID.
+   */
+  model?: string;
 
   /**
    * The output format of the generated or edited image.
