@@ -1,5 +1,33 @@
 # Changelog
 
+## [7.72.0](https://github.com/openai/openai-node/compare/v7.71.0...v7.72.0) (2026-12-09)
+
+
+### Features
+
+* **api:** add moderation options to image edits ([#3249](https://github.com/openai/openai-node/issues/3249)) ([0834439](https://github.com/openai/openai-node/commit/083443946fde23a429e40f6ac40daf0ccf49b754))
+* **api:** add subagent token usage ([#3239](https://github.com/openai/openai-node/issues/3239)) ([e84f0bd](https://github.com/openai/openai-node/commit/e84f0bdc2344122b3429f855645a556b0551b7e1))
+* **api:** expose image model IDs in responses ([#3260](https://github.com/openai/openai-node/issues/3260)) ([9f39ec3](https://github.com/openai/openai-node/commit/9f39ec38558e6b9df003e71915e8fa31e5c8563a))
+* **api:** support cyber access programs on agent sessions ([#3248](https://github.com/openai/openai-node/issues/3248)) ([390bef2](https://github.com/openai/openai-node/commit/390bef2a24921076917b5dd3c1fe1bd173f5f3ad))
+
+
+### Bug Fixes
+
+* **api:** include SDK metadata in WebSocket connections ([#3255](https://github.com/openai/openai-node/issues/3255)) ([9477000](https://github.com/openai/openai-node/commit/94770008d9d58767fe9d9514fe958860453fc36c))
+* **deps-dev:** bump vitest from 5.1.1 to 5.1.2 ([#3254](https://github.com/openai/openai-node/issues/3254)) ([750110e](https://github.com/openai/openai-node/commit/750110ef118e63bc3dc06f8b37aae3cf65a9b9da))
+* **deps:** bump @aws-sdk/credential-provider-node from 3.972.97 to 3.972.99 ([#3252](https://github.com/openai/openai-node/issues/3252)) ([a01873c](https://github.com/openai/openai-node/commit/a01873c1c8c6f2496a36462749644454d4ff4bbd))
+* **deps:** bump undici from 8.12.2 to 8.14.0 ([#3251](https://github.com/openai/openai-node/issues/3251)) ([91b6ac9](https://github.com/openai/openai-node/commit/91b6ac9820e17522aa7911e96e98dbdd56f86ec4))
+* **deps:** bump ws from 8.23.0 to 8.23.1 ([#3250](https://github.com/openai/openai-node/issues/3250)) ([348315b](https://github.com/openai/openai-node/commit/348315b6a7878134a327316b37b9d37eca3bd403))
+* **examples:** stop logging request bodies in streaming proxies ([#3244](https://github.com/openai/openai-node/issues/3244)) ([83efc42](https://github.com/openai/openai-node/commit/83efc42218d891a37c36c52558241ea6a6bc3306))
+
+
+### Chores
+
+* **api:** clarify invite roles and image context compression ([#3259](https://github.com/openai/openai-node/issues/3259)) ([92a854a](https://github.com/openai/openai-node/commit/92a854a0f444b09f376afdfa7b3fff3963ce1ab7))
+* **api:** fix the Ruby ChatKit thread deletion example ([#3257](https://github.com/openai/openai-node/issues/3257)) ([7655362](https://github.com/openai/openai-node/commit/7655362d216f87e760f3eeeb589b8746eda61b4f))
+* **api:** mask the signing secret in the external storage example ([#3256](https://github.com/openai/openai-node/issues/3256)) ([d69cffc](https://github.com/openai/openai-node/commit/d69cffc5c1fac38cad5b0b62a2a4c67457ab0aaf))
+* **api:** use native constants for fixed schema values ([#3258](https://github.com/openai/openai-node/issues/3258)) ([3c39299](https://github.com/openai/openai-node/commit/3c392996f9f915f3dd9dd1266468f6f4d634a60d))
+
 ## [7.71.0](https://github.com/openai/openai-node/compare/v7.70.0...v7.71.0) (2026-12-05)
 
 
