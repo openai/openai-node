@@ -5,6 +5,7 @@
   "scripts": {
     "errors": "node errors.ts",
     "raw-response": "node raw-response.ts",
+    "retries": "node retries.ts",
     "test:live": "node --test live.test.ts"
   },
   "dependencies": {
