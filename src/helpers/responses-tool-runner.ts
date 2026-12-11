@@ -16,9 +16,11 @@ import {
   RunnerLifecycle,
 } from '../internal/runner-lifecycle';
 import {
+  isCacheBreakpointTTL,
   isNativeResponseMessage,
   isNativeResponseMessageInput,
   isNativeResponseReasoning,
+  validateResponseConfigurationUpdate,
 } from '../internal/native-response-message';
 import type { RunnerDiagnostic, RunnerDiagnosticObserver } from '../internal/runner-diagnostics';
 
@@ -47,6 +49,8 @@ const serverOutputs = {
     'web_search_preview',
     'web_search_preview_2025_03_11',
   ],
+  clock_call: ['clock'],
+  clock_call_output: ['clock'],
   file_search_call: ['file_search'],
   code_interpreter_call: ['code_interpreter'],
   image_generation_call: ['image_generation'],
@@ -76,6 +80,65 @@ class RunnerValidationError extends OpenAIError {
 function isServerOutput(item: ResponseInputItem | ResponseOutputItem): item is ServerOutput {
   return (
     hasOwn(item, 'type') && item.type !== undefined && item.type !== null && hasOwn(serverOutputs, item.type)
+  );
+}
+
+// Hosted calls may overlap. Each result must consume exactly one earlier call.
+function validClockPairs(
+  items: readonly (ResponseInputItem | ResponseOutputItem)[],
+  reserved: ReadonlySet<string>,
+): boolean {
+  const pending = new Set<string>();
+  const seen = new Set<string>();
+  for (const item of items) {
+    if (item.type === 'clock_call') {
+      if (reserved.has(item.call_id) || seen.has(item.call_id)) {
+        return false;
+      }
+      seen.add(item.call_id);
+      pending.add(item.call_id);
+    } else if (item.type === 'clock_call_output' && !pending.delete(item.call_id)) {
+      return false;
+    }
+  }
+  return pending.size === 0;
+}
+
+function isTimingTimestamp(value: unknown): boolean {
+  if (
+    typeof value !== 'string' ||
+    !/^(?!0000)\d{4}-\d{2}-\d{2}[Tt](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|\+00:00)$/u.test(value)
+  ) {
+    return false;
+  }
+  // Date.parse rolls invalid dates forward. Check the calendar day alone so
+  // replay retains the original UTC offset and arbitrary fractional precision.
+  const day = value.slice(0, 10);
+  const time = Date.parse(day);
+  return Number.isFinite(time) && new Date(time).toISOString().startsWith(day);
+}
+
+function isTimingItem(item: ResponseInputItem | ResponseOutputItem) {
+  return item.type === 'reasoning_deadline' || item.type === 'current_time_reminder';
+}
+
+function isNativeTimingItem(
+  item: Extract<
+    ResponseInputItem | ResponseOutputItem,
+    { type: 'reasoning_deadline' | 'current_time_reminder' }
+  >,
+): boolean {
+  if (!hasOwn(item, 'id') || typeof item.id !== 'string' || !item.id) {
+    return false;
+  }
+  if (item.type === 'current_time_reminder') {
+    return hasOwn(item, 'current_time') && isTimingTimestamp(item.current_time);
+  }
+  return (
+    hasOwn(item, 'deadline') &&
+    isTimingTimestamp(item.deadline) &&
+    hasOwn(item, 'reason') &&
+    ['activated', 'turn_start', 'updated'].includes(item.reason)
   );
 }
 
@@ -482,7 +545,7 @@ function outputRecord(value: unknown, keys: readonly string[]): Record<string, u
 function suppliedBreakpoint(cache: unknown) {
   const breakpoint = outputRecord(cache, ['mode', 'ttl']);
   const { ttl } = breakpoint;
-  if (breakpoint['mode'] !== 'explicit' || (ttl !== undefined && ttl !== '30m' && ttl !== '12h')) {
+  if (breakpoint['mode'] !== 'explicit' || !isCacheBreakpointTTL(ttl)) {
     throw new TypeError('Supplied output has an invalid cache breakpoint.');
   }
   return { mode: 'explicit', ...(ttl === undefined ? {} : { ttl }) };
@@ -556,6 +619,25 @@ function suppliedBlock(value: unknown): ResponseFunctionCallOutputItem {
     return { ...block, type, text };
   }
   return { ...block, type };
+}
+
+function suppliedObservationBlock(value: unknown): boolean {
+  if (!isObj(value) || value['type'] !== 'input_audio') {
+    const block = suppliedBlock(value);
+    return block.type !== 'input_text' || block.text.trim().length > 0;
+  }
+  const block = outputRecord(value, ['type', 'file_id', 'audio_url', 'format', 'prompt_cache_breakpoint']);
+  if (block['format'] !== undefined) {
+    block['format'] = outputRecord(block['format'], ['type', 'sample_rate']);
+  }
+  const cache = block['prompt_cache_breakpoint'];
+  if (cache !== undefined && cache !== null) {
+    block['prompt_cache_breakpoint'] = suppliedBreakpoint(cache);
+  }
+  if (!isNativeResponseMessageInput({ role: 'user', content: [block] })) {
+    throw new TypeError('Supplied observation has an invalid audio block.');
+  }
+  return true;
 }
 
 function outputEntries(value: unknown): unknown[] {
@@ -791,7 +873,7 @@ export class ResponsesToolRunner {
     return { requestTools };
   }
 
-  // oxlint-disable-next-line complexity -- Seven native server output variants share this one replay boundary.
+  // oxlint-disable-next-line complexity -- Native server output variants share this one replay boundary.
   private static validateServer(
     item: Extract<ResponseOutputItem, { type: keyof typeof serverOutputs }>,
     tools?: readonly Tool[],
@@ -814,6 +896,16 @@ export class ResponsesToolRunner {
     }
     let valid: boolean;
     switch (item.type) {
+      case 'clock_call':
+      case 'clock_call_output': {
+        valid =
+          !!item.id &&
+          hasOwn(item, 'call_id') &&
+          typeof item.call_id === 'string' &&
+          !!item.call_id &&
+          (item.type === 'clock_call' || (hasOwn(item, 'output') && isTimingTimestamp(item.output)));
+        break;
+      }
       case 'web_search_call': {
         const action = hasOwn(item, 'action') ? item.action : undefined;
         valid =
@@ -1056,6 +1148,13 @@ export class ResponsesToolRunner {
         }
         break;
       }
+      case 'reasoning_deadline':
+      case 'current_time_reminder': {
+        if (!isNativeTimingItem(item)) {
+          throw new RunnerValidationError('Response requires native timing content before replay.');
+        }
+        break;
+      }
       case 'reasoning': {
         if (!isNativeResponseReasoning(item)) {
           throw new RunnerValidationError('Response requires native reasoning content before replay.');
@@ -1230,6 +1329,7 @@ export class ResponsesToolRunner {
     if (
       item.type === 'message' ||
       item.type === 'reasoning' ||
+      isTimingItem(item) ||
       item.type === 'compaction' ||
       isServerOutput(item)
     ) {
@@ -2000,6 +2100,9 @@ export class ResponsesToolRunner {
         ResponsesToolRunner.validateHistoricalObservation(item, tools, approved);
       }
     }
+    if (!validClockPairs(history, returned)) {
+      throw new TypeError('Ledger history contains an unmatched or duplicate clock item.');
+    }
     if (calls.size !== returned.size) {
       throw new TypeError('Ledger history has unresolved calls.');
     }
@@ -2169,10 +2272,21 @@ export class ResponsesToolRunner {
         }
         break;
       }
+      case 'reasoning_deadline':
+      case 'current_time_reminder': {
+        if (!isNativeTimingItem(item)) {
+          throw new TypeError('Ledger history requires native timing fields.');
+        }
+        break;
+      }
       case 'reasoning': {
         if (!isNativeResponseReasoning(item)) {
           throw new TypeError('Ledger history requires native reasoning fields.');
         }
+        break;
+      }
+      case 'configuration_update': {
+        validateResponseConfigurationUpdate(item);
         break;
       }
       case 'compaction': {
@@ -2289,8 +2403,8 @@ export class ResponsesToolRunner {
         return false;
       }
       try {
-        const blocks = content.map(suppliedBlock);
-        return blocks.some((block) => block.type !== 'input_text' || block.text.trim().length > 0);
+        const blocks = content.map(suppliedObservationBlock);
+        return blocks.some(Boolean);
       } catch {
         return false;
       }
@@ -2538,11 +2652,18 @@ export class ResponsesToolRunner {
     record: (() => Promise<void>) | undefined,
     tools: readonly Tool[] | undefined,
   ): Promise<void> {
-    // Non-eager calls must all be admissible before any effect, including IDs
-    // retained in ledger history from caller-provided input.
-    const seen = eager ? new Set<string>() : ResponsesToolRunner.seenCallIds(history, attempted);
+    // Eager dispatch may already have attempted this turn's calls. Prior IDs
+    // still belong to the same namespace for local calls and hosted clocks.
+    const seen = ResponsesToolRunner.seenCallIds(history, eager ? [] : attempted);
     const nativeIds = ResponsesToolRunner.seenOutputIds(history);
     const approved = approvedMcpRequests(history);
+    // Keep the complete server proposal pending on either item or batch validation failure.
+    const saveFailedProposal = async () => {
+      if (ledger) {
+        ledger.pending_items = ledgerCopy(output);
+        await record?.();
+      }
+    };
     for (const item of output) {
       try {
         this.validateItem(item, tools);
@@ -2551,11 +2672,9 @@ export class ResponsesToolRunner {
           validateMcpCall(item, approved);
         }
       } catch (error) {
-        if (ledger && isServerOutput(item)) {
-          ledger.pending_items = ledgerCopy(output);
-          // Preserve returned server observations on failure without making them resumable.
+        if (isServerOutput(item)) {
           // oxlint-disable-next-line no-await-in-loop
-          await record?.();
+          await saveFailedProposal();
         }
         throw error;
       }
@@ -2570,6 +2689,10 @@ export class ResponsesToolRunner {
         }
         seen.add(id);
       }
+    }
+    if (!validClockPairs(output, seen)) {
+      await saveFailedProposal();
+      throw new RunnerValidationError('Response contains an unmatched or duplicate clock item.');
     }
   }
 
@@ -2709,7 +2832,7 @@ export class ResponsesToolRunner {
         (item.type === 'message' &&
           item.status === 'completed' &&
           (!hasOwn(item, 'phase') || item.phase !== 'commentary')) ||
-        (isServerOutput(item) && item.type !== 'mcp_approval_request'),
+        (isServerOutput(item) && item.type !== 'mcp_approval_request' && item.type !== 'clock_call'),
     );
     if (final && !hasFinalOutput) {
       throw new RunnerValidationError('Response has no completed final message.');

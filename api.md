@@ -842,6 +842,7 @@ Methods:
 Types:
 
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaApplyPatchTool</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaClockTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaCompactedResponse</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaComputerAction</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaComputerActionList</a></code>
@@ -864,6 +865,7 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaLocalSkill</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaMcpToolCallError</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaNamespaceTool</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaReplayTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponse</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseApplyPatchToolCall</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseApplyPatchToolCallOutput</a></code>
@@ -871,6 +873,11 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseAudioDoneEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseAudioTranscriptDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseAudioTranscriptDoneEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseClientVideoReference</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseClockCall</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseClockCallOutput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseClockCallOutputParam</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseClockCallParam</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCodeInterpreterCallCodeDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCodeInterpreterCallCodeDoneEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCodeInterpreterCallCompletedEvent</a></code>
@@ -889,9 +896,21 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContainerReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartAddedEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferAppendEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferAppendedEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferAudio</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferCreateEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferCreatedEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferDeleteEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferDeletedEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartDoneEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContextInputItem</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContextTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseConversationParam</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCreatedEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCurrentTimeReminder</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCurrentTimeReminderParam</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCustomToolCall</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCustomToolCallInputDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCustomToolCallInputDoneEvent</a></code>
@@ -918,6 +937,7 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseFunctionToolCallItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseFunctionToolCallOutputItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseFunctionWebSearch</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseHostedVideoReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseImageGenCallCompletedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseImageGenCallGeneratingEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseImageGenCallInProgressEvent</a></code>
@@ -930,6 +950,10 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInjectFailedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInput</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputAudio</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputAudioContent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputAudioFile</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputAudioFormat</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputAudioURL</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputContent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputFile</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputFileContent</a></code>
@@ -940,6 +964,7 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputMessageItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputText</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputTextContent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputVideoReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseLocalEnvironment</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseMcpCallArgumentsDeltaEvent</a></code>
@@ -950,6 +975,7 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseMcpListToolsCompletedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseMcpListToolsFailedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseMcpListToolsInProgressEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseMediaUserMessage</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseOutputAudio</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseOutputItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseOutputItemAddedEvent</a></code>
@@ -960,6 +986,8 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseOutputTextAnnotationAddedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponsePrompt</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseQueuedEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReasoningDeadline</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReasoningDeadlineParam</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReasoningItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReasoningSummaryPartAddedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReasoningSummaryPartDoneEvent</a></code>
@@ -969,6 +997,9 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReasoningTextDoneEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseRefusalDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseRefusalDoneEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReturnedInputAudio</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReturnedInputContent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReturnedVideoReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseShellCallCommandAddedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseShellCallCommandDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseShellCallCommandDoneEvent</a></code>
@@ -992,9 +1023,26 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolSearchOutputItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolSearchOutputItemParam</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseUsage</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseUserInputContent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoFrameOptions</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMedia</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMediaInput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMetadata</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMetadataCall</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMetadataCallInput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMetadataCallOutput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMetadataCallOutputInput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMetadataInput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoReadCall</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoReadCallInput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoReadCallOutput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoReadCallOutputInput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoReadTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseWebSearchCallCompletedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseWebSearchCallInProgressEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseWebSearchCallSearchingEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseWebsocketInputItem</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseWebsocketUserMessage</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponsesClientEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponsesServerEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaServiceTier</a></code>

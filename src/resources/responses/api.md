@@ -3,6 +3,7 @@
 Types:
 
 - <code><a href="../../../src/resources/responses/responses.ts">ApplyPatchTool</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ClockTool</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">CompactedResponse</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ComputerAction</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ComputerActionList</a></code>
@@ -25,6 +26,7 @@ Types:
 - <code><a href="../../../src/resources/responses/responses.ts">LocalSkill</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">McpToolCallError</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">NamespaceTool</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ReplayTool</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">Response</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseApplyPatchToolCall</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseApplyPatchToolCallOutput</a></code>
@@ -32,6 +34,11 @@ Types:
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseAudioDoneEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseAudioTranscriptDeltaEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseAudioTranscriptDoneEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseClientVideoReference</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseClockCall</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseClockCallOutput</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseClockCallOutputParam</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseClockCallParam</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseCodeInterpreterCallCodeDeltaEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseCodeInterpreterCallCodeDoneEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseCodeInterpreterCallCompletedEvent</a></code>
@@ -50,9 +57,21 @@ Types:
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseContainerReference</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseContent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseContentPartAddedEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseContentPartBufferAppendEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseContentPartBufferAppendedEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseContentPartBufferAudio</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseContentPartBufferCreateEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseContentPartBufferCreatedEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseContentPartBufferDeleteEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseContentPartBufferDeletedEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseContentPartBufferReference</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseContentPartDoneEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseContextInputItem</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseContextTool</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseConversationParam</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseCreatedEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseCurrentTimeReminder</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseCurrentTimeReminderParam</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseCustomToolCall</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseCustomToolCallInputDeltaEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseCustomToolCallInputDoneEvent</a></code>
@@ -79,6 +98,7 @@ Types:
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseFunctionToolCallItem</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseFunctionToolCallOutputItem</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseFunctionWebSearch</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseHostedVideoReference</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseImageGenCallCompletedEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseImageGenCallGeneratingEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseImageGenCallInProgressEvent</a></code>
@@ -88,6 +108,10 @@ Types:
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseIncompleteEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseInput</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseInputAudio</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseInputAudioContent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseInputAudioFile</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseInputAudioFormat</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseInputAudioURL</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseInputContent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseInputFile</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseInputFileContent</a></code>
@@ -98,6 +122,7 @@ Types:
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseInputMessageItem</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseInputText</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseInputTextContent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseInputVideoReference</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseItem</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseLocalEnvironment</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseMcpCallArgumentsDeltaEvent</a></code>
@@ -108,6 +133,7 @@ Types:
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseMcpListToolsCompletedEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseMcpListToolsFailedEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseMcpListToolsInProgressEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseMediaUserMessage</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseOutputAudio</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseOutputItem</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseOutputItemAddedEvent</a></code>
@@ -118,6 +144,8 @@ Types:
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseOutputTextAnnotationAddedEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponsePrompt</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseQueuedEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseReasoningDeadline</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseReasoningDeadlineParam</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseReasoningItem</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseReasoningSummaryPartAddedEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseReasoningSummaryPartDoneEvent</a></code>
@@ -127,6 +155,9 @@ Types:
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseReasoningTextDoneEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseRefusalDeltaEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseRefusalDoneEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseReturnedInputAudio</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseReturnedInputContent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseReturnedVideoReference</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseShellCallCommandAddedEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseShellCallCommandDeltaEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseShellCallCommandDoneEvent</a></code>
@@ -150,9 +181,26 @@ Types:
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseToolSearchOutputItem</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseToolSearchOutputItemParam</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseUsage</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseUserInputContent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoFrameOptions</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoMedia</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoMediaInput</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoMetadata</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoMetadataCall</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoMetadataCallInput</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoMetadataCallOutput</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoMetadataCallOutputInput</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoMetadataInput</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoReadCall</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoReadCallInput</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoReadCallOutput</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoReadCallOutputInput</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseVideoReadTool</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseWebSearchCallCompletedEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseWebSearchCallInProgressEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseWebSearchCallSearchingEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseWebsocketInputItem</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseWebsocketUserMessage</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponsesClientEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponsesServerEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ServiceTier</a></code>

@@ -35,6 +35,7 @@ describe('resource inputTokens', () => {
           reasoning: {
             context: 'auto',
             effort: 'none',
+            experimental: { persistent: { deadline: '24h' } },
             generate_summary: 'auto',
             mode: 'standard',
             summary: 'auto',

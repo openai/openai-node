@@ -348,7 +348,10 @@ export function flattenRawData(data: RawWebSocketData): Exclude<RawWebSocketData
   return data;
 }
 
-function snapshotRawData(data: RawWebSocketData): Exclude<RawWebSocketData, ArrayBufferView[]> {
+function snapshotRawData(
+  data: RawWebSocketData,
+  useIntrinsicCopy = false,
+): Exclude<RawWebSocketData, ArrayBufferView[]> {
   if (typeof data === 'string') {
     return data;
   }
@@ -361,7 +364,7 @@ function snapshotRawData(data: RawWebSocketData): Exclude<RawWebSocketData, Arra
     return copy;
   }
   // oxlint-disable-next-line unicorn/prefer-spread -- ArrayBufferLike.slice copies bytes while spread changes the return type.
-  return data.slice(0);
+  return useIntrinsicCopy ? new Uint8Array(data).slice().buffer : data.slice(0);
 }
 
 /** Counts wire bytes without allocating another payload-sized buffer. */
@@ -408,10 +411,16 @@ export class SendQueue<T = unknown> {
   private _maxBytes: number;
 
   private readonly allowOversizedFirstMessage: boolean;
+  private readonly validate: ((data: RawWebSocketData) => void) | undefined;
 
   /** Creates a queue with a one-mebibyte default byte budget. */
-  constructor(maxBytes = 1_048_576, allowOversizedFirstMessage = true) {
+  constructor(
+    maxBytes = 1_048_576,
+    allowOversizedFirstMessage = true,
+    validate?: (data: RawWebSocketData) => void,
+  ) {
     this.allowOversizedFirstMessage = allowOversizedFirstMessage;
+    this.validate = validate;
     this._maxBytes = maxBytes;
   }
 
@@ -439,6 +448,7 @@ export class SendQueue<T = unknown> {
     if (this._queue !== pending) {
       throw new Error('WebSocket send queue was drained during serialization');
     }
+    this.validate?.(data);
     const byteLength = encodeUTF8(data).byteLength;
     if (
       this._bytes + byteLength > this._maxBytes &&
@@ -460,10 +470,11 @@ export class SendQueue<T = unknown> {
    */
   enqueueRaw(data: RawWebSocketData): boolean {
     const pending = this._queue;
-    const snapshot = snapshotRawData(data);
+    const snapshot = snapshotRawData(data, this.validate !== undefined);
     if (this._queue !== pending) {
       throw new Error('WebSocket send queue was drained during raw snapshot');
     }
+    this.validate?.(snapshot);
     const byteLength = rawByteLength(snapshot);
     if (
       this._bytes + byteLength > this._maxBytes &&

@@ -90,8 +90,29 @@ describe('resource responses', () => {
       prompt_cache_key: 'prompt_cache_key',
       prompt_cache_options: { mode: 'implicit', ttl: '30m' },
       prompt_cache_retention: 'in_memory',
+      reasoning: {
+        context: 'auto',
+        effort: 'none',
+        experimental: { persistent: { deadline: '24h' } },
+        generate_summary: 'auto',
+        mode: 'standard',
+        summary: 'auto',
+      },
       safety_identifier: 'safety_identifier',
       service_tier: 'auto',
+      tools: [
+        {
+          name: 'name',
+          parameters: { foo: 'bar' },
+          strict: true,
+          type: 'function',
+          allowed_callers: ['direct'],
+          async: true,
+          defer_loading: true,
+          description: 'description',
+          output_schema: { foo: 'bar' },
+        },
+      ],
     });
   });
 });

@@ -59,9 +59,9 @@ export interface InputTokenCountParams {
   conversation?: string | ResponsesAPI.ResponseConversationParam | null;
 
   /**
-   * Text, image, or file inputs to the model, used to generate a response
+   * The input items to count.
    */
-  input?: string | Array<ResponsesAPI.ResponseInputItem> | null;
+  input?: string | Array<ResponsesAPI.ResponseContextInputItem> | null;
 
   /**
    * A system (or developer) message inserted into the model's context. When used
@@ -134,7 +134,7 @@ export interface InputTokenCountParams {
    * An array of tools the model may call while generating a response. You can
    * specify which tool to use by setting the `tool_choice` parameter.
    */
-  tools?: Array<ResponsesAPI.Tool> | null;
+  tools?: Array<ResponsesAPI.ResponseContextTool> | null;
 
   /**
    * @deprecated The truncation strategy to use for the model response.
