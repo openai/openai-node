@@ -31,7 +31,11 @@ if [[ ! -e "$DENO_DIRECTORY" ]]; then
     "https://github.com/denoland/deno/releases/download/v$DENO_VERSION/deno-$DENO_TARGET.zip" \
     "$temporary/deno/deno.zip"
   [[ "$(steady_sha256 < "$temporary/deno/deno.zip")" == "$DENO_SHA256" ]] || steady_fail 'Deno download checksum mismatch.'
-  steady_extract_zip "$temporary/deno/deno.zip" "$temporary/deno"
+  if [[ "$DENO_TARGET" == *windows* ]] && ! command -v unzip >/dev/null 2>&1; then
+    "$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32/tar.exe" -xf "$temporary/deno/deno.zip" -C "$temporary/deno"
+  else
+    unzip -q "$temporary/deno/deno.zip" -d "$temporary/deno"
+  fi
   publish_directory "$temporary/deno" "$DENO_DIRECTORY"
 fi
 

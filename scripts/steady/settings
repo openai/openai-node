@@ -43,29 +43,6 @@ steady_sha256() {
   fi
 }
 
-steady_windows_tar() {
-  local system_root
-  system_root="$(cygpath -u "${SystemRoot:-${SYSTEMROOT:-C:\\Windows}}")" || return
-  # Select the native bsdtar with ZIP support instead of Git Bash's tar.
-  "$system_root/System32/tar.exe" "$@"
-}
-
-steady_extract_zip() {
-  if [[ "$DENO_TARGET" == *windows* ]]; then
-    steady_windows_tar -xf "$1" -C "$2"
-  else
-    unzip -q "$1" -d "$2"
-  fi
-}
-
-steady_read_zip_member() {
-  if [[ "$DENO_TARGET" == *windows* ]]; then
-    steady_windows_tar -xOf "$1" "$2"
-  else
-    unzip -p "$1" "$2"
-  fi
-}
-
 steady_verify() {
   [[ -d "$STEADY_CACHE" && "$(cd "$STEADY_CACHE" && pwd -P)" == "$STEADY_CACHE" ]] || steady_fail 'Missing or linked Steady cache.'
   [[ -d "$STEADY_SOURCE" && ! -L "$STEADY_SOURCE" ]] || steady_fail 'Missing local Steady source.'
@@ -73,7 +50,11 @@ steady_verify() {
   [[ "$(node "$STEADY_ROOT/scripts/steady/source-sha256.cjs" "$STEADY_SOURCE")" == "$STEADY_SOURCE_SHA256" ]] || steady_fail 'Steady source has local changes; remove its cache directory before reinstalling.'
   [[ -f "$DENO_DIRECTORY/deno.zip" && -x "$DENO_DIRECTORY/$DENO_BINARY" && ! -L "$DENO_DIRECTORY" && ! -L "$DENO_DIRECTORY/$DENO_BINARY" ]] || steady_runtime_fail 'Missing or invalid local Deno runtime.'
   [[ "$(steady_sha256 < "$DENO_DIRECTORY/deno.zip")" == "$DENO_SHA256" ]] || steady_runtime_fail 'Deno archive checksum mismatch.'
-  local archived_sha256
-  archived_sha256="$(steady_read_zip_member "$DENO_DIRECTORY/deno.zip" "$DENO_BINARY" | steady_sha256)" || steady_runtime_fail 'Could not read the Deno executable from its archive.'
-  [[ "$archived_sha256" == "$(steady_sha256 < "$DENO_DIRECTORY/$DENO_BINARY")" ]] || steady_runtime_fail 'Deno executable checksum mismatch.'
+  local archive_binary_sha256
+  if [[ "$DENO_TARGET" == *windows* ]] && ! command -v unzip >/dev/null 2>&1; then
+    archive_binary_sha256="$("$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32/tar.exe" -xOf "$DENO_DIRECTORY/deno.zip" "$DENO_BINARY" | steady_sha256)"
+  else
+    archive_binary_sha256="$(unzip -p "$DENO_DIRECTORY/deno.zip" "$DENO_BINARY" | steady_sha256)"
+  fi
+  [[ "$archive_binary_sha256" == "$(steady_sha256 < "$DENO_DIRECTORY/$DENO_BINARY")" ]] || steady_runtime_fail 'Deno executable checksum mismatch.'
 }
