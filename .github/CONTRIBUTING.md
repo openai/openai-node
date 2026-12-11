@@ -164,8 +164,9 @@ The mock server uses [the OpenAI Steady fork](https://github.com/openai-oss-fork
 `scripts/steady/manifest.json` is the single source of dependency pins: the
 Steady Git commit and source digest, plus the Deno version and runtime checksums. `./scripts/steady/install` fetches that source, verifies the runtime,
 and caches dependencies using the fork's frozen Deno lockfile. It requires
-Git, Node.js, curl 7.71.0 or newer, unzip, and sha256sum or shasum. The installation supports
-macOS and Linux on x64/ARM64, and Windows x64 through Git Bash.
+Git, Node.js, curl 7.71.0 or newer, and sha256sum or shasum. On macOS and Linux
+(x64/ARM64), install `unzip`. On Windows x64, use Git Bash. Steady uses the system
+`tar.exe` when `unzip` is unavailable.
 
 The runtime download retries failures up to three times, with a 60-second retry
 window, a 15-second connection timeout, and a 15-second stall timeout. Progressing
