@@ -1,5 +1,27 @@
 # Changelog
 
+## [7.73.0](https://github.com/openai/openai-node/compare/v7.72.0...v7.73.0) (2026-12-11)
+
+
+### Features
+
+* **api:** add GPT-6.3 Astra to Responses and Chat Completions ([cd99538](https://github.com/openai/openai-node/commit/cd995384e274fe852a6ccf1eeb2f18accbca8a64))
+* **api:** add hosted and client-side video reads ([cd99538](https://github.com/openai/openai-node/commit/cd995384e274fe852a6ccf1eeb2f18accbca8a64))
+* **api:** add organization and project text watermarking settings ([#3265](https://github.com/openai/openai-node/issues/3265)) ([6e66b0c](https://github.com/openai/openai-node/commit/6e66b0c6f955a6501f77c5b03aacafab53fdb4bd))
+* **api:** add persistent reasoning and clock tools to Responses ([cd99538](https://github.com/openai/openai-node/commit/cd995384e274fe852a6ccf1eeb2f18accbca8a64))
+* **api:** add Responses audio inputs and WebSocket audio buffering ([cd99538](https://github.com/openai/openai-node/commit/cd995384e274fe852a6ccf1eeb2f18accbca8a64))
+* **api:** add three Healthcare models for Responses ([cd99538](https://github.com/openai/openai-node/commit/cd995384e274fe852a6ccf1eeb2f18accbca8a64))
+
+
+### Chores
+
+* **api:** use native constants for more fixed schema values ([#3262](https://github.com/openai/openai-node/issues/3262)) ([029eed5](https://github.com/openai/openai-node/commit/029eed5cefdd3ede7559ea09dd89f047cc871f78))
+
+
+### Documentation
+
+* **ci:** document the Windows Steady bootstrap fallback ([#3264](https://github.com/openai/openai-node/issues/3264)) ([2f056f9](https://github.com/openai/openai-node/commit/2f056f98e42ddc026914be1264c19355615d1d14))
+
 ## [7.72.0](https://github.com/openai/openai-node/compare/v7.71.0...v7.72.0) (2026-12-09)
 
 
