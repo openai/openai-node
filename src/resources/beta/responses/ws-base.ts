@@ -3,6 +3,7 @@
 import { ResponsesEmitter, ResponsesStreamMessage, WebSocketError, buildURL } from './internal-base';
 import { WebSocketConnection } from '../../../internal/ws-connection-controller';
 import type { WebSocketLike } from '../../../internal/ws-adapter';
+import { validateQueuedAudioBuffer } from '../../../internal/responses-audio-buffer';
 import {
   type WebSocketStreamOptions,
   type RawWebSocketData,
@@ -90,6 +91,18 @@ export abstract class ResponsesWSBase<TSocket extends WebSocketLike> extends Res
     this._client = client;
     this._parameters = undefined;
     const owner = this;
+    // Queue admission and retry must agree even if the callback edits the original options.
+    const reconnectOptions = options?.reconnect;
+    const { onReconnecting, maxRetries, initialDelay, maxDelay } = reconnectOptions ?? {};
+    const reconnect =
+      reconnectOptions && onReconnecting
+        ? {
+            onReconnecting: onReconnecting.bind(reconnectOptions),
+            ...(maxRetries === undefined ? {} : { maxRetries }),
+            ...(initialDelay === undefined ? {} : { initialDelay }),
+            ...(maxDelay === undefined ? {} : { maxDelay }),
+          }
+        : null;
     this.#connection = new WebSocketConnection<
       TSocket,
       ResponsesAPI.BetaResponsesClientEvent,
@@ -125,10 +138,11 @@ export abstract class ResponsesWSBase<TSocket extends WebSocketLike> extends Res
         emitReconnected: () => this._emit('reconnected'),
         emitClose: (code, reason, unsent) => this._emit('close', code, reason, unsent),
         onSocketError: recordWebSocketError,
+        validateQueuedSend: validateQueuedAudioBuffer,
         requeueFailed: false,
         prepareReconnectSocket: () => this._prepareReconnectSocket(),
       },
-      options,
+      options && { reconnect, maxQueueSize: options.maxQueueSize },
     );
   }
 

@@ -65,10 +65,9 @@ export interface InputTokenCountParams {
   conversation?: string | ResponsesAPI.BetaResponseConversationParam | null;
 
   /**
-   * Body param: Text, image, or file inputs to the model, used to generate a
-   * response
+   * Body param: The input items to count.
    */
-  input?: string | Array<ResponsesAPI.BetaResponseInputItem> | null;
+  input?: string | Array<ResponsesAPI.BetaResponseContextInputItem> | null;
 
   /**
    * Body param: A system (or developer) message inserted into the model's context.
@@ -141,7 +140,7 @@ export interface InputTokenCountParams {
    * Body param: An array of tools the model may call while generating a response.
    * You can specify which tool to use by setting the `tool_choice` parameter.
    */
-  tools?: Array<ResponsesAPI.BetaTool> | null;
+  tools?: Array<ResponsesAPI.BetaResponseContextTool> | null;
 
   /**
    * @deprecated Body param: The truncation strategy to use for the model response.
@@ -189,6 +188,11 @@ export namespace InputTokenCountParams {
     effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
 
     /**
+     * Experimental reasoning capabilities.
+     */
+    experimental?: Reasoning.Experimental;
+
+    /**
      * @deprecated **Deprecated:** use `summary` instead.
      *
      * A summary of the reasoning performed by the model. This can be useful for
@@ -213,6 +217,37 @@ export namespace InputTokenCountParams {
      * models after `gpt-5`.
      */
     summary?: 'auto' | 'concise' | 'detailed' | null;
+  }
+
+  export namespace Reasoning {
+    /**
+     * Experimental reasoning capabilities.
+     */
+    export interface Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      persistent?: Experimental.Persistent;
+    }
+
+    export namespace Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      export interface Persistent {
+        /**
+         * Allow up to 24 hours for the turn, including time spent waiting for tools. The
+         * `reasoning_deadline` item records the exact UTC cutoff.
+         */
+        deadline: '24h';
+      }
+    }
   }
 
   /**

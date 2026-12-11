@@ -55,6 +55,11 @@ fail.
 Use the SDK's `toResponseInputItems()` helper to normalize all replayable output items before adding them to
 the next request. For simple continuation, you can pass `previous_response_id` instead.
 
+Before you pass a user message from `client.responses.inputItems.list()` to `responses.create()`, call
+`toResponseInputItem(message)` from `openai/lib/responses/ResponseInputItems`. Stored audio can lack its
+original source. In that case, `toResponseInputItem()` returns `null` and `toResponseInputItems()` skips
+the entire message. To replay it, supply the original audio as a file ID or a base64 data URL.
+
 See the [manual conversation state example](examples/responses/manual-conversation-state.ts) and
 [conversation state guide](https://developers.openai.com/api/docs/guides/conversation-state).
 

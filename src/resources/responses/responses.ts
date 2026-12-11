@@ -512,6 +512,13 @@ export interface ApplyPatchTool {
   allowed_callers?: Array<'direct' | 'programmatic'> | null;
 }
 
+export interface ClockTool {
+  /**
+   * The tool type. Always `clock`.
+   */
+  type: 'clock';
+}
+
 export interface CompactedResponse {
   /**
    * The unique identifier for the compacted response.
@@ -975,7 +982,7 @@ export interface CustomTool {
  */
 export interface EasyInputMessage {
   /**
-   * Text, image, or audio input to the model, used to generate a response. Can also
+   * Text, image, or file input to the model, used to generate a response. Can also
    * contain previous assistant responses.
    */
   content: string | ResponseInputMessageContentList;
@@ -1312,6 +1319,466 @@ export namespace NamespaceTool {
   }
 }
 
+/**
+ * A tool that can be used to generate a response.
+ */
+export type ReplayTool =
+  | FunctionTool
+  | FileSearchTool
+  | ComputerTool
+  | ComputerUsePreviewTool
+  | WebSearchTool
+  | ReplayTool.Mcp
+  | ReplayTool.CodeInterpreter
+  | ReplayTool.ProgrammaticToolCalling
+  | ReplayTool.ImageGeneration
+  | ReplayTool.LocalShell
+  | FunctionShellTool
+  | CustomTool
+  | NamespaceTool
+  | ToolSearchTool
+  | WebSearchPreviewTool
+  | ApplyPatchTool;
+
+export namespace ReplayTool {
+  /**
+   * Give the model access to additional tools via remote Model Context Protocol
+   * (MCP) servers.
+   * [Learn more about MCP](https://developers.openai.com/api/docs/guides/tools-connectors-mcp).
+   */
+  export interface Mcp {
+    /**
+     * A label for this MCP server, used to identify it in tool calls.
+     */
+    server_label: string;
+
+    /**
+     * The type of the MCP tool. Always `mcp`.
+     */
+    type: 'mcp';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+
+    /**
+     * List of allowed tool names or a filter object.
+     */
+    allowed_tools?: Array<string> | Mcp.McpToolFilter | null;
+
+    /**
+     * An OAuth access token that can be used with a remote MCP server, either with a
+     * custom MCP server URL or a service connector. Your application must handle the
+     * OAuth authorization flow and provide the token here.
+     */
+    authorization?: string;
+
+    /**
+     * @deprecated Identifier for service connectors, like those available in ChatGPT.
+     * One of `server_url`, `connector_id`, or `tunnel_id` must be provided. Learn more
+     * about service connectors
+     * [here](https://developers.openai.com/api/docs/guides/tools-connectors-mcp#connectors).
+     *
+     * This field is deprecated for models released after September 1, 2026. Use
+     * `server_url` to connect to a remote MCP server, or `tunnel_id` to connect
+     * through a Secure MCP Tunnel.
+     *
+     * Currently supported `connector_id` values are:
+     *
+     * - Dropbox: `connector_dropbox`
+     * - Gmail: `connector_gmail`
+     * - Google Calendar: `connector_googlecalendar`
+     * - Google Drive: `connector_googledrive`
+     * - Microsoft Teams: `connector_microsoftteams`
+     * - Outlook Calendar: `connector_outlookcalendar`
+     * - Outlook Email: `connector_outlookemail`
+     * - SharePoint: `connector_sharepoint`
+     */
+    connector_id?:
+      | 'connector_dropbox'
+      | 'connector_gmail'
+      | 'connector_googlecalendar'
+      | 'connector_googledrive'
+      | 'connector_microsoftteams'
+      | 'connector_outlookcalendar'
+      | 'connector_outlookemail'
+      | 'connector_sharepoint';
+
+    /**
+     * Whether this MCP tool is deferred and discovered via tool search.
+     */
+    defer_loading?: boolean;
+
+    /**
+     * Optional HTTP headers to send to the MCP server. Use for authentication or other
+     * purposes.
+     */
+    headers?: { [key: string]: string } | null;
+
+    /**
+     * Specify which of the MCP server's tools require approval.
+     */
+    require_approval?: Mcp.McpToolApprovalFilter | 'always' | 'never' | null;
+
+    /**
+     * Optional description of the MCP server, used to provide more context.
+     */
+    server_description?: string;
+
+    /**
+     * The URL for the MCP server. One of `server_url`, `connector_id`, or `tunnel_id`
+     * must be provided.
+     */
+    server_url?: string;
+
+    /**
+     * The Secure MCP Tunnel ID to use instead of a direct server URL. One of
+     * `server_url`, `connector_id`, or `tunnel_id` must be provided.
+     */
+    tunnel_id?: string;
+  }
+
+  export namespace Mcp {
+    /**
+     * A filter object to specify which tools are allowed.
+     */
+    export interface McpToolFilter {
+      /**
+       * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+       * is
+       * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+       * it will match this filter.
+       */
+      read_only?: boolean;
+
+      /**
+       * List of allowed tool names.
+       */
+      tool_names?: Array<string>;
+    }
+
+    /**
+     * Specify which of the MCP server's tools require approval. Can be `always`,
+     * `never`, or a filter object associated with tools that require approval.
+     */
+    export interface McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      always?: McpToolApprovalFilter.Always;
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      never?: McpToolApprovalFilter.Never;
+    }
+
+    export namespace McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Always {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Never {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+    }
+  }
+
+  /**
+   * A tool that runs Python code to help generate a response to a prompt.
+   */
+  export interface CodeInterpreter {
+    /**
+     * The code interpreter container. Can be a container ID or an object that
+     * specifies uploaded file IDs to make available to your code, along with an
+     * optional `memory_limit` setting.
+     */
+    container: string | CodeInterpreter.CodeInterpreterToolAuto;
+
+    /**
+     * The type of the code interpreter tool. Always `code_interpreter`.
+     */
+    type: 'code_interpreter';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+  }
+
+  export namespace CodeInterpreter {
+    /**
+     * Configuration for a code interpreter container. Optionally specify the IDs of
+     * the files to run the code on.
+     */
+    export interface CodeInterpreterToolAuto {
+      /**
+       * Always `auto`.
+       */
+      type: 'auto';
+
+      /**
+       * An optional list of uploaded files to make available to your code.
+       */
+      file_ids?: Array<string>;
+
+      /**
+       * The memory limit for the code interpreter container.
+       */
+      memory_limit?: '1g' | '4g' | '16g' | '64g' | null;
+
+      /**
+       * Network access policy for the container.
+       */
+      network_policy?:
+        | ResponsesAPI.ContainerNetworkPolicyDisabled
+        | ResponsesAPI.ContainerNetworkPolicyAllowlist;
+    }
+  }
+
+  export interface ProgrammaticToolCalling {
+    /**
+     * The type of the tool. Always `programmatic_tool_calling`.
+     */
+    type: 'programmatic_tool_calling';
+  }
+
+  /**
+   * A tool that generates images using the GPT image models.
+   */
+  export interface ImageGeneration {
+    /**
+     * The type of the image generation tool. Always `image_generation`.
+     */
+    type: 'image_generation';
+
+    /**
+     * Whether to generate a new image or edit an existing image. Default: `auto`.
+     */
+    action?: 'generate' | 'edit' | 'auto';
+
+    /**
+     * Allows to set transparency for the background of the generated image(s). Must be
+     * one of `transparent`, `opaque`, or `auto` (default value). When `auto` is used,
+     * the model will automatically determine the best background for the image.
+     *
+     * `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`, including their `2026-09-08`
+     * snapshots, support `opaque` and `transparent` backgrounds. Transparent
+     * backgrounds are available for supported GPT Image models. For `gpt-image-2` and
+     * `gpt-image-2-2026-04-21`, this support is in preview. When using `transparent`,
+     * set the output format to `png` or `webp`.
+     */
+    background?: 'transparent' | 'opaque' | 'auto';
+
+    /**
+     * Computation spent planning the image, independently of rendering quality.
+     * Overrides the outer response's `reasoning.effort` for image generation. When
+     * omitted, inherits a supported outer reasoning effort or uses the image model's
+     * configured default. For SVG output, controls the reference image, not the SVG
+     * author's reasoning.
+     */
+    complexity?: 'low' | 'medium' | 'high';
+
+    /**
+     * Number of GIF frames. Requires `output_format` to be `gif`. Default: 9.
+     */
+    frame_count?: number;
+
+    /**
+     * Duration of each GIF frame in milliseconds, rounded to 10 ms. Requires
+     * `output_format` to be `gif`. Default: 200.
+     */
+    frame_duration_ms?: number;
+
+    /**
+     * Control how much effort the model will exert to match the style and features,
+     * especially facial features, of input images. Supports `high` and `low` on
+     * `gpt-image-1.5`; `gpt-image-1-mini` supports only `low`. For `gpt-image-2`, omit
+     * this parameter. Defaults to `low` on supported models.
+     */
+    input_fidelity?: 'high' | 'low' | null;
+
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    input_image_mask?: ImageGeneration.InputImageMask;
+
+    /**
+     * The image generation model to use. One of `gpt-image-1-mini`, `gpt-image-1.5`,
+     * `gpt-image-2`, `gpt-image-2-2026-04-21`, `gpt-image-2.5-sunburst`,
+     * `gpt-image-2.5-sunburst-2026-09-08`, `gpt-image-2.5-flare`,
+     * `gpt-image-2.5-flare-2026-09-08`, `gpt-image-2.6-sunburst`,
+     * `gpt-image-2.6-flare`, or `chatgpt-image-latest`. Default:
+     * `gpt-image-2.6-sunburst`.
+     *
+     * `gpt-image-1` was shut down on October 23, 2026. Use `gpt-image-2.5-sunburst` or
+     * `gpt-image-2.5-flare` instead.
+     *
+     * Deprecated values:
+     *
+     * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
+     *   gpt-image-2.5-sunburst or gpt-image-2.5-flare instead.
+     */
+    model?:
+      | (string & {})
+      | 'gpt-image-1'
+      | 'gpt-image-1-mini'
+      | 'gpt-image-2'
+      | 'gpt-image-2-2026-04-21'
+      | 'gpt-image-2.5-sunburst'
+      | 'gpt-image-2.5-sunburst-2026-09-08'
+      | 'gpt-image-2.5-flare'
+      | 'gpt-image-2.5-flare-2026-09-08'
+      | 'gpt-image-2.6-sunburst'
+      | 'gpt-image-2.6-flare'
+      | 'gpt-image-1.5'
+      | 'chatgpt-image-latest';
+
+    /**
+     * Moderation level for the generated image. Default: `auto`.
+     */
+    moderation?: 'auto' | 'low';
+
+    /**
+     * Compression level for the output image. Default: 100.
+     */
+    output_compression?: number;
+
+    /**
+     * The output format of the generated image. One of `png`, `webp`, `jpeg`, `gif`,
+     * or `svg`. Default: `png`. GIF and SVG output require a model that supports the
+     * selected format. GIF output does not support partial image streaming
+     * (`partial_images` greater than `0`), `input_image_mask`, or custom
+     * `output_compression`. Responses lifecycle events can still be streamed for GIF
+     * output.
+     */
+    output_format?: 'png' | 'webp' | 'jpeg' | 'gif' | 'svg';
+
+    /**
+     * Number of partial images to generate in streaming mode, from 0 (default value)
+     * to 3.
+     */
+    partial_images?: number;
+
+    /**
+     * The quality of the generated image. The GPT image models support `low`,
+     * `medium`, and `high`. `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`,
+     * including their `2026-09-08` snapshots, also support `xhigh` and `max`. Default:
+     * `auto`.
+     */
+    quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
+
+    /**
+     * The size of the generated images. For `gpt-image-2`, `gpt-image-2-2026-04-21`,
+     * `gpt-image-2.5-sunburst`, `gpt-image-2.5-sunburst-2026-09-08`,
+     * `gpt-image-2.5-flare`, and `gpt-image-2.5-flare-2026-09-08`, arbitrary
+     * resolutions are supported as `WIDTHxHEIGHT` strings, for example `1536x864`.
+     * Width and height must both be divisible by 16 and the requested aspect ratio
+     * must be between 1:3 and 3:1. Resolutions above `2560x1440` are experimental, and
+     * the maximum supported resolution is `3840x2160`. The requested size must also
+     * satisfy the model's current pixel and edge limits. The standard sizes
+     * `1024x1024`, `1536x1024`, and `1024x1536` are supported by the GPT image models;
+     * `auto` is supported for models that allow automatic sizing.
+     */
+    size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    svg?: ImageGeneration.Svg;
+  }
+
+  export namespace ImageGeneration {
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    export interface InputImageMask {
+      /**
+       * File ID for the mask image.
+       */
+      file_id?: string;
+
+      /**
+       * Base64-encoded mask image.
+       */
+      image_url?: string;
+    }
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    export interface Svg {
+      model?: string;
+
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      reasoning?: Svg.Reasoning | null;
+    }
+
+    export namespace Svg {
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      export interface Reasoning {
+        /**
+         * Controls how much effort the model should spend on reasoning for this request.
+         */
+        effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+      }
+    }
+  }
+
+  /**
+   * A tool that allows the model to execute shell commands in a local environment.
+   */
+  export interface LocalShell {
+    /**
+     * The type of the local shell tool. Always `local_shell`.
+     */
+    type: 'local_shell';
+  }
+}
+
 export interface Response {
   /**
    * Unique identifier for this Response.
@@ -1356,7 +1823,7 @@ export interface Response {
   metadata: Shared.Metadata | null;
 
   /**
-   * Model ID used to generate the response, like `gpt-6.2-astra`. OpenAI offers a
+   * Model ID used to generate the response, like `gpt-6.3-astra`. OpenAI offers a
    * wide range of models with different capabilities, performance characteristics,
    * and price points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
@@ -1679,7 +2146,12 @@ export namespace Response {
      * at a safe output boundary after a WebSocket `response.steer` event. The server
      * can then create a successor response automatically with the queued input.
      */
-    reason?: 'max_output_tokens' | 'max_messages' | 'content_filter' | 'steered';
+    reason?:
+      | 'max_output_tokens'
+      | 'max_messages'
+      | 'content_filter'
+      | 'steered'
+      | 'reasoning_deadline_exceeded';
   }
 
   export interface SpecificProgrammaticToolCallingParam {
@@ -2269,6 +2741,68 @@ export interface ResponseAudioTranscriptDoneEvent {
    * The type of the event. Always `response.audio.transcript.done`.
    */
   type: 'response.audio.transcript.done';
+}
+
+/**
+ * A video the client reads locally.
+ */
+export interface ResponseClientVideoReference {
+  execution: 'client';
+
+  type: 'input_video_reference';
+
+  /**
+   * The client video ID, 1 to 64 UTF-8 bytes.
+   */
+  video_id: string;
+}
+
+/**
+ * A call to the hosted clock. The server provides the result automatically.
+ */
+export interface ResponseClockCall {
+  id: string;
+
+  call_id: string;
+
+  type: 'clock_call';
+}
+
+/**
+ * The UTC time returned by the hosted clock for the matching `call_id`.
+ */
+export interface ResponseClockCallOutput {
+  id: string;
+
+  call_id: string;
+
+  /**
+   * RFC 3339 timestamp in UTC.
+   */
+  output: string;
+
+  type: 'clock_call_output';
+}
+
+export interface ResponseClockCallOutputParam {
+  id: string;
+
+  call_id: string;
+
+  /**
+   * RFC 3339 timestamp in UTC.
+   */
+  output: string;
+
+  type: 'clock_call_output';
+}
+
+export interface ResponseClockCallParam {
+  id: string;
+
+  call_id: string;
+
+  type: 'clock_call';
 }
 
 /**
@@ -2985,6 +3519,28 @@ export namespace ResponseConfigurationUpdateItem {
      * update replaces it.
      */
     effort?: Shared.ReasoningEffort | null;
+
+    experimental?: Reasoning.Experimental;
+  }
+
+  export namespace Reasoning {
+    export interface Experimental {
+      /**
+       * The active deadline setting is `"24h"`. The latest `reasoning_deadline` item in
+       * the conversation gives the exact UTC cutoff.
+       */
+      persistent: Experimental.Persistent;
+    }
+
+    export namespace Experimental {
+      /**
+       * The active deadline setting is `"24h"`. The latest `reasoning_deadline` item in
+       * the conversation gives the exact UTC cutoff.
+       */
+      export interface Persistent {
+        deadline: '24h';
+      }
+    }
   }
 
   /**
@@ -3014,7 +3570,7 @@ export interface ResponseConfigurationUpdateItemParam {
   id?: string | null;
 
   /**
-   * Updates to reasoning configuration. Only effort is supported.
+   * Update the reasoning settings.
    */
   reasoning?: ResponseConfigurationUpdateItemParam.Reasoning;
 
@@ -3026,7 +3582,7 @@ export interface ResponseConfigurationUpdateItemParam {
 
 export namespace ResponseConfigurationUpdateItemParam {
   /**
-   * Updates to reasoning configuration. Only effort is supported.
+   * Update the reasoning settings.
    */
   export interface Reasoning {
     /**
@@ -3034,6 +3590,36 @@ export namespace ResponseConfigurationUpdateItemParam {
      * update replaces it.
      */
     effort?: Shared.ReasoningEffort | null;
+
+    experimental?: Reasoning.Experimental;
+  }
+
+  export namespace Reasoning {
+    export interface Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      persistent?: Experimental.Persistent;
+    }
+
+    export namespace Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      export interface Persistent {
+        /**
+         * Allow up to 24 hours for the turn, including time spent waiting for tools. The
+         * `reasoning_deadline` item records the exact UTC cutoff.
+         */
+        deadline: '24h';
+      }
+    }
   }
 
   /**
@@ -3066,6 +3652,8 @@ export type ResponseContent =
   | ResponseInputText
   | ResponseInputImage
   | ResponseInputFile
+  | ResponseReturnedInputAudio
+  | ResponseReturnedVideoReference
   | ResponseOutputText
   | ResponseOutputRefusal
   | ResponseContent.ReasoningTextContent;
@@ -3140,6 +3728,180 @@ export namespace ResponseContentPartAddedEvent {
 }
 
 /**
+ * Append successive chunks of one recording in order. Encode each chunk
+ * independently as standard base64, without a data URL prefix, and wait for
+ * `content_part_buffer.appended` before appending again or creating a response.
+ * Each append is limited to 256 KiB of decoded audio and 512 KiB of control-event
+ * JSON. The complete clip must be at most 20 minutes and fit within the 50 MiB
+ * data URL limit after base64 encoding, including its prefix. Do not replay an
+ * append after an error or connection loss when acceptance is uncertain.
+ */
+export interface ResponseContentPartBufferAppendEvent {
+  /**
+   * The buffer identifier, scoped to this WebSocket connection and lane.
+   */
+  buffer_id: string;
+
+  /**
+   * Independently encoded standard base64 audio bytes, without a data URL prefix.
+   */
+  data: string;
+
+  type: 'content_part_buffer.append';
+
+  /**
+   * The WebSocket lane. Omit this field to use the default lane.
+   */
+  stream_id?: string;
+}
+
+/**
+ * Acknowledges an append and reports the refreshed expiration time.
+ */
+export interface ResponseContentPartBufferAppendedEvent {
+  /**
+   * The buffer identifier, scoped to this WebSocket connection and lane.
+   */
+  buffer_id: string;
+
+  /**
+   * Unix timestamp in seconds when this unused buffer expires.
+   */
+  expires_at: number;
+
+  type: 'content_part_buffer.appended';
+
+  /**
+   * The WebSocket lane. Omit this field to use the default lane.
+   */
+  stream_id?: string;
+}
+
+/**
+ * Declares the format of the audio that will be appended to a buffer. Encoded
+ * chunks must concatenate into a single valid file; raw chunks must concatenate
+ * into valid samples in the declared format.
+ */
+export interface ResponseContentPartBufferAudio {
+  /**
+   * Audio format. For WAV, MP3, M4A, WebM, and Ogg, omit `sample_rate`. For raw PCM,
+   * use `audio/pcm` with an integer `sample_rate` from 8,000 to 48,000 Hz. Raw PCM
+   * must be mono, signed 16-bit little-endian.
+   */
+  format: ResponseInputAudioFormat;
+
+  type: 'input_audio';
+}
+
+/**
+ * Create a temporary audio buffer on this connection and lane. Declare the actual
+ * source format and wait for `content_part_buffer.created` before appending. The
+ * buffer expires five minutes after creation or the last successful append. At
+ * most 16 buffers may be live on one connection. Live buffers and accepted
+ * in-flight buffered responses share a 64 MiB audio budget. Closing the connection
+ * discards its buffers. Each control event must fit within 512 KiB of JSON.
+ */
+export interface ResponseContentPartBufferCreateEvent {
+  /**
+   * The buffer identifier, scoped to this WebSocket connection and lane.
+   */
+  buffer_id: string;
+
+  /**
+   * Declares the format of the audio that will be appended to a buffer. Encoded
+   * chunks must concatenate into a single valid file; raw chunks must concatenate
+   * into valid samples in the declared format.
+   */
+  content: ResponseContentPartBufferAudio;
+
+  type: 'content_part_buffer.create';
+
+  /**
+   * The WebSocket lane. Omit this field to use the default lane.
+   */
+  stream_id?: string;
+}
+
+/**
+ * Acknowledges buffer creation and reports its expiration time.
+ */
+export interface ResponseContentPartBufferCreatedEvent {
+  /**
+   * The buffer identifier, scoped to this WebSocket connection and lane.
+   */
+  buffer_id: string;
+
+  /**
+   * Declares the format of the audio that will be appended to a buffer. Encoded
+   * chunks must concatenate into a single valid file; raw chunks must concatenate
+   * into valid samples in the declared format.
+   */
+  content: ResponseContentPartBufferAudio;
+
+  /**
+   * Unix timestamp in seconds when this unused buffer expires.
+   */
+  expires_at: number;
+
+  type: 'content_part_buffer.created';
+
+  /**
+   * The WebSocket lane. Omit this field to use the default lane.
+   */
+  stream_id?: string;
+}
+
+/**
+ * Discard a live, unused audio buffer on this connection and lane.
+ */
+export interface ResponseContentPartBufferDeleteEvent {
+  /**
+   * The buffer identifier, scoped to this WebSocket connection and lane.
+   */
+  buffer_id: string;
+
+  type: 'content_part_buffer.delete';
+
+  /**
+   * The WebSocket lane. Omit this field to use the default lane.
+   */
+  stream_id?: string;
+}
+
+/**
+ * Acknowledges deletion of an unused audio buffer.
+ */
+export interface ResponseContentPartBufferDeletedEvent {
+  /**
+   * The buffer identifier, scoped to this WebSocket connection and lane.
+   */
+  buffer_id: string;
+
+  type: 'content_part_buffer.deleted';
+
+  /**
+   * The WebSocket lane. Omit this field to use the default lane.
+   */
+  stream_id?: string;
+}
+
+/**
+ * A reference to one temporary content buffer on this WebSocket connection and
+ * lane. Only valid inside user-message content in `response.create`. Acceptance
+ * consumes the buffer once. A connection accepts at most 16 in-flight buffered
+ * responses. The reference contains exactly `type` and `buffer_id`; it is not a
+ * stored item or output content.
+ */
+export interface ResponseContentPartBufferReference {
+  /**
+   * The identifier supplied when creating the buffer.
+   */
+  buffer_id: string;
+
+  type: 'content_part_buffer_reference';
+}
+
+/**
  * Emitted when a content part is done.
  */
 export interface ResponseContentPartDoneEvent {
@@ -3192,6 +3954,1515 @@ export namespace ResponseContentPartDoneEvent {
 }
 
 /**
+ * A message input to the model with a role indicating instruction following
+ * hierarchy. Instructions given with the `developer` or `system` role take
+ * precedence over instructions given with the `user` role. Messages with the
+ * `assistant` role are presumed to have been generated by the model in previous
+ * interactions.
+ */
+export type ResponseContextInputItem =
+  | EasyInputMessage
+  | ResponseContextInputItem.Message
+  | ResponseOutputMessage
+  | ResponseFileSearchToolCall
+  | ResponseComputerToolCall
+  | ResponseContextInputItem.ComputerCallOutput
+  | ResponseFunctionWebSearch
+  | ResponseFunctionToolCall
+  | ResponseContextInputItem.FunctionCallOutput
+  | ResponseContextInputItem.ToolSearchCall
+  | ResponseToolSearchOutputItemParam
+  | ResponseContextInputItem.AdditionalTools
+  | ResponseConfigurationUpdateItemParam
+  | ResponseReasoningItem
+  | ResponseReasoningDeadlineParam
+  | ResponseCurrentTimeReminderParam
+  | ResponseClockCallParam
+  | ResponseClockCallOutputParam
+  | ResponseCompactionItemParam
+  | ResponseContextInputItem.ImageGenerationCall
+  | ResponseCodeInterpreterToolCall
+  | ResponseContextInputItem.LocalShellCall
+  | ResponseContextInputItem.LocalShellCallOutput
+  | ResponseContextInputItem.ShellCall
+  | ResponseContextInputItem.ShellCallOutput
+  | ResponseContextInputItem.ApplyPatchCall
+  | ResponseContextInputItem.ApplyPatchCallOutput
+  | ResponseContextInputItem.McpListTools
+  | ResponseContextInputItem.McpApprovalRequest
+  | ResponseContextInputItem.McpApprovalResponse
+  | ResponseContextInputItem.McpCall
+  | ResponseCustomToolCallOutput
+  | ResponseCustomToolCall
+  | ResponseContextInputItem.CompactionTrigger
+  | ResponseContextInputItem.ItemReference
+  | ResponseContextInputItem.Program
+  | ResponseContextInputItem.ProgramOutput;
+
+export namespace ResponseContextInputItem {
+  /**
+   * A message input to the model with a role indicating instruction following
+   * hierarchy. Instructions given with the `developer` or `system` role take
+   * precedence over instructions given with the `user` role.
+   */
+  export interface Message {
+    /**
+     * A list of one or many input items to the model, containing different content
+     * types.
+     */
+    content: ResponsesAPI.ResponseInputMessageContentList;
+
+    /**
+     * The role of the message input. One of `user`, `system`, or `developer`.
+     */
+    role: 'user' | 'system' | 'developer';
+
+    /**
+     * The status of item. One of `in_progress`, `completed`, or `incomplete`.
+     * Populated when items are returned via API.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete';
+
+    /**
+     * The type of the message input. Always set to `message`.
+     */
+    type?: 'message';
+  }
+
+  /**
+   * The output of a computer tool call.
+   */
+  export interface ComputerCallOutput {
+    /**
+     * The ID of the computer tool call that produced the output.
+     */
+    call_id: string;
+
+    /**
+     * A computer screenshot image used with the computer use tool.
+     */
+    output: ResponsesAPI.ResponseComputerToolCallOutputScreenshot;
+
+    /**
+     * The type of the computer tool call output. Always `computer_call_output`.
+     */
+    type: 'computer_call_output';
+
+    /**
+     * The ID of the computer tool call output.
+     */
+    id?: string | null;
+
+    /**
+     * The safety checks reported by the API that have been acknowledged by the
+     * developer.
+     */
+    acknowledged_safety_checks?: Array<ComputerCallOutput.AcknowledgedSafetyCheck> | null;
+
+    /**
+     * The status of the message input. One of `in_progress`, `completed`, or
+     * `incomplete`. Populated when input items are returned via API.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace ComputerCallOutput {
+    /**
+     * A pending safety check for the computer call.
+     */
+    export interface AcknowledgedSafetyCheck {
+      /**
+       * The ID of the pending safety check.
+       */
+      id: string;
+
+      /**
+       * The type of the pending safety check.
+       */
+      code?: string | null;
+
+      /**
+       * Details about the pending safety check.
+       */
+      message?: string | null;
+    }
+  }
+
+  /**
+   * The output of a function tool call.
+   */
+  export interface FunctionCallOutput {
+    /**
+     * Text, image, or file output of the function tool call.
+     */
+    output: string | ResponsesAPI.ResponseFunctionCallOutputItemList;
+
+    /**
+     * The type of the function tool call output. Always `function_call_output`.
+     */
+    type: 'function_call_output';
+
+    /**
+     * The unique ID of the function tool call output. Populated when this item is
+     * returned via API.
+     */
+    id?: string | null;
+
+    /**
+     * The unique ID of the function tool call generated by the model.
+     */
+    call_id?: string | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?: FunctionCallOutput.Direct | FunctionCallOutput.Program | null;
+
+    /**
+     * The name of the tool that produced the output.
+     */
+    name?: string | null;
+
+    /**
+     * The namespace of the tool that produced the output.
+     */
+    namespace?: string | null;
+
+    /**
+     * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
+     * Populated when items are returned via API.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace FunctionCallOutput {
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
+  export interface ToolSearchCall {
+    /**
+     * The arguments supplied to the tool search call.
+     */
+    arguments: unknown;
+
+    /**
+     * The item type. Always `tool_search_call`.
+     */
+    type: 'tool_search_call';
+
+    /**
+     * The unique ID of this tool search call.
+     */
+    id?: string | null;
+
+    /**
+     * The unique ID of the tool search call generated by the model.
+     */
+    call_id?: string | null;
+
+    /**
+     * Whether tool search was executed by the server or by the client.
+     */
+    execution?: 'server' | 'client';
+
+    /**
+     * The status of the tool search call.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export interface AdditionalTools {
+    /**
+     * The role that provided the additional tools. Only `developer` is supported.
+     */
+    role: 'developer';
+
+    /**
+     * A list of additional tools made available at this item.
+     */
+    tools: Array<ResponsesAPI.ReplayTool>;
+
+    /**
+     * The item type. Always `additional_tools`.
+     */
+    type: 'additional_tools';
+
+    /**
+     * The unique ID of this additional tools item.
+     */
+    id?: string | null;
+  }
+
+  /**
+   * An image generation request made by the model.
+   */
+  export interface ImageGenerationCall {
+    /**
+     * The unique ID of the image generation call.
+     */
+    id: string;
+
+    /**
+     * The generated image encoded in base64.
+     */
+    result: string | null;
+
+    /**
+     * The status of the image generation call.
+     */
+    status: 'in_progress' | 'completed' | 'generating' | 'failed';
+
+    /**
+     * The type of the image generation call. Always `image_generation_call`.
+     */
+    type: 'image_generation_call';
+
+    /**
+     * The action used for image generation.
+     */
+    action?: 'generate' | 'edit' | 'auto' | null;
+
+    /**
+     * The background setting used for generation.
+     */
+    background?: 'transparent' | 'opaque' | 'auto' | null;
+
+    /**
+     * Details of a moderation failure, when available.
+     */
+    error?: ImageGenerationCall.Error;
+
+    /**
+     * The output format used for generation.
+     */
+    output_format?: 'png' | 'webp' | 'jpeg' | 'gif' | 'svg' | null;
+
+    /**
+     * The quality of the image generated by the image generation tool call. One of
+     * `low`, `medium`, `high`, `xhigh`, `max`, or `auto`.
+     */
+    quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto' | null;
+
+    /**
+     * The prompt that was used after any model prompt rewriting.
+     */
+    revised_prompt?: string | null;
+
+    /**
+     * The image dimensions as a `WIDTHxHEIGHT` string, for example `1536x864`.
+     */
+    size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | null;
+
+    svg_usage?: ImageGenerationCall.SvgUsage;
+  }
+
+  export namespace ImageGenerationCall {
+    /**
+     * Details of a moderation failure, when available.
+     */
+    export interface Error {
+      /**
+       * The error code.
+       */
+      code: string | null;
+
+      /**
+       * A description of the error.
+       */
+      message: string;
+
+      /**
+       * The related request parameter.
+       */
+      param: string | null;
+
+      /**
+       * The error type.
+       */
+      type: string;
+
+      /**
+       * Public details for a `moderation_blocked` error, when available.
+       */
+      moderation_details?: Error.ModerationDetails;
+    }
+
+    export namespace Error {
+      /**
+       * Public details for a `moderation_blocked` error, when available.
+       */
+      export interface ModerationDetails {
+        /**
+         * Public moderation categories. New category values may be added over time.
+         */
+        categories: Array<string>;
+
+        /**
+         * The stage where moderation blocked the image generation call.
+         */
+        moderation_stage: 'input' | 'output' | 'unknown';
+      }
+    }
+
+    export interface SvgUsage {
+      input_tokens: number;
+
+      model: string;
+
+      output_tokens: number;
+
+      reasoning_tokens: number;
+
+      total_tokens: number;
+    }
+  }
+
+  /**
+   * A tool call to run a command on the local shell.
+   */
+  export interface LocalShellCall {
+    /**
+     * The unique ID of the local shell call.
+     */
+    id: string;
+
+    /**
+     * Execute a shell command on the server.
+     */
+    action: LocalShellCall.Action;
+
+    /**
+     * The unique ID of the local shell tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * The status of the local shell call.
+     */
+    status: 'in_progress' | 'completed' | 'incomplete';
+
+    /**
+     * The type of the local shell call. Always `local_shell_call`.
+     */
+    type: 'local_shell_call';
+  }
+
+  export namespace LocalShellCall {
+    /**
+     * Execute a shell command on the server.
+     */
+    export interface Action {
+      /**
+       * The command to run.
+       */
+      command: Array<string>;
+
+      /**
+       * Environment variables to set for the command.
+       */
+      env: { [key: string]: string };
+
+      /**
+       * The type of the local shell action. Always `exec`.
+       */
+      type: 'exec';
+
+      /**
+       * Optional timeout in milliseconds for the command.
+       */
+      timeout_ms?: number | null;
+
+      /**
+       * Optional user to run the command as.
+       */
+      user?: string | null;
+
+      /**
+       * Optional working directory to run the command in.
+       */
+      working_directory?: string | null;
+    }
+  }
+
+  /**
+   * The output of a local shell tool call.
+   */
+  export interface LocalShellCallOutput {
+    /**
+     * The unique ID of the local shell tool call generated by the model.
+     */
+    id: string;
+
+    /**
+     * A JSON string of the output of the local shell tool call.
+     */
+    output: string;
+
+    /**
+     * The type of the local shell tool call output. Always `local_shell_call_output`.
+     */
+    type: 'local_shell_call_output';
+
+    /**
+     * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  /**
+   * A tool representing a request to execute one or more shell commands.
+   */
+  export interface ShellCall {
+    /**
+     * The shell commands and limits that describe how to run the tool call.
+     */
+    action: ShellCall.Action;
+
+    /**
+     * The unique ID of the shell tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * The type of the item. Always `shell_call`.
+     */
+    type: 'shell_call';
+
+    /**
+     * The unique ID of the shell tool call. Populated when this item is returned via
+     * API.
+     */
+    id?: string | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?: ShellCall.Direct | ShellCall.Program | null;
+
+    /**
+     * The environment to execute the shell commands in.
+     */
+    environment?: ResponsesAPI.LocalEnvironment | ResponsesAPI.ContainerReference | null;
+
+    /**
+     * The status of the shell call. One of `in_progress`, `completed`, or
+     * `incomplete`.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace ShellCall {
+    /**
+     * The shell commands and limits that describe how to run the tool call.
+     */
+    export interface Action {
+      /**
+       * Ordered shell commands for the execution environment to run.
+       */
+      commands: Array<string>;
+
+      /**
+       * Maximum number of UTF-8 characters to capture from combined stdout and stderr
+       * output.
+       */
+      max_output_length?: number | null;
+
+      /**
+       * Maximum wall-clock time in milliseconds to allow the shell commands to run.
+       */
+      timeout_ms?: number | null;
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
+  /**
+   * The streamed output items emitted by a shell tool call.
+   */
+  export interface ShellCallOutput {
+    /**
+     * The unique ID of the shell tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * Captured chunks of stdout and stderr output, along with their associated
+     * outcomes.
+     */
+    output: Array<ResponsesAPI.ResponseFunctionShellCallOutputContent>;
+
+    /**
+     * The type of the item. Always `shell_call_output`.
+     */
+    type: 'shell_call_output';
+
+    /**
+     * The unique ID of the shell tool call output. Populated when this item is
+     * returned via API.
+     */
+    id?: string | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?: ShellCallOutput.Direct | ShellCallOutput.Program | null;
+
+    /**
+     * The maximum number of UTF-8 characters captured for this shell call's combined
+     * output.
+     */
+    max_output_length?: number | null;
+
+    /**
+     * The status of the shell call output.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace ShellCallOutput {
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
+  /**
+   * A tool call representing a request to create, delete, or update files using diff
+   * patches.
+   */
+  export interface ApplyPatchCall {
+    /**
+     * The unique ID of the apply patch tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * The specific create, delete, or update instruction for the apply_patch tool
+     * call.
+     */
+    operation: ApplyPatchCall.CreateFile | ApplyPatchCall.DeleteFile | ApplyPatchCall.UpdateFile;
+
+    /**
+     * The status of the apply patch tool call. One of `in_progress` or `completed`.
+     */
+    status: 'in_progress' | 'completed';
+
+    /**
+     * The type of the item. Always `apply_patch_call`.
+     */
+    type: 'apply_patch_call';
+
+    /**
+     * The unique ID of the apply patch tool call. Populated when this item is returned
+     * via API.
+     */
+    id?: string | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?: ApplyPatchCall.Direct | ApplyPatchCall.Program | null;
+  }
+
+  export namespace ApplyPatchCall {
+    /**
+     * Instruction for creating a new file via the apply_patch tool.
+     */
+    export interface CreateFile {
+      /**
+       * Unified diff content to apply when creating the file.
+       */
+      diff: string;
+
+      /**
+       * Path of the file to create relative to the workspace root.
+       */
+      path: string;
+
+      /**
+       * The operation type. Always `create_file`.
+       */
+      type: 'create_file';
+    }
+
+    /**
+     * Instruction for deleting an existing file via the apply_patch tool.
+     */
+    export interface DeleteFile {
+      /**
+       * Path of the file to delete relative to the workspace root.
+       */
+      path: string;
+
+      /**
+       * The operation type. Always `delete_file`.
+       */
+      type: 'delete_file';
+    }
+
+    /**
+     * Instruction for updating an existing file via the apply_patch tool.
+     */
+    export interface UpdateFile {
+      /**
+       * Unified diff content to apply to the existing file.
+       */
+      diff: string;
+
+      /**
+       * Path of the file to update relative to the workspace root.
+       */
+      path: string;
+
+      /**
+       * The operation type. Always `update_file`.
+       */
+      type: 'update_file';
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
+  /**
+   * The streamed output emitted by an apply patch tool call.
+   */
+  export interface ApplyPatchCallOutput {
+    /**
+     * The unique ID of the apply patch tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * The status of the apply patch tool call output. One of `completed` or `failed`.
+     */
+    status: 'completed' | 'failed';
+
+    /**
+     * The type of the item. Always `apply_patch_call_output`.
+     */
+    type: 'apply_patch_call_output';
+
+    /**
+     * The unique ID of the apply patch tool call output. Populated when this item is
+     * returned via API.
+     */
+    id?: string | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?: ApplyPatchCallOutput.Direct | ApplyPatchCallOutput.Program | null;
+
+    /**
+     * Optional human-readable log text from the apply patch tool (e.g., patch results
+     * or errors).
+     */
+    output?: string | null;
+  }
+
+  export namespace ApplyPatchCallOutput {
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
+  /**
+   * A list of tools available on an MCP server.
+   */
+  export interface McpListTools {
+    /**
+     * The unique ID of the list.
+     */
+    id: string;
+
+    /**
+     * The label of the MCP server.
+     */
+    server_label: string;
+
+    /**
+     * The tools available on the server.
+     */
+    tools: Array<McpListTools.Tool>;
+
+    /**
+     * The type of the item. Always `mcp_list_tools`.
+     */
+    type: 'mcp_list_tools';
+
+    /**
+     * Error message if the server could not list tools.
+     */
+    error?: string | null;
+  }
+
+  export namespace McpListTools {
+    /**
+     * A tool available on an MCP server.
+     */
+    export interface Tool {
+      /**
+       * The JSON schema describing the tool's input.
+       */
+      input_schema: unknown;
+
+      /**
+       * The name of the tool.
+       */
+      name: string;
+
+      /**
+       * Additional annotations about the tool.
+       */
+      annotations?: unknown | null;
+
+      /**
+       * The description of the tool.
+       */
+      description?: string | null;
+    }
+  }
+
+  /**
+   * A request for human approval of a tool invocation.
+   */
+  export interface McpApprovalRequest {
+    /**
+     * The unique ID of the approval request.
+     */
+    id: string;
+
+    /**
+     * A JSON string of arguments for the tool.
+     */
+    arguments: string;
+
+    /**
+     * The name of the tool to run.
+     */
+    name: string;
+
+    /**
+     * The label of the MCP server making the request.
+     */
+    server_label: string;
+
+    /**
+     * The type of the item. Always `mcp_approval_request`.
+     */
+    type: 'mcp_approval_request';
+  }
+
+  /**
+   * A response to an MCP approval request.
+   */
+  export interface McpApprovalResponse {
+    /**
+     * The ID of the approval request being answered.
+     */
+    approval_request_id: string;
+
+    /**
+     * Whether the request was approved.
+     */
+    approve: boolean;
+
+    /**
+     * The type of the item. Always `mcp_approval_response`.
+     */
+    type: 'mcp_approval_response';
+
+    /**
+     * The unique ID of the approval response
+     */
+    id?: string | null;
+
+    /**
+     * Optional reason for the decision.
+     */
+    reason?: string | null;
+  }
+
+  /**
+   * An invocation of a tool on an MCP server.
+   */
+  export interface McpCall {
+    /**
+     * The unique ID of the tool call.
+     */
+    id: string;
+
+    /**
+     * A JSON string of the arguments passed to the tool.
+     */
+    arguments: string;
+
+    /**
+     * The name of the tool that was run.
+     */
+    name: string;
+
+    /**
+     * The label of the MCP server running the tool.
+     */
+    server_label: string;
+
+    /**
+     * The type of the item. Always `mcp_call`.
+     */
+    type: 'mcp_call';
+
+    /**
+     * Unique identifier for the MCP tool call approval request. Include this value in
+     * a subsequent `mcp_approval_response` input to approve or reject the
+     * corresponding tool call.
+     */
+    approval_request_id?: string | null;
+
+    /**
+     * The error from the tool call, if any.
+     */
+    error?: ResponsesAPI.McpToolCallError | null;
+
+    /**
+     * The output from the tool call.
+     */
+    output?: string | null;
+
+    /**
+     * The status of the tool call. One of `in_progress`, `completed`, `incomplete`,
+     * `calling`, or `failed`.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | 'calling' | 'failed';
+  }
+
+  /**
+   * Compacts the current context. Must be the final input item.
+   */
+  export interface CompactionTrigger {
+    /**
+     * The type of the item. Always `compaction_trigger`.
+     */
+    type: 'compaction_trigger';
+
+    /**
+     * The unique ID of this compaction trigger.
+     */
+    id?: string | null;
+  }
+
+  /**
+   * An internal identifier for an item to reference.
+   */
+  export interface ItemReference {
+    /**
+     * The ID of the item to reference.
+     */
+    id: string;
+
+    /**
+     * The type of item to reference. Always `item_reference`.
+     */
+    type?: 'item_reference' | null;
+  }
+
+  export interface Program {
+    /**
+     * The unique ID of this program item.
+     */
+    id: string;
+
+    /**
+     * The stable call ID of the program item.
+     */
+    call_id: string;
+
+    /**
+     * The JavaScript source executed by programmatic tool calling.
+     */
+    code: string;
+
+    /**
+     * Opaque program replay fingerprint that must be round-tripped.
+     */
+    fingerprint: string;
+
+    /**
+     * The item type. Always `program`.
+     */
+    type: 'program';
+  }
+
+  export interface ProgramOutput {
+    /**
+     * The unique ID of this program output item.
+     */
+    id: string;
+
+    /**
+     * The call ID of the program item.
+     */
+    call_id: string;
+
+    /**
+     * The result produced by the program item.
+     */
+    result: string;
+
+    /**
+     * The terminal status of the program output.
+     */
+    status: 'completed' | 'incomplete';
+
+    /**
+     * The item type. Always `program_output`.
+     */
+    type: 'program_output';
+  }
+}
+
+/**
+ * A tool that can be used to generate a response.
+ */
+export type ResponseContextTool =
+  | FunctionTool
+  | FileSearchTool
+  | ComputerTool
+  | ComputerUsePreviewTool
+  | WebSearchTool
+  | ResponseContextTool.Mcp
+  | ResponseContextTool.CodeInterpreter
+  | ClockTool
+  | ResponseContextTool.ProgrammaticToolCalling
+  | ResponseContextTool.ImageGeneration
+  | ResponseContextTool.LocalShell
+  | FunctionShellTool
+  | CustomTool
+  | NamespaceTool
+  | ToolSearchTool
+  | WebSearchPreviewTool
+  | ApplyPatchTool;
+
+export namespace ResponseContextTool {
+  /**
+   * Give the model access to additional tools via remote Model Context Protocol
+   * (MCP) servers.
+   * [Learn more about MCP](https://developers.openai.com/api/docs/guides/tools-connectors-mcp).
+   */
+  export interface Mcp {
+    /**
+     * A label for this MCP server, used to identify it in tool calls.
+     */
+    server_label: string;
+
+    /**
+     * The type of the MCP tool. Always `mcp`.
+     */
+    type: 'mcp';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+
+    /**
+     * List of allowed tool names or a filter object.
+     */
+    allowed_tools?: Array<string> | Mcp.McpToolFilter | null;
+
+    /**
+     * An OAuth access token that can be used with a remote MCP server, either with a
+     * custom MCP server URL or a service connector. Your application must handle the
+     * OAuth authorization flow and provide the token here.
+     */
+    authorization?: string;
+
+    /**
+     * @deprecated Identifier for service connectors, like those available in ChatGPT.
+     * One of `server_url`, `connector_id`, or `tunnel_id` must be provided. Learn more
+     * about service connectors
+     * [here](https://developers.openai.com/api/docs/guides/tools-connectors-mcp#connectors).
+     *
+     * This field is deprecated for models released after September 1, 2026. Use
+     * `server_url` to connect to a remote MCP server, or `tunnel_id` to connect
+     * through a Secure MCP Tunnel.
+     *
+     * Currently supported `connector_id` values are:
+     *
+     * - Dropbox: `connector_dropbox`
+     * - Gmail: `connector_gmail`
+     * - Google Calendar: `connector_googlecalendar`
+     * - Google Drive: `connector_googledrive`
+     * - Microsoft Teams: `connector_microsoftteams`
+     * - Outlook Calendar: `connector_outlookcalendar`
+     * - Outlook Email: `connector_outlookemail`
+     * - SharePoint: `connector_sharepoint`
+     */
+    connector_id?:
+      | 'connector_dropbox'
+      | 'connector_gmail'
+      | 'connector_googlecalendar'
+      | 'connector_googledrive'
+      | 'connector_microsoftteams'
+      | 'connector_outlookcalendar'
+      | 'connector_outlookemail'
+      | 'connector_sharepoint';
+
+    /**
+     * Whether this MCP tool is deferred and discovered via tool search.
+     */
+    defer_loading?: boolean;
+
+    /**
+     * Optional HTTP headers to send to the MCP server. Use for authentication or other
+     * purposes.
+     */
+    headers?: { [key: string]: string } | null;
+
+    /**
+     * Specify which of the MCP server's tools require approval.
+     */
+    require_approval?: Mcp.McpToolApprovalFilter | 'always' | 'never' | null;
+
+    /**
+     * Optional description of the MCP server, used to provide more context.
+     */
+    server_description?: string;
+
+    /**
+     * The URL for the MCP server. One of `server_url`, `connector_id`, or `tunnel_id`
+     * must be provided.
+     */
+    server_url?: string;
+
+    /**
+     * The Secure MCP Tunnel ID to use instead of a direct server URL. One of
+     * `server_url`, `connector_id`, or `tunnel_id` must be provided.
+     */
+    tunnel_id?: string;
+  }
+
+  export namespace Mcp {
+    /**
+     * A filter object to specify which tools are allowed.
+     */
+    export interface McpToolFilter {
+      /**
+       * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+       * is
+       * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+       * it will match this filter.
+       */
+      read_only?: boolean;
+
+      /**
+       * List of allowed tool names.
+       */
+      tool_names?: Array<string>;
+    }
+
+    /**
+     * Specify which of the MCP server's tools require approval. Can be `always`,
+     * `never`, or a filter object associated with tools that require approval.
+     */
+    export interface McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      always?: McpToolApprovalFilter.Always;
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      never?: McpToolApprovalFilter.Never;
+    }
+
+    export namespace McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Always {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Never {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+    }
+  }
+
+  /**
+   * A tool that runs Python code to help generate a response to a prompt.
+   */
+  export interface CodeInterpreter {
+    /**
+     * The code interpreter container. Can be a container ID or an object that
+     * specifies uploaded file IDs to make available to your code, along with an
+     * optional `memory_limit` setting.
+     */
+    container: string | CodeInterpreter.CodeInterpreterToolAuto;
+
+    /**
+     * The type of the code interpreter tool. Always `code_interpreter`.
+     */
+    type: 'code_interpreter';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+  }
+
+  export namespace CodeInterpreter {
+    /**
+     * Configuration for a code interpreter container. Optionally specify the IDs of
+     * the files to run the code on.
+     */
+    export interface CodeInterpreterToolAuto {
+      /**
+       * Always `auto`.
+       */
+      type: 'auto';
+
+      /**
+       * An optional list of uploaded files to make available to your code.
+       */
+      file_ids?: Array<string>;
+
+      /**
+       * The memory limit for the code interpreter container.
+       */
+      memory_limit?: '1g' | '4g' | '16g' | '64g' | null;
+
+      /**
+       * Network access policy for the container.
+       */
+      network_policy?:
+        | ResponsesAPI.ContainerNetworkPolicyDisabled
+        | ResponsesAPI.ContainerNetworkPolicyAllowlist;
+    }
+  }
+
+  export interface ProgrammaticToolCalling {
+    /**
+     * The type of the tool. Always `programmatic_tool_calling`.
+     */
+    type: 'programmatic_tool_calling';
+  }
+
+  /**
+   * A tool that generates images using the GPT image models.
+   */
+  export interface ImageGeneration {
+    /**
+     * The type of the image generation tool. Always `image_generation`.
+     */
+    type: 'image_generation';
+
+    /**
+     * Whether to generate a new image or edit an existing image. Default: `auto`.
+     */
+    action?: 'generate' | 'edit' | 'auto';
+
+    /**
+     * Allows to set transparency for the background of the generated image(s). Must be
+     * one of `transparent`, `opaque`, or `auto` (default value). When `auto` is used,
+     * the model will automatically determine the best background for the image.
+     *
+     * `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`, including their `2026-09-08`
+     * snapshots, support `opaque` and `transparent` backgrounds. Transparent
+     * backgrounds are available for supported GPT Image models. For `gpt-image-2` and
+     * `gpt-image-2-2026-04-21`, this support is in preview. When using `transparent`,
+     * set the output format to `png` or `webp`.
+     */
+    background?: 'transparent' | 'opaque' | 'auto';
+
+    /**
+     * Computation spent planning the image, independently of rendering quality.
+     * Overrides the outer response's `reasoning.effort` for image generation. When
+     * omitted, inherits a supported outer reasoning effort or uses the image model's
+     * configured default. For SVG output, controls the reference image, not the SVG
+     * author's reasoning.
+     */
+    complexity?: 'low' | 'medium' | 'high';
+
+    /**
+     * Number of GIF frames. Requires `output_format` to be `gif`. Default: 9.
+     */
+    frame_count?: number;
+
+    /**
+     * Duration of each GIF frame in milliseconds, rounded to 10 ms. Requires
+     * `output_format` to be `gif`. Default: 200.
+     */
+    frame_duration_ms?: number;
+
+    /**
+     * Control how much effort the model will exert to match the style and features,
+     * especially facial features, of input images. Supports `high` and `low` on
+     * `gpt-image-1.5`; `gpt-image-1-mini` supports only `low`. For `gpt-image-2`, omit
+     * this parameter. Defaults to `low` on supported models.
+     */
+    input_fidelity?: 'high' | 'low' | null;
+
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    input_image_mask?: ImageGeneration.InputImageMask;
+
+    /**
+     * The image generation model to use. One of `gpt-image-1-mini`, `gpt-image-1.5`,
+     * `gpt-image-2`, `gpt-image-2-2026-04-21`, `gpt-image-2.5-sunburst`,
+     * `gpt-image-2.5-sunburst-2026-09-08`, `gpt-image-2.5-flare`,
+     * `gpt-image-2.5-flare-2026-09-08`, `gpt-image-2.6-sunburst`,
+     * `gpt-image-2.6-flare`, or `chatgpt-image-latest`. Default:
+     * `gpt-image-2.6-sunburst`.
+     *
+     * `gpt-image-1` was shut down on October 23, 2026. Use `gpt-image-2.5-sunburst` or
+     * `gpt-image-2.5-flare` instead.
+     *
+     * Deprecated values:
+     *
+     * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
+     *   gpt-image-2.5-sunburst or gpt-image-2.5-flare instead.
+     */
+    model?:
+      | (string & {})
+      | 'gpt-image-1'
+      | 'gpt-image-1-mini'
+      | 'gpt-image-2'
+      | 'gpt-image-2-2026-04-21'
+      | 'gpt-image-2.5-sunburst'
+      | 'gpt-image-2.5-sunburst-2026-09-08'
+      | 'gpt-image-2.5-flare'
+      | 'gpt-image-2.5-flare-2026-09-08'
+      | 'gpt-image-2.6-sunburst'
+      | 'gpt-image-2.6-flare'
+      | 'gpt-image-1.5'
+      | 'chatgpt-image-latest';
+
+    /**
+     * Moderation level for the generated image. Default: `auto`.
+     */
+    moderation?: 'auto' | 'low';
+
+    /**
+     * Compression level for the output image. Default: 100.
+     */
+    output_compression?: number;
+
+    /**
+     * The output format of the generated image. One of `png`, `webp`, `jpeg`, `gif`,
+     * or `svg`. Default: `png`. GIF and SVG output require a model that supports the
+     * selected format. GIF output does not support partial image streaming
+     * (`partial_images` greater than `0`), `input_image_mask`, or custom
+     * `output_compression`. Responses lifecycle events can still be streamed for GIF
+     * output.
+     */
+    output_format?: 'png' | 'webp' | 'jpeg' | 'gif' | 'svg';
+
+    /**
+     * Number of partial images to generate in streaming mode, from 0 (default value)
+     * to 3.
+     */
+    partial_images?: number;
+
+    /**
+     * The quality of the generated image. The GPT image models support `low`,
+     * `medium`, and `high`. `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`,
+     * including their `2026-09-08` snapshots, also support `xhigh` and `max`. Default:
+     * `auto`.
+     */
+    quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
+
+    /**
+     * The size of the generated images. For `gpt-image-2`, `gpt-image-2-2026-04-21`,
+     * `gpt-image-2.5-sunburst`, `gpt-image-2.5-sunburst-2026-09-08`,
+     * `gpt-image-2.5-flare`, and `gpt-image-2.5-flare-2026-09-08`, arbitrary
+     * resolutions are supported as `WIDTHxHEIGHT` strings, for example `1536x864`.
+     * Width and height must both be divisible by 16 and the requested aspect ratio
+     * must be between 1:3 and 3:1. Resolutions above `2560x1440` are experimental, and
+     * the maximum supported resolution is `3840x2160`. The requested size must also
+     * satisfy the model's current pixel and edge limits. The standard sizes
+     * `1024x1024`, `1536x1024`, and `1024x1536` are supported by the GPT image models;
+     * `auto` is supported for models that allow automatic sizing.
+     */
+    size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    svg?: ImageGeneration.Svg;
+  }
+
+  export namespace ImageGeneration {
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    export interface InputImageMask {
+      /**
+       * File ID for the mask image.
+       */
+      file_id?: string;
+
+      /**
+       * Base64-encoded mask image.
+       */
+      image_url?: string;
+    }
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    export interface Svg {
+      model?: string;
+
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      reasoning?: Svg.Reasoning | null;
+    }
+
+    export namespace Svg {
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      export interface Reasoning {
+        /**
+         * Controls how much effort the model should spend on reasoning for this request.
+         */
+        effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+      }
+    }
+  }
+
+  /**
+   * A tool that allows the model to execute shell commands in a local environment.
+   */
+  export interface LocalShell {
+    /**
+     * The type of the local shell tool. Always `local_shell`.
+     */
+    type: 'local_shell';
+  }
+}
+
+/**
  * The conversation that this response belongs to.
  */
 export interface ResponseConversationParam {
@@ -3219,6 +5490,31 @@ export interface ResponseCreatedEvent {
    * The type of the event. Always `response.created`.
    */
   type: 'response.created';
+}
+
+/**
+ * A reminder of the current UTC time that the server supplied to the model.
+ */
+export interface ResponseCurrentTimeReminder {
+  id: string;
+
+  /**
+   * RFC 3339 timestamp in UTC.
+   */
+  current_time: string;
+
+  type: 'current_time_reminder';
+}
+
+export interface ResponseCurrentTimeReminderParam {
+  id: string;
+
+  /**
+   * RFC 3339 timestamp in UTC.
+   */
+  current_time: string;
+
+  type: 'current_time_reminder';
 }
 
 /**
@@ -4359,6 +6655,20 @@ export namespace ResponseFunctionWebSearch {
 }
 
 /**
+ * An uploaded video the server reads through the Files API.
+ */
+export interface ResponseHostedVideoReference {
+  execution: 'server';
+
+  /**
+   * The ID of the uploaded video file, 1 to 64 UTF-8 bytes.
+   */
+  file_id: string;
+
+  type: 'input_video_reference';
+}
+
+/**
  * Emitted when an image generation tool call has completed and the final image is
  * available.
  */
@@ -4567,10 +6877,6 @@ export interface ResponseIncompleteEvent {
   type: 'response.incomplete';
 }
 
-/**
- * A list of one or many input items to the model, containing different content
- * types.
- */
 export type ResponseInput = Array<ResponseInputItem>;
 
 /**
@@ -4596,6 +6902,152 @@ export namespace ResponseInputAudio {
      * The format of the audio data. Currently supported formats are `mp3` and `wav`.
      */
     format: 'mp3' | 'wav';
+  }
+}
+
+/**
+ * An audio input in a user message, supplied as a base64 data URL. The complete
+ * clip must be at most 20 minutes and its data URL at most 50 MiB, including the
+ * prefix and base64 payload. Remote URLs are not supported. Container formats may
+ * omit `format`; raw PCM requires it.
+ */
+export type ResponseInputAudioContent = ResponseInputAudioURL | ResponseInputAudioFile;
+
+/**
+ * An audio input in a user message, supplied through the Files API. The uploaded
+ * file must be at most 100 MiB and the complete clip at most 20 minutes. Use a
+ * .wav, .mp3, .m4a, .webm, .ogg, or .pcm filename extension. Container formats may
+ * omit `format`; raw PCM requires it.
+ */
+export interface ResponseInputAudioFile {
+  /**
+   * The ID of an uploaded audio file.
+   */
+  file_id: string;
+
+  /**
+   * The type of the input item. Always `input_audio`.
+   */
+  type: 'input_audio';
+
+  audio_url?: never;
+
+  /**
+   * Audio format. For WAV, MP3, M4A, WebM, and Ogg, omit `sample_rate`. For raw PCM,
+   * use `audio/pcm` with an integer `sample_rate` from 8,000 to 48,000 Hz. Raw PCM
+   * must be mono, signed 16-bit little-endian.
+   */
+  format?: ResponseInputAudioFormat;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: ResponseInputAudioFile.PromptCacheBreakpoint | null;
+}
+
+export namespace ResponseInputAudioFile {
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * Audio format. For WAV, MP3, M4A, WebM, and Ogg, omit `sample_rate`. For raw PCM,
+ * use `audio/pcm` with an integer `sample_rate` from 8,000 to 48,000 Hz. Raw PCM
+ * must be mono, signed 16-bit little-endian.
+ */
+export type ResponseInputAudioFormat =
+  | ResponseInputAudioFormat.EncodedAudioFormatParam
+  | ResponseInputAudioFormat.RawAudioFormatParam;
+
+export namespace ResponseInputAudioFormat {
+  /**
+   * A WAV, MP3, M4A, WebM, or Ogg container. Omit `sample_rate`; the container
+   * carries its audio metadata.
+   */
+  export interface EncodedAudioFormatParam {
+    type: 'audio/wav' | 'audio/mpeg' | 'audio/mp4' | 'audio/webm' | 'audio/ogg';
+  }
+
+  /**
+   * Headerless mono, signed 16-bit little-endian PCM. Declare the actual source
+   * sample rate.
+   */
+  export interface RawAudioFormatParam {
+    /**
+     * Source sample rate in Hz, as an integer from 8,000 through 48,000.
+     */
+    sample_rate: number;
+
+    type: 'audio/pcm';
+  }
+}
+
+/**
+ * An audio input in a user message, supplied as a base64 data URL. The complete
+ * clip must be at most 20 minutes and its data URL at most 50 MiB, including the
+ * prefix and base64 payload. Remote URLs are not supported. Container formats may
+ * omit `format`; raw PCM requires it.
+ */
+export interface ResponseInputAudioURL {
+  /**
+   * A base64-encoded audio file in a data URL. Remote URLs are not supported.
+   */
+  audio_url: string;
+
+  /**
+   * The type of the input item. Always `input_audio`.
+   */
+  type: 'input_audio';
+
+  file_id?: never;
+
+  /**
+   * Audio format. For WAV, MP3, M4A, WebM, and Ogg, omit `sample_rate`. For raw PCM,
+   * use `audio/pcm` with an integer `sample_rate` from 8,000 to 48,000 Hz. Raw PCM
+   * must be mono, signed 16-bit little-endian.
+   */
+  format?: ResponseInputAudioFormat;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: ResponseInputAudioURL.PromptCacheBreakpoint | null;
+}
+
+export namespace ResponseInputAudioURL {
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
   }
 }
 
@@ -4864,6 +7316,10 @@ export type ResponseInputItem =
   | ResponseInputItem.AdditionalTools
   | ResponseConfigurationUpdateItemParam
   | ResponseReasoningItem
+  | ResponseReasoningDeadlineParam
+  | ResponseCurrentTimeReminderParam
+  | ResponseClockCallParam
+  | ResponseClockCallOutputParam
   | ResponseCompactionItemParam
   | ResponseInputItem.ImageGenerationCall
   | ResponseCodeInterpreterToolCall
@@ -4882,7 +7338,13 @@ export type ResponseInputItem =
   | ResponseInputItem.CompactionTrigger
   | ResponseInputItem.ItemReference
   | ResponseInputItem.Program
-  | ResponseInputItem.ProgramOutput;
+  | ResponseInputItem.ProgramOutput
+  | ResponseMediaUserMessage
+  | ResponseVideoMetadataCallInput
+  | ResponseVideoReadCallInput
+  | ResponseInputItem.ClientVideoMetadataCallOutput
+  | ResponseInputItem.HostedVideoMetadataCallOutput
+  | ResponseVideoReadCallOutputInput;
 
 export namespace ResponseInputItem {
   /**
@@ -5082,7 +7544,7 @@ export namespace ResponseInputItem {
     /**
      * A list of additional tools made available at this item.
      */
-    tools: Array<ResponsesAPI.Tool>;
+    tools: Array<ResponsesAPI.ReplayTool>;
 
     /**
      * The item type. Always `additional_tools`.
@@ -5884,6 +8346,63 @@ export namespace ResponseInputItem {
      */
     type: 'program_output';
   }
+
+  /**
+   * Source video metadata for a client call. Include the source frame rate even when
+   * you omit execution.
+   */
+  export interface ClientVideoMetadataCallOutput {
+    call_id: string;
+
+    /**
+     * Properties of the source video.
+     */
+    output: ClientVideoMetadataCallOutput.Output;
+
+    type: 'video_metadata_call_output';
+
+    id?: string | null;
+
+    execution?: 'client';
+  }
+
+  export namespace ClientVideoMetadataCallOutput {
+    /**
+     * Properties of the source video.
+     */
+    export interface Output {
+      duration_seconds: number;
+
+      has_audio: boolean;
+
+      height: number;
+
+      /**
+       * The source frame rate. Required for client-executed metadata calls.
+       */
+      source_fps: number;
+
+      width: number;
+    }
+  }
+
+  /**
+   * Source video metadata or a diagnostic from a server metadata call.
+   */
+  export interface HostedVideoMetadataCallOutput {
+    call_id: string;
+
+    execution: 'server';
+
+    /**
+     * Properties of the source video.
+     */
+    output: ResponsesAPI.ResponseVideoMetadataInput | string;
+
+    type: 'video_metadata_call_output';
+
+    id?: string | null;
+  }
 }
 
 /**
@@ -5892,6 +8411,11 @@ export namespace ResponseInputItem {
  */
 export type ResponseInputMessageContentList = Array<ResponseInputContent>;
 
+/**
+ * A message input to the model with a role indicating instruction following
+ * hierarchy. Instructions given with the `developer` or `system` role take
+ * precedence over instructions given with the `user` role.
+ */
 export interface ResponseInputMessageItem {
   /**
    * The unique ID of the message input.
@@ -6004,10 +8528,15 @@ export namespace ResponseInputTextContent {
 }
 
 /**
+ * A video source. Match its execution to the video_read tool when introducing it.
+ */
+export type ResponseInputVideoReference = ResponseClientVideoReference | ResponseHostedVideoReference;
+
+/**
  * Content item used to generate a response.
  */
 export type ResponseItem =
-  | ResponseInputMessageItem
+  | ResponseItem.Message
   | ResponseOutputMessage
   | ResponseFileSearchToolCall
   | ResponseComputerToolCall
@@ -6020,6 +8549,10 @@ export type ResponseItem =
   | ResponseItem.AdditionalTools
   | ResponseConfigurationUpdateItem
   | ResponseReasoningItem
+  | ResponseReasoningDeadline
+  | ResponseCurrentTimeReminder
+  | ResponseClockCall
+  | ResponseClockCallOutput
   | ResponseItem.Program
   | ResponseItem.ProgramOutput
   | ResponseCompactionItem
@@ -6036,9 +8569,43 @@ export type ResponseItem =
   | ResponseItem.McpApprovalResponse
   | ResponseItem.McpCall
   | ResponseCustomToolCallItem
-  | ResponseCustomToolCallOutputItem;
+  | ResponseCustomToolCallOutputItem
+  | ResponseVideoMetadataCall
+  | ResponseVideoReadCall
+  | ResponseVideoMetadataCallOutput
+  | ResponseVideoReadCallOutput;
 
 export namespace ResponseItem {
+  /**
+   * A message input to the model with a role indicating instruction following
+   * hierarchy. Instructions given with the `developer` or `system` role take
+   * precedence over instructions given with the `user` role.
+   */
+  export interface Message {
+    /**
+     * The unique ID of the message input.
+     */
+    id: string;
+
+    content: Array<ResponsesAPI.ResponseReturnedInputContent>;
+
+    /**
+     * The role of the message input. One of `user`, `system`, or `developer`.
+     */
+    role: 'user' | 'system' | 'developer';
+
+    /**
+     * The type of the message input. Always set to `message`.
+     */
+    type: 'message';
+
+    /**
+     * The status of item. One of `in_progress`, `completed`, or `incomplete`.
+     * Populated when items are returned via API.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete';
+  }
+
   export interface AdditionalTools {
     /**
      * The unique ID of the additional tools item.
@@ -6053,7 +8620,7 @@ export namespace ResponseItem {
     /**
      * The additional tool definitions made available at this item.
      */
-    tools: Array<ResponsesAPI.Tool>;
+    tools: Array<ResponsesAPI.ReplayTool>;
 
     /**
      * The type of the item. Always `additional_tools`.
@@ -6726,6 +9293,19 @@ export interface ResponseMcpListToolsInProgressEvent {
 }
 
 /**
+ * A user message containing text, images, files, audio, or video references. Each
+ * `input_audio` part requires exactly one source, either a base64 data URL in
+ * `audio_url` or an uploaded file ID in `file_id`.
+ */
+export interface ResponseMediaUserMessage {
+  content: Array<ResponseUserInputContent>;
+
+  role: 'user';
+
+  type?: 'message';
+}
+
+/**
  * An audio output from the model.
  */
 export interface ResponseOutputAudio {
@@ -6757,6 +9337,10 @@ export type ResponseOutputItem =
   | ResponseComputerToolCall
   | ResponseComputerToolCallOutputItem
   | ResponseReasoningItem
+  | ResponseReasoningDeadline
+  | ResponseCurrentTimeReminder
+  | ResponseClockCall
+  | ResponseClockCallOutput
   | ResponseOutputItem.Program
   | ResponseOutputItem.ProgramOutput
   | ResponseToolSearchCall
@@ -6776,7 +9360,11 @@ export type ResponseOutputItem =
   | ResponseOutputItem.McpApprovalRequest
   | ResponseOutputItem.McpApprovalResponse
   | ResponseCustomToolCall
-  | ResponseCustomToolCallOutputItem;
+  | ResponseCustomToolCallOutputItem
+  | ResponseVideoMetadataCall
+  | ResponseVideoMetadataCallOutput
+  | ResponseVideoReadCall
+  | ResponseVideoReadCallOutput;
 
 export namespace ResponseOutputItem {
   export interface Program {
@@ -6847,7 +9435,7 @@ export namespace ResponseOutputItem {
     /**
      * The additional tool definitions made available at this item.
      */
-    tools: Array<ResponsesAPI.Tool>;
+    tools: Array<ResponsesAPI.ReplayTool>;
 
     /**
      * The type of the item. Always `additional_tools`.
@@ -7718,6 +10306,39 @@ export interface ResponseQueuedEvent {
 }
 
 /**
+ * The UTC deadline for the current turn of persistent reasoning.
+ */
+export interface ResponseReasoningDeadline {
+  id: string;
+
+  /**
+   * RFC 3339 timestamp in UTC.
+   */
+  deadline: string;
+
+  /**
+   * `activated` starts persistent reasoning, `turn_start` renews it for a new user
+   * turn after a final answer, and `updated` records an explicit renewal.
+   */
+  reason: 'activated' | 'turn_start' | 'updated';
+
+  type: 'reasoning_deadline';
+}
+
+export interface ResponseReasoningDeadlineParam {
+  id: string;
+
+  /**
+   * RFC 3339 timestamp in UTC.
+   */
+  deadline: string;
+
+  reason: 'activated' | 'turn_start' | 'updated';
+
+  type: 'reasoning_deadline';
+}
+
+/**
  * A description of the chain of thought used by a reasoning model while generating
  * a response. Be sure to include these items in your `input` to the Responses API
  * for subsequent turns of a conversation if you are manually
@@ -8114,6 +10735,81 @@ export interface ResponseRefusalDoneEvent {
    */
   type: 'response.refusal.done';
 }
+
+/**
+ * An audio input to the model.
+ */
+export interface ResponseReturnedInputAudio {
+  /**
+   * The type of the input item. Always `input_audio`.
+   */
+  type: 'input_audio';
+
+  /**
+   * The base64-encoded audio data URL.
+   */
+  audio_url?: string;
+
+  /**
+   * The ID of the uploaded audio file.
+   */
+  file_id?: string;
+
+  format?: ResponseReturnedInputAudio.Format;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: ResponseReturnedInputAudio.PromptCacheBreakpoint;
+}
+
+export namespace ResponseReturnedInputAudio {
+  export interface Format {
+    /**
+     * The source encoding, such as audio/pcm or audio/wav.
+     */
+    type: string;
+
+    /**
+     * The source sample rate in Hz for raw audio.
+     */
+    sample_rate?: number;
+  }
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * A text input to the model.
+ */
+export type ResponseReturnedInputContent =
+  | ResponseInputText
+  | ResponseInputImage
+  | ResponseInputFile
+  | ResponseReturnedInputAudio
+  | ResponseReturnedVideoReference;
+
+/**
+ * A video source. Match its execution to the video_read tool when introducing it.
+ */
+export type ResponseReturnedVideoReference = ResponseClientVideoReference | ResponseHostedVideoReference;
 
 /**
  * A streaming event that indicated a shell command was added to a tool call.
@@ -9201,7 +11897,7 @@ export interface ResponseToolSearchOutputItem {
   /**
    * The loaded tool definitions returned by tool search.
    */
-  tools: Array<Tool>;
+  tools: Array<ReplayTool>;
 
   /**
    * The type of the item. Always `tool_search_output`.
@@ -9778,6 +12474,443 @@ export namespace ResponseUsage {
 }
 
 /**
+ * A piece of user-message content, including audio and video references.
+ */
+export type ResponseUserInputContent =
+  | ResponseInputTextContent
+  | ResponseInputImageContent
+  | ResponseInputFileContent
+  | ResponseInputAudioURL
+  | ResponseInputAudioFile
+  | ResponseClientVideoReference
+  | ResponseHostedVideoReference;
+
+/**
+ * Frame sampling, resizing, and crop options for a video read.
+ */
+export interface ResponseVideoFrameOptions {
+  /**
+   * The requested frame sampling rate in frames per second.
+   */
+  fps: number;
+
+  /**
+   * A rectangle in full-resolution display pixels measured from the top-left corner
+   * of the source. Apply the crop before resizing.
+   */
+  crop?: ResponseVideoFrameOptions.Crop | null;
+
+  /**
+   * The output frame dimensions in pixels after cropping.
+   */
+  size?: ResponseVideoFrameOptions.Size | null;
+}
+
+export namespace ResponseVideoFrameOptions {
+  /**
+   * A rectangle in full-resolution display pixels measured from the top-left corner
+   * of the source. Apply the crop before resizing.
+   */
+  export interface Crop {
+    height: number;
+
+    width: number;
+
+    x: number;
+
+    y: number;
+  }
+
+  /**
+   * The output frame dimensions in pixels after cropping.
+   */
+  export interface Size {
+    height: number;
+
+    width: number;
+  }
+}
+
+/**
+ * Timestamped frames and audio for a requested video interval.
+ */
+export interface ResponseVideoMedia {
+  audio?: ResponseVideoMedia.Audio;
+
+  frames?: Array<ResponseVideoMedia.Frame>;
+}
+
+export namespace ResponseVideoMedia {
+  export interface Audio {
+    start_seconds: number;
+
+    audio_url?: string;
+  }
+
+  export interface Frame {
+    timestamp_seconds: number;
+
+    image_url?: string;
+  }
+}
+
+/**
+ * Timestamped frames and audio for a requested video interval.
+ */
+export interface ResponseVideoMediaInput {
+  audio?: ResponseVideoMediaInput.Audio | null;
+
+  /**
+   * Frames in strictly increasing timestamp order. For a client read, supply at
+   * least one frame if frames were requested. For a server read, replay the returned
+   * media unchanged. The requested interval may contain only audio or only frames,
+   * even when both were requested.
+   */
+  frames?: Array<ResponseVideoMediaInput.Frame> | null;
+}
+
+export namespace ResponseVideoMediaInput {
+  export interface Audio {
+    /**
+     * For a client read, supply one WAV or M4A recording at least 12.5 milliseconds
+     * long as an inline base64 data URL. When replaying a server read, pass back the
+     * original `audio/pcm` data URL unchanged. It contains mono 24 kHz PCM16 audio.
+     */
+    audio_url: string;
+
+    /**
+     * The recording's start time in source seconds. For a client-executed read, match
+     * the requested start. A server read may start at the first available sample.
+     */
+    start_seconds: number;
+  }
+
+  export interface Frame {
+    /**
+     * A PNG or JPEG frame as an inline base64 data URL. Each image may be up to 50 MiB
+     * before base64 encoding.
+     */
+    image_url: string;
+
+    /**
+     * The decoded frame's timestamp in source seconds. It must fall in the requested
+     * interval, inclusive of the start and exclusive of the end, with the end capped
+     * at the source duration.
+     */
+    timestamp_seconds: number;
+  }
+}
+
+/**
+ * Properties of the source video.
+ */
+export interface ResponseVideoMetadata {
+  duration_seconds: number;
+
+  has_audio: boolean;
+
+  height: number;
+
+  width: number;
+
+  source_fps?: number;
+}
+
+/**
+ * A request to return the source video's metadata.
+ */
+export interface ResponseVideoMetadataCall {
+  id: string;
+
+  call_id: string;
+
+  execution: 'client' | 'server';
+
+  type: 'video_metadata_call';
+
+  /**
+   * The uploaded video file ID for a server read.
+   */
+  file_id?: string;
+
+  video_id?: string;
+}
+
+/**
+ * A request to return the source video's metadata.
+ */
+export interface ResponseVideoMetadataCallInput {
+  id: string;
+
+  call_id: string;
+
+  execution: 'client' | 'server';
+
+  type: 'video_metadata_call';
+
+  /**
+   * The uploaded video file ID for server execution, 1 to 64 UTF-8 bytes.
+   */
+  file_id?: string | null;
+
+  /**
+   * The client video ID, 1 to 64 UTF-8 bytes.
+   */
+  video_id?: string | null;
+}
+
+/**
+ * Metadata returned in response to a video call.
+ */
+export interface ResponseVideoMetadataCallOutput {
+  id: string;
+
+  call_id: string;
+
+  execution: 'client' | 'server';
+
+  /**
+   * Properties of the source video.
+   */
+  output: ResponseVideoMetadata | string;
+
+  type: 'video_metadata_call_output';
+}
+
+/**
+ * Source video metadata or a diagnostic from a server metadata call.
+ */
+export type ResponseVideoMetadataCallOutputInput =
+  | ResponseVideoMetadataCallOutputInput.ClientVideoMetadataCallOutput
+  | ResponseVideoMetadataCallOutputInput.HostedVideoMetadataCallOutput;
+
+export namespace ResponseVideoMetadataCallOutputInput {
+  /**
+   * Source video metadata for a client call. Include the source frame rate even when
+   * you omit execution.
+   */
+  export interface ClientVideoMetadataCallOutput {
+    call_id: string;
+
+    /**
+     * Properties of the source video.
+     */
+    output: ClientVideoMetadataCallOutput.Output;
+
+    type: 'video_metadata_call_output';
+
+    id?: string | null;
+
+    execution?: 'client';
+  }
+
+  export namespace ClientVideoMetadataCallOutput {
+    /**
+     * Properties of the source video.
+     */
+    export interface Output {
+      duration_seconds: number;
+
+      has_audio: boolean;
+
+      height: number;
+
+      /**
+       * The source frame rate. Required for client-executed metadata calls.
+       */
+      source_fps: number;
+
+      width: number;
+    }
+  }
+
+  /**
+   * Source video metadata or a diagnostic from a server metadata call.
+   */
+  export interface HostedVideoMetadataCallOutput {
+    call_id: string;
+
+    execution: 'server';
+
+    /**
+     * Properties of the source video.
+     */
+    output: ResponsesAPI.ResponseVideoMetadataInput | string;
+
+    type: 'video_metadata_call_output';
+
+    id?: string | null;
+  }
+}
+
+/**
+ * Properties of the source video.
+ */
+export interface ResponseVideoMetadataInput {
+  duration_seconds: number;
+
+  has_audio: boolean;
+
+  height: number;
+
+  width: number;
+
+  /**
+   * The source frame rate. Required for client-executed metadata calls.
+   */
+  source_fps?: number | null;
+}
+
+/**
+ * A request to read an interval of video.
+ */
+export interface ResponseVideoReadCall {
+  id: string;
+
+  call_id: string;
+
+  status: 'in_progress' | 'completed' | 'incomplete';
+
+  type: 'video_read_call';
+
+  compression?: number;
+
+  end_seconds?: number;
+
+  execution?: 'client' | 'server';
+
+  /**
+   * The uploaded video file ID for a server read.
+   */
+  file_id?: string;
+
+  /**
+   * Frame sampling, resizing, and crop options for a video read.
+   */
+  frames?: ResponseVideoFrameOptions;
+
+  modalities?: Array<'frames' | 'audio'>;
+
+  start_seconds?: number;
+
+  video_id?: string;
+}
+
+/**
+ * A request to read an interval of video. Only completed calls can be replayed.
+ */
+export interface ResponseVideoReadCallInput {
+  id: string;
+
+  call_id: string;
+
+  end_seconds: number;
+
+  execution: 'client' | 'server';
+
+  modalities: Array<'frames' | 'audio'>;
+
+  start_seconds: number;
+
+  status: 'completed';
+
+  type: 'video_read_call';
+
+  compression?: number | null;
+
+  /**
+   * The uploaded video file ID for server execution, 1 to 64 UTF-8 bytes.
+   */
+  file_id?: string | null;
+
+  /**
+   * Frame sampling, resizing, and crop options for a video read.
+   */
+  frames?: ResponseVideoFrameOptions | null;
+
+  /**
+   * The client video ID, 1 to 64 UTF-8 bytes.
+   */
+  video_id?: string | null;
+}
+
+/**
+ * Frames, audio, or a diagnostic returned in response to a video read call.
+ */
+export interface ResponseVideoReadCallOutput {
+  id: string;
+
+  call_id: string;
+
+  execution: 'client' | 'server';
+
+  status: 'in_progress' | 'completed' | 'incomplete';
+
+  type: 'video_read_call_output';
+
+  /**
+   * Timestamped frames and audio for a requested video interval.
+   */
+  output?: ResponseVideoMedia | string;
+}
+
+/**
+ * Media or a diagnostic supplied in response to a video read call.
+ */
+export interface ResponseVideoReadCallOutputInput {
+  call_id: string;
+
+  execution: 'client' | 'server';
+
+  /**
+   * Return a diagnostic string if the requested media could not be read.
+   */
+  output: ResponseVideoMediaInput | string;
+
+  /**
+   * The tool finished processing the call and returned media or a diagnostic.
+   */
+  status: 'completed';
+
+  type: 'video_read_call_output';
+
+  id?: string | null;
+}
+
+/**
+ * Reads metadata, frames, and audio from video references in user messages. Supply
+ * this tool once. Set `execution` on the tool and each new reference to the same
+ * value. With `server`, supply a Files API `file_id` on the reference. The service
+ * performs reads and includes calls and their outputs in the response. With
+ * `client`, supply a local `video_id` and fulfill the returned calls. Hosted reads
+ * require unrestricted processing and cannot be combined with tools that require a
+ * client handoff. In the beta Responses API, hosted reads also cannot be combined
+ * with `multi_agent.enabled: true`. Both modes support response creation and
+ * compaction. Neither mode supports Conversations, signed assistant history, or
+ * input token counting. Background requests require `store: false` and inline
+ * history without `previous_response_id`. For client reads with `store: true`,
+ * send the matching tool outputs with `previous_response_id` set to the response
+ * that requested them. With stateless HTTP, replay prior input and response items
+ * in order before appending the tool outputs. For hosted replay, include the
+ * original video reference and completed calls with their matching results in
+ * order. On a WebSocket connection, use `previous_response_id` on that same
+ * connection to continue an unstored response. The combined inline image and audio
+ * data in `input`, including data URL prefixes and encoded bytes, must be less
+ * than 512 MiB per request.
+ */
+export interface ResponseVideoReadTool {
+  /**
+   * Where to read the video source.
+   */
+  execution: 'client' | 'server';
+
+  /**
+   * The tool type. Always `video_read`.
+   */
+  type: 'video_read';
+}
+
+/**
  * Emitted when a web search call is completed.
  */
 export interface ResponseWebSearchCallCompletedEvent {
@@ -9853,15 +12986,125 @@ export interface ResponseWebSearchCallSearchingEvent {
 }
 
 /**
+ * An input item for a response over WebSocket. Existing input items remain
+ * accepted; user messages may also reference temporary content buffers.
+ */
+export type ResponseWebsocketInputItem =
+  | ResponseInputItem
+  | ResponseWebsocketUserMessage
+  | ResponseVideoMetadataCallInput
+  | ResponseVideoReadCallInput
+  | ResponseWebsocketInputItem.ClientVideoMetadataCallOutput
+  | ResponseWebsocketInputItem.HostedVideoMetadataCallOutput
+  | ResponseVideoReadCallOutputInput;
+
+export namespace ResponseWebsocketInputItem {
+  /**
+   * Source video metadata for a client call. Include the source frame rate even when
+   * you omit execution.
+   */
+  export interface ClientVideoMetadataCallOutput {
+    call_id: string;
+
+    /**
+     * Properties of the source video.
+     */
+    output: ClientVideoMetadataCallOutput.Output;
+
+    type: 'video_metadata_call_output';
+
+    id?: string | null;
+
+    execution?: 'client';
+  }
+
+  export namespace ClientVideoMetadataCallOutput {
+    /**
+     * Properties of the source video.
+     */
+    export interface Output {
+      duration_seconds: number;
+
+      has_audio: boolean;
+
+      height: number;
+
+      /**
+       * The source frame rate. Required for client-executed metadata calls.
+       */
+      source_fps: number;
+
+      width: number;
+    }
+  }
+
+  /**
+   * Source video metadata or a diagnostic from a server metadata call.
+   */
+  export interface HostedVideoMetadataCallOutput {
+    call_id: string;
+
+    execution: 'server';
+
+    /**
+     * Properties of the source video.
+     */
+    output: ResponsesAPI.ResponseVideoMetadataInput | string;
+
+    type: 'video_metadata_call_output';
+
+    id?: string | null;
+  }
+}
+
+/**
+ * A user message with text, images, files, audio, video references, or temporary
+ * content buffers. Buffer references are only accepted over WebSocket, in the
+ * content of a user message.
+ */
+export interface ResponseWebsocketUserMessage {
+  content:
+    | string
+    | Array<
+        | ResponseInputTextContent
+        | ResponseInputImageContent
+        | ResponseInputFileContent
+        | ResponseInputAudioURL
+        | ResponseInputAudioFile
+        | ResponseClientVideoReference
+        | ResponseHostedVideoReference
+        | ResponseContentPartBufferReference
+      >;
+
+  role: 'user';
+
+  /**
+   * The status of the item, populated when items are returned via API.
+   */
+  status?: 'in_progress' | 'completed' | 'incomplete';
+
+  type?: 'message';
+}
+
+/**
  * Client events accepted by the Responses WebSocket server.
  */
-export type ResponsesClientEvent = ResponsesClientEvent.ResponseCreate | ResponseSteerEvent;
+export type ResponsesClientEvent =
+  | ResponsesClientEvent.ResponseCreate
+  | ResponseSteerEvent
+  | ResponseContentPartBufferCreateEvent
+  | ResponseContentPartBufferAppendEvent
+  | ResponseContentPartBufferDeleteEvent;
 
 export namespace ResponsesClientEvent {
   /**
    * Client event for creating a response over a persistent WebSocket connection.
    * This payload uses the same top-level fields as `POST /v1/responses`, plus
-   * WebSocket-only envelope metadata.
+   * WebSocket-only envelope metadata and content buffer references in user messages.
+   * A referenced buffer must belong to this connection and lane. The server consumes
+   * it once when accepting the request; no separate commit event is needed. Do not
+   * automatically resend a request after an error or connection loss when acceptance
+   * is uncertain.
    *
    * Notes:
    *
@@ -9941,17 +13184,10 @@ export namespace ResponsesClientEvent {
     include?: Array<ResponsesAPI.ResponseIncludable> | null;
 
     /**
-     * Text, image, or file inputs to the model, used to generate a response.
-     *
-     * Learn more:
-     *
-     * - [Text inputs and outputs](https://developers.openai.com/api/docs/guides/text)
-     * - [Image inputs](https://developers.openai.com/api/docs/guides/images-vision)
-     * - [File inputs](https://developers.openai.com/api/docs/guides/file-inputs)
-     * - [Conversation state](https://developers.openai.com/api/docs/guides/conversation-state)
-     * - [Function calling](https://developers.openai.com/api/docs/guides/function-calling)
+     * Input for a response over WebSocket. User messages may reference temporary
+     * content buffers on this connection and lane.
      */
-    input?: string | ResponsesAPI.ResponseInput;
+    input?: string | ResponsesAPI.ResponseInput | Array<ResponsesAPI.ResponseWebsocketInputItem>;
 
     /**
      * A system (or developer) message inserted into the model's context.
@@ -9987,7 +13223,7 @@ export namespace ResponsesClientEvent {
     metadata?: Shared.Metadata | null;
 
     /**
-     * Model ID used to generate the response, like `gpt-6.2-astra`. OpenAI offers a
+     * Model ID used to generate the response, like `gpt-6.3-astra`. OpenAI offers a
      * wide range of models with different capabilities, performance characteristics,
      * and price points. Refer to the
      * [model guide](https://developers.openai.com/api/docs/models) to browse and
@@ -10500,6 +13736,9 @@ export type ResponsesServerEvent =
   | ResponseSteerAcceptedEvent
   | ResponseSteerPendingEvent
   | ResponseSteerFailedEvent
+  | ResponseContentPartBufferCreatedEvent
+  | ResponseContentPartBufferAppendedEvent
+  | ResponseContentPartBufferDeletedEvent
   | ResponsesServerEvent.ResponseWsStreamingError;
 
 export namespace ResponsesServerEvent {
@@ -11176,7 +14415,7 @@ export namespace ResponsesServerEvent {
 
     /**
      * The WebSocket lane that emitted this event. This field is present when the
-     * originating `response.create` event supplied a `stream_id`.
+     * originating client event supplied a `stream_id`.
      */
     stream_id?: string;
   }
@@ -11207,6 +14446,11 @@ export namespace ResponsesServerEvent {
       type: string;
 
       /**
+       * Optional context for a content buffer error.
+       */
+      details?: Error.Details;
+
+      /**
        * The response headers that were emitted with the error, if any.
        */
       headers?: { [key: string]: string };
@@ -11215,6 +14459,21 @@ export namespace ResponsesServerEvent {
     }
 
     export namespace Error {
+      /**
+       * Optional context for a content buffer error.
+       */
+      export interface Details {
+        /**
+         * The affected buffer, when known.
+         */
+        buffer_id?: string;
+
+        /**
+         * Unix expiration timestamp, present only if the buffer remains live.
+         */
+        expires_at?: number;
+      }
+
       export interface Misalignment {
         /**
          * The public explanation for this block.
@@ -11327,6 +14586,7 @@ export type Tool =
   | WebSearchTool
   | Tool.Mcp
   | Tool.CodeInterpreter
+  | ClockTool
   | Tool.ProgrammaticToolCalling
   | Tool.ImageGeneration
   | Tool.LocalShell
@@ -11335,7 +14595,8 @@ export type Tool =
   | NamespaceTool
   | ToolSearchTool
   | WebSearchPreviewTool
-  | ApplyPatchTool;
+  | ApplyPatchTool
+  | ResponseVideoReadTool;
 
 export namespace Tool {
   /**
@@ -12230,15 +15491,13 @@ export interface ResponseCreateParamsBase {
   include?: Array<ResponseIncludable> | null;
 
   /**
-   * Text, image, or file inputs to the model, used to generate a response.
-   *
-   * Learn more:
-   *
-   * - [Text inputs and outputs](https://developers.openai.com/api/docs/guides/text)
-   * - [Image inputs](https://developers.openai.com/api/docs/guides/images-vision)
-   * - [File inputs](https://developers.openai.com/api/docs/guides/file-inputs)
-   * - [Conversation state](https://developers.openai.com/api/docs/guides/conversation-state)
-   * - [Function calling](https://developers.openai.com/api/docs/guides/function-calling)
+   * Text, image, file, audio, or video inputs used to generate a response. Audio
+   * parts are accepted only in a user message's content array. For each
+   * `input_audio` part, supply exactly one of `audio_url` (a base64 data URL) or
+   * `file_id` (an uploaded audio file). Remote audio URLs are not supported. For
+   * video, set the same `execution` on `video_read` and each new
+   * `input_video_reference`. Use `file_id` for server execution or `video_id` for
+   * client execution.
    */
   input?: string | ResponseInput;
 
@@ -12276,7 +15535,7 @@ export interface ResponseCreateParamsBase {
   metadata?: Shared.Metadata | null;
 
   /**
-   * Model ID used to generate the response, like `gpt-6.2-astra`. OpenAI offers a
+   * Model ID used to generate the response, like `gpt-6.3-astra`. OpenAI offers a
    * wide range of models with different capabilities, performance characteristics,
    * and price points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
@@ -12806,7 +16065,7 @@ export interface ResponseRetrieveParamsStreaming extends ResponseRetrieveParamsB
 
 export interface ResponseCompactParams {
   /**
-   * Model ID used to generate the response, like `gpt-6.2-astra`. OpenAI offers a
+   * Model ID used to generate the response, like `gpt-6.3-astra`. OpenAI offers a
    * wide range of models with different capabilities, performance characteristics,
    * and price points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
@@ -12815,6 +16074,7 @@ export interface ResponseCompactParams {
   model:
     | 'gpt-6-astra'
     | 'gpt-6.2-astra'
+    | 'gpt-6.3-astra'
     | 'gpt-6.1-sol'
     | 'gpt-6.2-sol'
     | 'gpt-6.1-terra'
@@ -12932,6 +16192,9 @@ export interface ResponseCompactParams {
     | 'gpt-6.1-sol-healthcare'
     | 'gpt-6.2-astra-healthcare'
     | 'gpt-6.2-sol-healthcare'
+    | 'gpt-6.3-astra-healthcare'
+    | 'gpt-6.1-terra-healthcare'
+    | 'gpt-6-luna-healthcare'
     | (string & {})
     | null;
 
@@ -12941,9 +16204,9 @@ export interface ResponseCompactParams {
   image?: ResponseCompactParams.Image;
 
   /**
-   * Text, image, or file inputs to the model, used to generate a response
+   * The input items to compact.
    */
-  input?: string | Array<ResponseInputItem> | null;
+  input?: string | ResponseInput | null;
 
   /**
    * @deprecated A system (or developer) message inserted into the model's context.
@@ -12985,6 +16248,11 @@ export interface ResponseCompactParams {
   prompt_cache_retention?: 'in_memory' | '24h' | null;
 
   /**
+   * Configuration options for reasoning behavior.
+   */
+  reasoning?: Shared.Reasoning | null;
+
+  /**
    * A stable identifier used for safety monitoring and abuse detection.
    */
   safety_identifier?: string | null;
@@ -13008,6 +16276,11 @@ export interface ResponseCompactParams {
    * the parameter.
    */
   service_tier?: 'auto' | 'default' | 'fast' | 'flex' | 'priority' | null;
+
+  /**
+   * A list of tools that the model may call while generating the response.
+   */
+  tools?: Array<Tool> | null;
 }
 
 export namespace ResponseCompactParams {
@@ -13105,6 +16378,7 @@ Responses.InputTokens = InputTokens;
 export declare namespace Responses {
   export {
     type ApplyPatchTool as ApplyPatchTool,
+    type ClockTool as ClockTool,
     type CompactedResponse as CompactedResponse,
     type ComputerAction as ComputerAction,
     type ComputerActionList as ComputerActionList,
@@ -13127,6 +16401,7 @@ export declare namespace Responses {
     type LocalSkill as LocalSkill,
     type McpToolCallError as McpToolCallError,
     type NamespaceTool as NamespaceTool,
+    type ReplayTool as ReplayTool,
     type Response as Response,
     type ResponseApplyPatchToolCall as ResponseApplyPatchToolCall,
     type ResponseApplyPatchToolCallOutput as ResponseApplyPatchToolCallOutput,
@@ -13134,6 +16409,11 @@ export declare namespace Responses {
     type ResponseAudioDoneEvent as ResponseAudioDoneEvent,
     type ResponseAudioTranscriptDeltaEvent as ResponseAudioTranscriptDeltaEvent,
     type ResponseAudioTranscriptDoneEvent as ResponseAudioTranscriptDoneEvent,
+    type ResponseClientVideoReference as ResponseClientVideoReference,
+    type ResponseClockCall as ResponseClockCall,
+    type ResponseClockCallOutput as ResponseClockCallOutput,
+    type ResponseClockCallOutputParam as ResponseClockCallOutputParam,
+    type ResponseClockCallParam as ResponseClockCallParam,
     type ResponseCodeInterpreterCallCodeDeltaEvent as ResponseCodeInterpreterCallCodeDeltaEvent,
     type ResponseCodeInterpreterCallCodeDoneEvent as ResponseCodeInterpreterCallCodeDoneEvent,
     type ResponseCodeInterpreterCallCompletedEvent as ResponseCodeInterpreterCallCompletedEvent,
@@ -13152,9 +16432,21 @@ export declare namespace Responses {
     type ResponseContainerReference as ResponseContainerReference,
     type ResponseContent as ResponseContent,
     type ResponseContentPartAddedEvent as ResponseContentPartAddedEvent,
+    type ResponseContentPartBufferAppendEvent as ResponseContentPartBufferAppendEvent,
+    type ResponseContentPartBufferAppendedEvent as ResponseContentPartBufferAppendedEvent,
+    type ResponseContentPartBufferAudio as ResponseContentPartBufferAudio,
+    type ResponseContentPartBufferCreateEvent as ResponseContentPartBufferCreateEvent,
+    type ResponseContentPartBufferCreatedEvent as ResponseContentPartBufferCreatedEvent,
+    type ResponseContentPartBufferDeleteEvent as ResponseContentPartBufferDeleteEvent,
+    type ResponseContentPartBufferDeletedEvent as ResponseContentPartBufferDeletedEvent,
+    type ResponseContentPartBufferReference as ResponseContentPartBufferReference,
     type ResponseContentPartDoneEvent as ResponseContentPartDoneEvent,
+    type ResponseContextInputItem as ResponseContextInputItem,
+    type ResponseContextTool as ResponseContextTool,
     type ResponseConversationParam as ResponseConversationParam,
     type ResponseCreatedEvent as ResponseCreatedEvent,
+    type ResponseCurrentTimeReminder as ResponseCurrentTimeReminder,
+    type ResponseCurrentTimeReminderParam as ResponseCurrentTimeReminderParam,
     type ResponseCustomToolCall as ResponseCustomToolCall,
     type ResponseCustomToolCallInputDeltaEvent as ResponseCustomToolCallInputDeltaEvent,
     type ResponseCustomToolCallInputDoneEvent as ResponseCustomToolCallInputDoneEvent,
@@ -13181,6 +16473,7 @@ export declare namespace Responses {
     type ResponseFunctionToolCallItem as ResponseFunctionToolCallItem,
     type ResponseFunctionToolCallOutputItem as ResponseFunctionToolCallOutputItem,
     type ResponseFunctionWebSearch as ResponseFunctionWebSearch,
+    type ResponseHostedVideoReference as ResponseHostedVideoReference,
     type ResponseImageGenCallCompletedEvent as ResponseImageGenCallCompletedEvent,
     type ResponseImageGenCallGeneratingEvent as ResponseImageGenCallGeneratingEvent,
     type ResponseImageGenCallInProgressEvent as ResponseImageGenCallInProgressEvent,
@@ -13190,6 +16483,10 @@ export declare namespace Responses {
     type ResponseIncompleteEvent as ResponseIncompleteEvent,
     type ResponseInput as ResponseInput,
     type ResponseInputAudio as ResponseInputAudio,
+    type ResponseInputAudioContent as ResponseInputAudioContent,
+    type ResponseInputAudioFile as ResponseInputAudioFile,
+    type ResponseInputAudioFormat as ResponseInputAudioFormat,
+    type ResponseInputAudioURL as ResponseInputAudioURL,
     type ResponseInputContent as ResponseInputContent,
     type ResponseInputFile as ResponseInputFile,
     type ResponseInputFileContent as ResponseInputFileContent,
@@ -13200,6 +16497,7 @@ export declare namespace Responses {
     type ResponseInputMessageItem as ResponseInputMessageItem,
     type ResponseInputText as ResponseInputText,
     type ResponseInputTextContent as ResponseInputTextContent,
+    type ResponseInputVideoReference as ResponseInputVideoReference,
     type ResponseItem as ResponseItem,
     type ResponseLocalEnvironment as ResponseLocalEnvironment,
     type ResponseMcpCallArgumentsDeltaEvent as ResponseMcpCallArgumentsDeltaEvent,
@@ -13210,6 +16508,7 @@ export declare namespace Responses {
     type ResponseMcpListToolsCompletedEvent as ResponseMcpListToolsCompletedEvent,
     type ResponseMcpListToolsFailedEvent as ResponseMcpListToolsFailedEvent,
     type ResponseMcpListToolsInProgressEvent as ResponseMcpListToolsInProgressEvent,
+    type ResponseMediaUserMessage as ResponseMediaUserMessage,
     type ResponseOutputAudio as ResponseOutputAudio,
     type ResponseOutputItem as ResponseOutputItem,
     type ResponseOutputItemAddedEvent as ResponseOutputItemAddedEvent,
@@ -13220,6 +16519,8 @@ export declare namespace Responses {
     type ResponseOutputTextAnnotationAddedEvent as ResponseOutputTextAnnotationAddedEvent,
     type ResponsePrompt as ResponsePrompt,
     type ResponseQueuedEvent as ResponseQueuedEvent,
+    type ResponseReasoningDeadline as ResponseReasoningDeadline,
+    type ResponseReasoningDeadlineParam as ResponseReasoningDeadlineParam,
     type ResponseReasoningItem as ResponseReasoningItem,
     type ResponseReasoningSummaryPartAddedEvent as ResponseReasoningSummaryPartAddedEvent,
     type ResponseReasoningSummaryPartDoneEvent as ResponseReasoningSummaryPartDoneEvent,
@@ -13229,6 +16530,9 @@ export declare namespace Responses {
     type ResponseReasoningTextDoneEvent as ResponseReasoningTextDoneEvent,
     type ResponseRefusalDeltaEvent as ResponseRefusalDeltaEvent,
     type ResponseRefusalDoneEvent as ResponseRefusalDoneEvent,
+    type ResponseReturnedInputAudio as ResponseReturnedInputAudio,
+    type ResponseReturnedInputContent as ResponseReturnedInputContent,
+    type ResponseReturnedVideoReference as ResponseReturnedVideoReference,
     type ResponseShellCallCommandAddedEvent as ResponseShellCallCommandAddedEvent,
     type ResponseShellCallCommandDeltaEvent as ResponseShellCallCommandDeltaEvent,
     type ResponseShellCallCommandDoneEvent as ResponseShellCallCommandDoneEvent,
@@ -13252,9 +16556,26 @@ export declare namespace Responses {
     type ResponseToolSearchOutputItem as ResponseToolSearchOutputItem,
     type ResponseToolSearchOutputItemParam as ResponseToolSearchOutputItemParam,
     type ResponseUsage as ResponseUsage,
+    type ResponseUserInputContent as ResponseUserInputContent,
+    type ResponseVideoFrameOptions as ResponseVideoFrameOptions,
+    type ResponseVideoMedia as ResponseVideoMedia,
+    type ResponseVideoMediaInput as ResponseVideoMediaInput,
+    type ResponseVideoMetadata as ResponseVideoMetadata,
+    type ResponseVideoMetadataCall as ResponseVideoMetadataCall,
+    type ResponseVideoMetadataCallInput as ResponseVideoMetadataCallInput,
+    type ResponseVideoMetadataCallOutput as ResponseVideoMetadataCallOutput,
+    type ResponseVideoMetadataCallOutputInput as ResponseVideoMetadataCallOutputInput,
+    type ResponseVideoMetadataInput as ResponseVideoMetadataInput,
+    type ResponseVideoReadCall as ResponseVideoReadCall,
+    type ResponseVideoReadCallInput as ResponseVideoReadCallInput,
+    type ResponseVideoReadCallOutput as ResponseVideoReadCallOutput,
+    type ResponseVideoReadCallOutputInput as ResponseVideoReadCallOutputInput,
+    type ResponseVideoReadTool as ResponseVideoReadTool,
     type ResponseWebSearchCallCompletedEvent as ResponseWebSearchCallCompletedEvent,
     type ResponseWebSearchCallInProgressEvent as ResponseWebSearchCallInProgressEvent,
     type ResponseWebSearchCallSearchingEvent as ResponseWebSearchCallSearchingEvent,
+    type ResponseWebsocketInputItem as ResponseWebsocketInputItem,
+    type ResponseWebsocketUserMessage as ResponseWebsocketUserMessage,
     type ResponsesClientEvent as ResponsesClientEvent,
     type ResponsesServerEvent as ResponsesServerEvent,
     type ServiceTier as ServiceTier,

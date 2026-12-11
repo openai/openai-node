@@ -481,7 +481,7 @@ export namespace ConversationItem {
     /**
      * The additional tool definitions made available at this item.
      */
-    tools: Array<ResponsesAPI.Tool>;
+    tools: Array<ResponsesAPI.ReplayTool>;
 
     /**
      * The type of the item. Always `additional_tools`.
@@ -841,7 +841,7 @@ export interface ItemCreateParams {
    * Body param: The items to add to the conversation. You may add up to 20 items at
    * a time.
    */
-  items: Array<ResponsesAPI.ResponseInputItem>;
+  items: Array<ConversationsAPI.ConversationInputItem>;
 
   /**
    * Query param: Additional fields to include in the response. See the `include`
