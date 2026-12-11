@@ -431,6 +431,12 @@ export interface ClientOptions {
    */
   maxRetries?: number | undefined;
 
+  /** Called just before each SDK retry wait. The return value is ignored. */
+  onRetry?: ((event: RetryEvent) => void) | undefined;
+
+  /** Called once on failure, parsed success, or handoff of a raw response or stream. */
+  onCallFinished?: ((event: CallFinishedEvent) => void) | undefined;
+
   /**
    * Default headers to include with every request to the API.
    *
@@ -510,12 +516,15 @@ export class OpenAI {
   #x509Fetch: Fetch | undefined;
   // Preserve an explicit global selection without storing a second routing URL.
   #explicitDataResidency = false;
+  // Bridge the existing auth and transport hooks without exposing telemetry in their arguments.
+  #failedTokenAcquisitions?: WeakSet<AbortController>;
   #responseAttempts = new WeakMap<
     AbortController,
     {
       timeout: number;
       retriesRemaining: number;
       hasStreamingBody: boolean;
+      observer?: CallObserver;
       authentication?: X509WorkloadIdentityAuth;
       helperMethod?: unknown;
       continueRequest?: <T>(operation: () => Promise<T>) => Promise<T>;
@@ -1463,14 +1472,38 @@ export class OpenAI {
     options: PromiseOrValue<FinalRequestOptions>,
     remainingRetries: number | null = null,
   ): APIPromise<Rsp> {
-    const authentication = this.#x509Authentication ?? this._workloadIdentityAuth;
-    const request =
-      authentication instanceof X509WorkloadIdentityAuth
-        ? Promise.resolve(options).then((resolved) =>
-            authentication.runRequest(() => this.makeRequest(resolved, remainingRetries, undefined), this),
-          )
-        : this.makeRequest(options, remainingRetries, undefined);
+    const request = this.startRequest(options, remainingRetries);
     return this.responsePromise<Rsp>(request);
+  }
+
+  private async startRequest(
+    input: PromiseOrValue<FinalRequestOptions>,
+    remainingRetries: number | null,
+  ): Promise<APIResponseProps> {
+    const started = performance.now();
+    let observer: CallObserver | undefined;
+    try {
+      const options: FinalRequestOptions & Pick<ClientOptions, 'onRetry' | 'onCallFinished'> = await input;
+      const onRetry = options.onRetry ?? this._options.onRetry;
+      const onCallFinished = options.onCallFinished ?? this._options.onCallFinished;
+      if (onRetry || onCallFinished) observer = new CallObserver(started, onRetry, onCallFinished);
+      const authentication = this.#x509Authentication ?? this._workloadIdentityAuth;
+      const send = () => this.makeRequest(options, remainingRetries, undefined, observer);
+      return await (authentication instanceof X509WorkloadIdentityAuth
+        ? authentication.runRequest(send, this)
+        : send());
+    } catch (error) {
+      // Multipart preparation can reject before the request options resolve.
+      // Notify the original request observer and preserve the caller's rejection.
+      const failure = error instanceof Opts.RequestPreparationFailure ? error : undefined;
+      const cause = failure ? failure.cause : error;
+      if (!observer) {
+        const onCallFinished = failure?.onCallFinished ?? this._options.onCallFinished;
+        if (onCallFinished) observer = new CallObserver(started, undefined, onCallFinished);
+      }
+      observer?.failed(cause);
+      throw cause;
+    }
   }
 
   private responsePromise<Rsp>(
@@ -1479,9 +1512,27 @@ export class OpenAI {
       this.parseResponseWithTimeout<Rsp>(client, props),
   ): APIPromise<Rsp> {
     const promise = new APIPromise<Rsp>(this, request, (client, props) => {
-      const resume = this.#responseAttempts.get(props.controller)?.continueRequest;
-      return resume ? resume(() => parse(client, props)) : parse(client, props);
+      const attempt = this.#responseAttempts.get(props.controller);
+      const resume = attempt?.continueRequest;
+      const result = resume ? resume(() => parse(client, props)) : parse(client, props);
+      const observer = attempt?.observer;
+      if (!observer) return result;
+      return result.then(
+        (data) => {
+          observer.finish('success');
+          return data;
+        },
+        (error) => {
+          observer.failed(error);
+          throw error;
+        },
+      );
     });
+    promise.asResponse = () =>
+      request.then((props) => {
+        this.#responseAttempts.get(props.controller)?.observer?.finish('success');
+        return props.response;
+      });
 
     // A body timeout can retry after the original raw response has arrived. Wait for
     // parsing before selecting the response so withResponse() reports the retry.
@@ -1559,6 +1610,12 @@ export class OpenAI {
           throw abortError();
         }
         if (!timedOut) {
+          // A hook can replace the signal used by fetch. Preserve the reader's
+          // original rejection and distinguish it from the SDK's own timeout.
+          const signal = props.requestSignal;
+          if (attempt?.observer && signal?.aborted && (error === signal.reason || isAbortError(error))) {
+            attempt.observer.finish('cancelled');
+          }
           if (x509Authentication && error instanceof SyntaxError) {
             throw new SyntaxError('X.509 workload identity API response contains invalid JSON.');
           }
@@ -1571,19 +1628,23 @@ export class OpenAI {
         }
 
         const retriesRemaining = attempt?.retriesRemaining ?? 0;
-        if (
-          !retriesRemaining ||
+        // A hook may have replaced the body after encoding. Keep the timeout decision and summary in sync.
+        const hasStreamingBody =
           attempt?.hasStreamingBody ||
-          props.options.__metadata?.['hasStreamingBody'] ||
-          ((globalThis as any).ReadableStream &&
-            props.options.body instanceof (globalThis as any).ReadableStream) ||
-          (typeof props.options.body === 'object' &&
-            props.options.body !== null &&
-            (Symbol.asyncIterator in props.options.body ||
-              (Symbol.iterator in props.options.body &&
-                'next' in props.options.body &&
-                typeof props.options.body.next === 'function')))
-        ) {
+          (retriesRemaining > 0 &&
+            (props.options.__metadata?.['hasStreamingBody'] ||
+              ((globalThis as any).ReadableStream &&
+                props.options.body instanceof (globalThis as any).ReadableStream) ||
+              (typeof props.options.body === 'object' &&
+                props.options.body !== null &&
+                (Symbol.asyncIterator in props.options.body ||
+                  (Symbol.iterator in props.options.body &&
+                    'next' in props.options.body &&
+                    typeof props.options.body.next === 'function')))));
+        if (!retriesRemaining || hasStreamingBody) {
+          if (attempt?.observer) {
+            attempt.observer.stopReason = hasStreamingBody ? 'streaming_body' : 'retries_exhausted';
+          }
           throw new Errors.APIConnectionTimeoutError();
         }
 
@@ -1595,6 +1656,8 @@ export class OpenAI {
           props.options,
           retriesRemaining,
           props.retryOfRequestLogID ?? props.requestLogID,
+          attempt?.observer,
+          'timeout',
           undefined,
           props.requestSignal,
         );
@@ -1653,11 +1716,11 @@ export class OpenAI {
   }
 
   private async makeRequest(
-    optionsInput: PromiseOrValue<FinalRequestOptions>,
+    options: FinalRequestOptions,
     retriesRemaining: number | null,
     retryOfRequestLogID: string | undefined,
+    observer: CallObserver | undefined,
   ): Promise<APIResponseProps> {
-    const options = await optionsInput;
     const maxRetries = this.#normalizeRetries(options.maxRetries ?? this.maxRetries);
     if (retriesRemaining == null) {
       retriesRemaining = maxRetries;
@@ -1716,18 +1779,19 @@ export class OpenAI {
       }
     } catch (error) {
       x509Authentication?.retireRequestBody();
-      if (
-        x509Authentication &&
-        retriesRemaining &&
-        !options.__metadata?.['hasStreamingBody'] &&
-        X509WorkloadIdentityAuth.isRetryableFailure(error)
-      ) {
-        return await this.retryRequest(
-          options,
-          retriesRemaining,
-          retryOfRequestLogID ?? 'x509-token-exchange',
-          X509WorkloadIdentityAuth.retryHeaders(error),
-        );
+      if (x509Authentication && X509WorkloadIdentityAuth.isRetryableFailure(error)) {
+        const streaming = options.__metadata?.['hasStreamingBody'];
+        if (retriesRemaining && !streaming) {
+          return await this.retryRequest(
+            options,
+            retriesRemaining,
+            retryOfRequestLogID ?? 'x509-token-exchange',
+            observer,
+            'authentication',
+            X509WorkloadIdentityAuth.retryHeaders(error),
+          );
+        }
+        if (observer) observer.stopReason = streaming ? 'streaming_body' : 'retries_exhausted';
       }
       throw error;
     }
@@ -1749,6 +1813,11 @@ export class OpenAI {
         await this._provider?.prepareRequest?.(req, { url, options, timeout });
       } catch (error) {
         if (!providerAuthStartedAt || !isProviderTimeoutError(error)) {
+          // A provider loaded from another SDK copy has its own error classes.
+          // Both copies observe the same caller and prepared request signals.
+          if (observer && (options.signal?.aborted || req.signal?.aborted)) {
+            observer.finish('cancelled');
+          }
           throw error;
         }
         providerAuthTimeout = error;
@@ -1803,9 +1872,19 @@ export class OpenAI {
     }
     const fetchWithAuth = x509Authentication ? OpenAI.prototype.fetchWithAuth : this.fetchWithAuth;
     x509Authentication?.releaseRequestBody(req.body);
-    const response =
-      providerAuthTimeout ??
-      (await fetchWithAuth.call(this, url, req, remainingTimeout, controller, security).catch(castToError));
+    let response: Response | globalThis.Error | undefined;
+    let tokenFailed: boolean;
+    try {
+      response =
+        providerAuthTimeout ??
+        (await fetchWithAuth.call(this, url, req, remainingTimeout, controller, security).catch(castToError));
+    } finally {
+      // A custom dispatch hook can throw before returning a promise. Count that
+      // invocation without converting its exception into a retryable rejection.
+      tokenFailed =
+        this.#failedTokenAcquisitions?.delete(controller) === true && response instanceof globalThis.Error;
+      if (!providerAuthTimeout && !tokenFailed) observer?.sent();
+    }
     const headersTime = Date.now();
 
     if (response instanceof globalThis.Error) {
@@ -1820,11 +1899,8 @@ export class OpenAI {
       const isTimeout =
         isAbortError(response) ||
         /timed? ?out/i.test(String(response) + ('cause' in response ? String(response.cause) : ''));
-      if (
-        retriesRemaining &&
-        !hasStreamingBody &&
-        (!x509Authentication || isTransientX509ConnectionError(response))
-      ) {
+      const shouldRetry = !x509Authentication || isTransientX509ConnectionError(response);
+      if (retriesRemaining && !hasStreamingBody && shouldRetry) {
         loggerFor(this).info(
           `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} - ${retryMessage}`,
         );
@@ -1841,13 +1917,24 @@ export class OpenAI {
           options,
           retriesRemaining,
           retryOfRequestLogID ?? requestLogID,
+          observer,
+          tokenFailed ? 'authentication' : isTimeout ? 'timeout' : 'connection',
           undefined,
           req.signal,
         );
       }
-      const terminalMessage = hasStreamingBody
-        ? 'error; streaming body cannot be retried'
-        : 'error; no more retries left';
+      if (observer) {
+        observer.stopReason = !shouldRetry
+          ? 'non_retryable'
+          : hasStreamingBody
+            ? 'streaming_body'
+            : 'retries_exhausted';
+      }
+      const terminalMessage = !shouldRetry
+        ? 'error; not retryable'
+        : hasStreamingBody
+          ? 'error; streaming body cannot be retried'
+          : 'error; no more retries left';
       loggerFor(this).info(
         `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} - ${terminalMessage}`,
       );
@@ -1891,6 +1978,7 @@ export class OpenAI {
       });
     }
 
+    observer?.received(response);
     const specialHeaders = [...response.headers.entries()]
       .filter(([name]) => name === 'x-request-id')
       .map(([name, value]) => ', ' + name + ': ' + JSON.stringify(value))
@@ -1908,15 +1996,13 @@ export class OpenAI {
       if (rejectedX509Credential) {
         x509Authentication.invalidateToken();
       }
-      if (
+      const canRefreshWorkloadToken =
         response.status === 401 &&
         (x509Authentication || this._workloadIdentityAuth) &&
         security.bearerAuth &&
         (!x509Authentication || x509Authentication.usedWorkloadToken(options)) &&
-        (!x509Authentication || retriesRemaining > 0) &&
-        !hasStreamingBody &&
-        !options.__metadata?.['workloadIdentityTokenRefreshed']
-      ) {
+        !options.__metadata?.['workloadIdentityTokenRefreshed'];
+      if (canRefreshWorkloadToken && (!x509Authentication || retriesRemaining > 0) && !hasStreamingBody) {
         if (x509Authentication) {
           void Shims.CancelReadableStream(response.body).catch(() => undefined);
         } else {
@@ -1935,6 +2021,7 @@ export class OpenAI {
           replayOptions,
           x509Authentication ? retriesRemaining - 1 : retriesRemaining,
           retryOfRequestLogID ?? requestLogID,
+          observer,
         );
       }
 
@@ -1966,12 +2053,23 @@ export class OpenAI {
           options,
           retriesRemaining,
           retryOfRequestLogID ?? requestLogID,
+          observer,
+          'http',
           response.headers,
           req.signal,
         );
       }
 
-      const retryMessage = shouldRetry
+      // A 401 may allow a token refresh even when ordinary HTTP policy denies a retry.
+      const retryable = shouldRetry || canRefreshWorkloadToken;
+      if (observer) {
+        observer.stopReason = !retryable
+          ? 'non_retryable'
+          : hasStreamingBody
+            ? 'streaming_body'
+            : 'retries_exhausted';
+      }
+      const retryMessage = retryable
         ? hasStreamingBody
           ? `error; streaming body cannot be retried`
           : `error; no more retries left`
@@ -2019,6 +2117,7 @@ export class OpenAI {
       timeout,
       retriesRemaining,
       hasStreamingBody,
+      ...(observer ? { observer } : {}),
       ...(x509Authentication ? { authentication: x509Authentication } : {}),
       helperMethod: options.__metadata?.['helperMethod'],
       ...(continueRequest ? { continueRequest } : {}),
@@ -2054,13 +2153,7 @@ export class OpenAI {
     Page: new (...args: ConstructorParameters<typeof Pagination.AbstractPage>) => PageClass,
     options: PromiseOrValue<FinalRequestOptions>,
   ): Pagination.PagePromise<PageClass, Item> {
-    const authentication = this.#x509Authentication ?? this._workloadIdentityAuth;
-    const request =
-      authentication instanceof X509WorkloadIdentityAuth
-        ? Promise.resolve(options).then((resolved) =>
-            authentication.runRequest(() => this.makeRequest(resolved, null, undefined), this),
-          )
-        : this.makeRequest(options, null, undefined);
+    const request = this.startRequest(options, null);
     const page = new Pagination.PagePromise<PageClass, Item>(this as any as OpenAI, request, Page);
     const guarded = this.responsePromise<PageClass>(request, async (client, props) => {
       const body = await this.parseResponseWithTimeout(client, props);
@@ -2069,6 +2162,7 @@ export class OpenAI {
     page.then = guarded.then.bind(guarded);
     page.catch = guarded.catch.bind(guarded);
     page.finally = guarded.finally.bind(guarded);
+    page.asResponse = guarded.asResponse.bind(guarded);
     page.withResponse = guarded.withResponse.bind(guarded);
     page._thenUnwrap = guarded._thenUnwrap.bind(guarded);
     return page;
@@ -2088,8 +2182,13 @@ export class OpenAI {
       const headers = init.headers as Headers;
       const authHeader = headers.get('Authorization');
       if (authHeader === `Bearer ${WORKLOAD_IDENTITY_API_KEY_PLACEHOLDER}`) {
-        const token = await this._workloadIdentityAuth.getToken();
-        headers.set('Authorization', `Bearer ${token}`);
+        try {
+          const token = await this._workloadIdentityAuth.getToken();
+          headers.set('Authorization', `Bearer ${token}`);
+        } catch (error) {
+          (this.#failedTokenAcquisitions ??= new WeakSet()).add(controller);
+          throw error;
+        }
       }
     }
 
@@ -2171,10 +2270,13 @@ export class OpenAI {
     options: FinalRequestOptions,
     retriesRemaining: number,
     requestLogID: string,
+    observer: CallObserver | undefined,
+    reason: RetryEvent['reason'],
     responseHeaders?: Headers | undefined,
     requestSignal: AbortSignal | null | undefined = options.signal,
   ): Promise<APIResponseProps> {
     let timeoutMillis: number | undefined;
+    let delaySource: RetryEvent['delaySource'] = 'backoff';
 
     // Note the `retry-after-ms` header may not be standard, but is a good idea and we'd like proactive support for it.
     const retryAfterMillisHeader = responseHeaders?.get('retry-after-ms');
@@ -2182,12 +2284,14 @@ export class OpenAI {
       const timeoutMs = parseFloat(retryAfterMillisHeader);
       if (!Number.isNaN(timeoutMs)) {
         timeoutMillis = timeoutMs;
+        delaySource = 'retry-after-ms';
       }
     }
 
     // About the Retry-After header: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Retry-After
     const retryAfterHeader = responseHeaders?.get('retry-after');
     if (retryAfterHeader && timeoutMillis === undefined) {
+      delaySource = 'retry-after';
       const timeoutSeconds = parseFloat(retryAfterHeader);
       if (!Number.isNaN(timeoutSeconds)) {
         timeoutMillis = timeoutSeconds * 1000;
@@ -2196,6 +2300,7 @@ export class OpenAI {
       }
     }
 
+    const serverDelayMs = timeoutMillis;
     // If the API asks us to wait a certain amount of time, just do what it
     // says, but otherwise calculate a default
     if (
@@ -2205,6 +2310,7 @@ export class OpenAI {
       timeoutMillis > 60 * 1000
     ) {
       const maxRetries = this.#normalizeRetries(options.maxRetries ?? this.maxRetries);
+      delaySource = 'backoff';
       timeoutMillis = this.calculateDefaultRetryTimeoutMillis(retriesRemaining, maxRetries);
     }
     const x509Authentication = this.#x509Authentication;
@@ -2217,23 +2323,38 @@ export class OpenAI {
         throw new Errors.APIConnectionTimeoutError();
       }
     }
-    if (x509Authentication) {
-      await x509Authentication.waitForRetry(timeoutMillis, x509Authentication.effectiveSignal());
-    } else {
-      const retrySignals =
-        requestSignal === options.signal ? [requestSignal] : [requestSignal, options.signal];
-      try {
-        await sleep(timeoutMillis, ...retrySignals);
-      } catch (error) {
-        const abortedSignal = retrySignals.find((signal) => signal?.aborted);
-        if (abortedSignal) {
-          throw this._makeUserAbortError(abortedSignal);
+    if (observer && !requestSignal?.aborted && !options.signal?.aborted) {
+      // A legacy 401 can replay once without consuming a retry. X.509 uses the regular budget.
+      const canReplay401 =
+        this._workloadIdentityAuth &&
+        !x509Authentication &&
+        (options.__security ?? { bearerAuth: true }).bearerAuth &&
+        !options.__metadata?.['workloadIdentityTokenRefreshed'];
+      const remainingSends = retriesRemaining + (canReplay401 ? 1 : 0);
+      observer.scheduled(reason, remainingSends, serverDelayMs, timeoutMillis, delaySource);
+    }
+    const waitStarted = observer ? performance.now() : 0;
+    try {
+      if (x509Authentication) {
+        await x509Authentication.waitForRetry(timeoutMillis, x509Authentication.effectiveSignal());
+      } else {
+        const retrySignals =
+          requestSignal === options.signal ? [requestSignal] : [requestSignal, options.signal];
+        try {
+          await sleep(timeoutMillis, ...retrySignals);
+        } catch (error) {
+          const abortedSignal = retrySignals.find((signal) => signal?.aborted);
+          if (abortedSignal) {
+            throw this._makeUserAbortError(abortedSignal);
+          }
+          throw error;
         }
-        throw error;
       }
+    } finally {
+      observer?.waited(waitStarted);
     }
 
-    return this.makeRequest(options, retriesRemaining - 1, requestLogID);
+    return this.makeRequest(options, retriesRemaining - 1, requestLogID, observer);
   }
 
   private calculateDefaultRetryTimeoutMillis(retriesRemaining: number, maxRetries: number): number {
@@ -2772,6 +2893,140 @@ function isUndiciDispatcherVersionMismatchError(error: unknown): boolean {
   }
 
   return false;
+}
+
+interface AttemptInfo {
+  /** Local to one SDK call. Never sent to the API. */
+  readonly callId: string;
+  /** The most recent attempt's response, if it received one. */
+  readonly status: number | null;
+  readonly requestId: string | null;
+}
+
+/** A retry wait is about to start. Cancellation can still prevent the next send. */
+export interface RetryEvent extends AttemptInfo {
+  /** API attempts dispatched so far. Token exchange can retry before the first send. */
+  readonly attempt: number;
+  readonly nextAttempt: number;
+  /** Upper bound on API sends, including any unused legacy 401 token refresh replay. */
+  readonly maxAttempts: number;
+  readonly reason: 'http' | 'connection' | 'timeout' | 'authentication';
+  /** Parsed server hint, even when outside the SDK's accepted range. */
+  readonly serverDelayMs: number | null;
+  readonly plannedDelayMs: number;
+  readonly delaySource: 'retry-after-ms' | 'retry-after' | 'backoff';
+}
+
+/** One SDK call, through parsing or handoff of a raw response or stream. */
+export interface CallFinishedEvent extends AttemptInfo {
+  readonly outcome: 'success' | 'error' | 'cancelled';
+  readonly stopReason:
+    | 'success'
+    | 'cancelled'
+    | 'retries_exhausted'
+    | 'streaming_body'
+    | 'non_retryable'
+    | 'error';
+  /** SDK transport dispatches. Requests made internally by a custom transport are opaque. */
+  readonly attemptsSent: number;
+  readonly retriesSent: number;
+  /** Time actually spent in SDK backoff, including interrupted waits. */
+  readonly totalWaitMs: number;
+  /** Time from call entry, including waiting for asynchronous request options. */
+  readonly elapsedMs: number;
+}
+
+function notifyObserver<T extends object>(callback: ((event: T) => void) | undefined, event: T): void {
+  if (!callback) return;
+  try {
+    // Observe rejected promises without waiting for telemetry or changing the call's result.
+    void Promise.resolve(callback(Object.freeze(event))).catch(() => {});
+  } catch {
+    // Observers may also throw synchronously.
+  }
+}
+
+// Per logical call, never stored on reusable request options or sent over the wire.
+class CallObserver {
+  private readonly callId = uuid4();
+  private readonly started: number;
+  private attemptsSent = 0;
+  private totalWaitMs = 0;
+  private status: number | null = null;
+  private requestId: string | null = null;
+  private finished = false;
+  stopReason: CallFinishedEvent['stopReason'] = 'error';
+
+  private readonly onRetry: ClientOptions['onRetry'];
+  private readonly onCallFinished: ClientOptions['onCallFinished'];
+
+  constructor(
+    started: number,
+    onRetry: ClientOptions['onRetry'],
+    onCallFinished: ClientOptions['onCallFinished'],
+  ) {
+    this.started = started;
+    this.onRetry = onRetry;
+    this.onCallFinished = onCallFinished;
+  }
+
+  sent(): void {
+    this.attemptsSent++;
+    this.status = null;
+    this.requestId = null;
+  }
+
+  received(response: Response): void {
+    this.status = response.status;
+    this.requestId = response.headers.get('x-request-id');
+  }
+
+  scheduled(
+    reason: RetryEvent['reason'],
+    remainingSends: number,
+    serverDelayMs: number | undefined,
+    plannedDelayMs: number,
+    delaySource: RetryEvent['delaySource'],
+  ): void {
+    if (this.finished || !this.onRetry) return;
+    notifyObserver<RetryEvent>(this.onRetry, {
+      callId: this.callId,
+      attempt: this.attemptsSent,
+      nextAttempt: this.attemptsSent + 1,
+      maxAttempts: this.attemptsSent + remainingSends,
+      reason,
+      status: this.status,
+      requestId: this.requestId,
+      serverDelayMs: serverDelayMs !== undefined && Number.isFinite(serverDelayMs) ? serverDelayMs : null,
+      plannedDelayMs,
+      delaySource,
+    });
+  }
+
+  waited(started: number): void {
+    this.totalWaitMs += performance.now() - started;
+  }
+
+  failed(error: unknown): void {
+    this.finish(error instanceof Errors.APIUserAbortError ? 'cancelled' : 'error');
+  }
+
+  finish(outcome: CallFinishedEvent['outcome']): void {
+    if (this.finished) return;
+    this.finished = true;
+    if (!this.onCallFinished) return;
+    notifyObserver<CallFinishedEvent>(this.onCallFinished, {
+      callId: this.callId,
+      outcome,
+      stopReason: outcome === 'error' ? this.stopReason : outcome,
+      attemptsSent: this.attemptsSent,
+      retriesSent: Math.max(0, this.attemptsSent - 1),
+      status: this.status,
+      requestId: this.requestId,
+      totalWaitMs: this.totalWaitMs,
+      elapsedMs: performance.now() - this.started,
+    });
+  }
 }
 
 export declare namespace OpenAI {

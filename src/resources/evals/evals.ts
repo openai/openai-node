@@ -43,6 +43,8 @@ const normalizeRequestOptionsForQueryKeys = new Set([
   'body',
   'headers',
   'maxRetries',
+  'onRetry',
+  'onCallFinished',
   'stream',
   'timeout',
   'httpAgent',
@@ -65,7 +67,19 @@ function normalizeRequestOptionsForQuery(
   options: RequestOptions | undefined,
 ):
   | ({
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
+      [
+        K in (
+          | 'headers'
+          | 'maxRetries'
+          | 'onRetry'
+          | 'onCallFinished'
+          | 'timeout'
+          | 'signal'
+          | 'idempotencyKey'
+          | 'query'
+        ) &
+          keyof RequestOptions
+      ]?: RequestOptions[K];
     } & {
       [
         K in
@@ -109,7 +123,17 @@ function normalizeRequestOptionsForQuery(
   // or transport. Those overrides require the explicit request options argument.
   if (
     keys.some(
-      (key) => !['headers', 'maxRetries', 'timeout', 'signal', 'idempotencyKey', 'query'].includes(key),
+      (key) =>
+        ![
+          'headers',
+          'maxRetries',
+          'onRetry',
+          'onCallFinished',
+          'timeout',
+          'signal',
+          'idempotencyKey',
+          'query',
+        ].includes(key),
     )
   ) {
     throw new TypeError('Pass transport overrides in the explicit request options argument.');
@@ -122,7 +146,19 @@ function normalizeRequestOptionsForQuery(
       return [key, descriptor.get ? Reflect.apply(descriptor.get, value, []) : undefined];
     }),
   ) as {
-    [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
+    [
+      K in (
+        | 'headers'
+        | 'maxRetries'
+        | 'onRetry'
+        | 'onCallFinished'
+        | 'timeout'
+        | 'signal'
+        | 'idempotencyKey'
+        | 'query'
+      ) &
+        keyof RequestOptions
+    ]?: RequestOptions[K];
   } & {
     [
       K in
@@ -235,6 +271,8 @@ export class Evals extends APIResource {
                     | 'body'
                     | 'headers'
                     | 'maxRetries'
+                    | 'onRetry'
+                    | 'onCallFinished'
                     | 'stream'
                     | 'timeout'
                     | 'httpAgent'
@@ -260,7 +298,19 @@ export class Evals extends APIResource {
   ): PagePromise<EvalListResponsesPage, EvalListResponse>;
   list(
     options?: {
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
+      [
+        K in (
+          | 'headers'
+          | 'maxRetries'
+          | 'onRetry'
+          | 'onCallFinished'
+          | 'timeout'
+          | 'signal'
+          | 'idempotencyKey'
+          | 'query'
+        ) &
+          keyof RequestOptions
+      ]?: RequestOptions[K];
     } & {
       [
         K in
@@ -286,7 +336,17 @@ export class Evals extends APIResource {
       | EvalListParams
       | ({
           [
-            K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query'
+            K in (
+              | 'headers'
+              | 'maxRetries'
+              | 'onRetry'
+              | 'onCallFinished'
+              | 'timeout'
+              | 'signal'
+              | 'idempotencyKey'
+              | 'query'
+            ) &
+              keyof RequestOptions
           ]?: RequestOptions[K];
         } & {
           [

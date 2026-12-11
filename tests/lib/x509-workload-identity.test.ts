@@ -177,12 +177,25 @@ describe('OpenAI X.509 workload-identity client integration', () => {
     const send = vi
       .spyOn(transportCapability, 'sendX509Request')
       .mockResolvedValue(Response.json({ error: { message: 'synthetic unauthorized' } }, { status: 401 }));
-    const client = new OpenAI(options({ adminAPIKey: 'synthetic-admin-secret', maxRetries: 0 }));
+    const onCallFinished = vi.fn();
+    const client = new OpenAI(
+      options({ onCallFinished, adminAPIKey: 'synthetic-admin-secret', maxRetries: 0 }),
+    );
 
     await expect(client.request({ path: '/models', method: 'get', ...requestOptions })).rejects.toThrow(
       /unauthorized/iu,
     );
     expect(send).toHaveBeenCalledTimes(1);
+    expect(onCallFinished).toHaveBeenCalledTimes(1);
+    expect(onCallFinished).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'error',
+        status: 401,
+        stopReason: 'non_retryable',
+        attemptsSent: 1,
+        retriesSent: 0,
+      }),
+    );
     expect(send.mock.calls[0]?.[1].origin).toBe('https://mtls.api.openai.com');
   });
 
@@ -518,10 +531,21 @@ describe('OpenAI X.509 workload-identity client integration', () => {
           ? Response.json(TOKEN_RESPONSE)
           : Response.json({ error: { message: 'synthetic rejected credential' } }, { status: 401 }),
       );
-    const client = new OpenAI(options({ maxRetries: 0 }));
+    const onCallFinished = vi.fn();
+    const client = new OpenAI(options({ onCallFinished, maxRetries: 0 }));
 
     await expect(client.models.list()).rejects.toThrow(/rejected credential/iu);
     expect(send).toHaveBeenCalledTimes(2);
+    expect(onCallFinished).toHaveBeenCalledTimes(1);
+    expect(onCallFinished).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'error',
+        status: 401,
+        stopReason: 'retries_exhausted',
+        attemptsSent: 1,
+        retriesSent: 0,
+      }),
+    );
     expect(send.mock.calls.filter(([, url]) => url.origin === 'https://mtls.auth.openai.com')).toHaveLength(
       1,
     );
@@ -535,10 +559,21 @@ describe('OpenAI X.509 workload-identity client integration', () => {
           ? Response.json(TOKEN_RESPONSE)
           : Response.json({ error: { message: 'synthetic rejected credential' } }, { status: 401 }),
       );
-    const client = new OpenAI(options({ maxRetries: 1 }));
+    const onCallFinished = vi.fn();
+    const client = new OpenAI(options({ onCallFinished, maxRetries: 1 }));
 
     await expect(client.models.list()).rejects.toThrow(/rejected credential/iu);
     expect(send).toHaveBeenCalledTimes(4);
+    expect(onCallFinished).toHaveBeenCalledTimes(1);
+    expect(onCallFinished).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'error',
+        status: 401,
+        stopReason: 'non_retryable',
+        attemptsSent: 2,
+        retriesSent: 1,
+      }),
+    );
     expect(send.mock.calls.filter(([, url]) => url.origin === 'https://mtls.auth.openai.com')).toHaveLength(
       2,
     );
@@ -701,7 +736,8 @@ describe('OpenAI X.509 workload-identity client integration', () => {
             ? Response.json(TOKEN_RESPONSE)
             : Response.json({ error: { message: 'synthetic one-shot request failure' } }, { status }),
         );
-      const client = new OpenAI(options({ maxRetries: 2 }));
+      const onCallFinished = vi.fn();
+      const client = new OpenAI(options({ onCallFinished, maxRetries: 2 }));
       Object.defineProperty(client, 'prepareRequest', {
         value: async (request: RequestInit) => {
           request.body = new ReadableStream({
@@ -717,6 +753,16 @@ describe('OpenAI X.509 workload-identity client integration', () => {
         client.request({ path: '/models', method: 'post', body: { synthetic: true } }),
       ).rejects.toThrow(/one-shot request failure/iu);
       expect(send).toHaveBeenCalledTimes(2);
+      expect(onCallFinished).toHaveBeenCalledTimes(1);
+      expect(onCallFinished).toHaveBeenCalledWith(
+        expect.objectContaining({
+          outcome: 'error',
+          status,
+          stopReason: 'streaming_body',
+          attemptsSent: 1,
+          retriesSent: 0,
+        }),
+      );
     },
   );
 

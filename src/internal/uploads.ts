@@ -1,3 +1,4 @@
+import { RequestPreparationFailure } from './request-options';
 import type { RequestOptions } from './request-options';
 import type { FilePropertyBag, Fetch } from './builtin-types';
 import type { OpenAI } from '../client';
@@ -258,11 +259,7 @@ export const maybeMultipartFormRequestOptions = async (
       ? { ...opts, __metadata: { ...opts.__metadata, finalizeMultipart: false } }
       : opts;
 
-  if (hasStreamingUploadableValue(opts.body)) {
-    return createStreamingFormRequestOptions(finalizedOptions, formOptions);
-  }
-
-  return { ...finalizedOptions, body: await createForm(finalizedOptions.body, fetch, formOptions) };
+  return await prepareMultipart(finalizedOptions, fetch, formOptions);
 };
 
 /** Request options whose body must be encoded as multipart form data. */
@@ -277,17 +274,30 @@ type MultipartFormRequestOptions = Omit<RequestOptions, 'body'> & {
  * Streaming uploads produce a lazy multipart `ReadableStream` and an explicit
  * boundary header; other values are materialized into platform `FormData`.
  */
-export const multipartFormRequestOptions = async (
+export const multipartFormRequestOptions = (
   opts: MultipartFormRequestOptions,
   fetch: OpenAI | Fetch,
   formOptions?: CreateFormOptions,
-): Promise<RequestOptions> => {
-  if (hasStreamingUploadableValue(opts.body)) {
-    return createStreamingFormRequestOptions(opts, formOptions);
-  }
+): Promise<RequestOptions> => prepareMultipart(opts, fetch, formOptions);
 
-  return { ...opts, body: await createForm(opts.body, fetch, formOptions) };
-};
+async function prepareMultipart(
+  opts: RequestOptions,
+  fetch: OpenAI | Fetch,
+  formOptions?: CreateFormOptions,
+): Promise<RequestOptions> {
+  const { onCallFinished } = opts;
+  try {
+    if (hasStreamingUploadableValue(opts.body)) {
+      return createStreamingFormRequestOptions(opts, formOptions);
+    }
+    return { ...opts, body: await createForm(opts.body, fetch, formOptions) };
+  } catch (error) {
+    if (onCallFinished) {
+      throw new RequestPreparationFailure(error, onCallFinished);
+    }
+    throw error;
+  }
+}
 
 const supportsFormDataMap = /* @__PURE__ */ new WeakMap<Fetch, Promise<boolean>>();
 

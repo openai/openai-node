@@ -155,7 +155,7 @@ export function resolveResponseParseOptions(params: TextConfigParams, options?: 
   if (parseAs != null) {
     effectiveTextFormat({ body: params }, parseAs);
   }
-  const requestOptions = { ...options };
+  const requestOptions: ResponseParseOptions = { ...options };
   delete requestOptions.parseAs;
   // Undefined means no body was serialized (e.g. a custom stream transport).
   // Null means this particular request intentionally has no text parser.
