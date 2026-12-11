@@ -1,7 +1,7 @@
 schema_version: 1
-generation_id: 070aa423-5b43-47c3-b1c1-6febd5188c96
-openapi_spec_hash: 8be5379c3ecf3be0a4f9e1d2d0fd7cd7
-openapi_transformed_spec_hash: a54fde828a775d9b33cd9c0fb05ba3c6
+generation_id: 71c5cbd5-1153-4a88-a9c9-13ca0af08072
+openapi_spec_hash: d5d0fe1d992bca39a98cd68eeceeef09
+openapi_transformed_spec_hash: a15e28ed8855f02ad2d1c0fc5e3322d2
 config_hash: 06ccf5d32cac786681cd891e3659acd3
-codegen_sha: 7f33b57c524c5c6f0bfabfe19df7839a2092b899
+codegen_sha: db5f607d4b02549c5282856dc41f1333d067b8cf
 codegen_hash: 0099a57fa56cfd422021fd3ae571a600d8be6400c112b9d4ae2cb82e2cd0e736
