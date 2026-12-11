@@ -124,6 +124,11 @@ export {
   type SpendLimitUpdateParams,
 } from './spend-limit';
 export {
+  TextWatermarking,
+  type OrganizationTextWatermarking,
+  type TextWatermarkingUpdateParams,
+} from './text-watermarking';
+export {
   Usage,
   type CostQuantityUnit,
   type UsageAudioSpeechesResponse,

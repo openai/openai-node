@@ -84,6 +84,8 @@ import {
   SpendLimit,
   SpendLimitUpdateParams,
 } from './spend-limit';
+import * as TextWatermarkingAPI from './text-watermarking';
+import { ProjectTextWatermarking, TextWatermarking, TextWatermarkingUpdateParams } from './text-watermarking';
 import * as GroupsAPI from './groups/groups';
 import {
   GroupCreateParams,
@@ -267,6 +269,9 @@ export class Projects extends APIResource {
   spendAlerts: SpendAlertsAPI.SpendAlerts = new SpendAlertsAPI.SpendAlerts(this._client);
   certificates: CertificatesAPI.Certificates = new CertificatesAPI.Certificates(this._client);
   health: HealthAPI.Health = new HealthAPI.Health(this._client);
+  textWatermarking: TextWatermarkingAPI.TextWatermarking = new TextWatermarkingAPI.TextWatermarking(
+    this._client,
+  );
 
   /**
    * Create a new project in the organization. Projects can be created and archived,
@@ -653,6 +658,7 @@ Projects.SpendLimit = SpendLimit;
 Projects.SpendAlerts = SpendAlerts;
 Projects.Certificates = Certificates;
 Projects.Health = Health;
+Projects.TextWatermarking = TextWatermarking;
 
 export declare namespace Projects {
   export {
@@ -789,4 +795,10 @@ export declare namespace Projects {
   };
 
   export { Health as Health };
+
+  export {
+    TextWatermarking as TextWatermarking,
+    type ProjectTextWatermarking as ProjectTextWatermarking,
+    type TextWatermarkingUpdateParams as TextWatermarkingUpdateParams,
+  };
 }

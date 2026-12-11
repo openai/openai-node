@@ -105,6 +105,12 @@ import {
   SpendLimit,
   SpendLimitUpdateParams,
 } from './spend-limit';
+import * as TextWatermarkingAPI from './text-watermarking';
+import {
+  OrganizationTextWatermarking,
+  TextWatermarking,
+  TextWatermarkingUpdateParams,
+} from './text-watermarking';
 import * as UsageAPI from './usage';
 import {
   CostQuantityUnit,
@@ -208,6 +214,9 @@ export class Organization extends APIResource {
   serviceTierSettings: ServiceTierSettingsAPI.ServiceTierSettings =
     new ServiceTierSettingsAPI.ServiceTierSettings(this._client);
   apiKeySettings: APIKeySettingsAPI.APIKeySettings = new APIKeySettingsAPI.APIKeySettings(this._client);
+  textWatermarking: TextWatermarkingAPI.TextWatermarking = new TextWatermarkingAPI.TextWatermarking(
+    this._client,
+  );
 
   /**
    * Retrieve the organization bound to the Admin API key. Requires
@@ -323,6 +332,7 @@ Organization.Projects = Projects;
 Organization.Health = Health;
 Organization.ServiceTierSettings = ServiceTierSettings;
 Organization.APIKeySettings = APIKeySettings;
+Organization.TextWatermarking = TextWatermarking;
 
 export declare namespace Organization {
   export {
@@ -513,5 +523,11 @@ export declare namespace Organization {
     type APIKeyCreationUpdate as APIKeyCreationUpdate,
     type OrganizationAPIKeySettings as OrganizationAPIKeySettings,
     type APIKeySettingUpdateParams as APIKeySettingUpdateParams,
+  };
+
+  export {
+    TextWatermarking as TextWatermarking,
+    type OrganizationTextWatermarking as OrganizationTextWatermarking,
+    type TextWatermarkingUpdateParams as TextWatermarkingUpdateParams,
   };
 }

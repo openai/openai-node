@@ -107,6 +107,11 @@ export {
   type SpendLimitUpdateParams,
 } from './spend-limit';
 export {
+  TextWatermarking,
+  type ProjectTextWatermarking,
+  type TextWatermarkingUpdateParams,
+} from './text-watermarking';
+export {
   Users,
   type ProjectUser,
   type UserDeleteResponse,
