@@ -1811,6 +1811,17 @@ Methods:
 - <code title="get /organization/projects/{project_id}/health/alert_rules">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">list</a>(projectID, { ...params }) -> HealthAlertRulesPage</code>
 - <code title="delete /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">delete</a>(alertRuleID, { ...params }) -> DeletedHealthAlertRule</code>
 
+#### TextWatermarking
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/projects/text-watermarking.ts">ProjectTextWatermarking</a></code>
+
+Methods:
+
+- <code title="get /organization/projects/{project_id}/text_watermarking">client.admin.organization.projects.textWatermarking.<a href="./src/resources/admin/organization/projects/text-watermarking.ts">retrieve</a>(projectID) -> ProjectTextWatermarking</code>
+- <code title="post /organization/projects/{project_id}/text_watermarking">client.admin.organization.projects.textWatermarking.<a href="./src/resources/admin/organization/projects/text-watermarking.ts">update</a>(projectID, { ...params }) -> ProjectTextWatermarking</code>
+
 ### Health
 
 #### Alerts
@@ -1860,6 +1871,17 @@ Methods:
 
 - <code title="get /organization/api_key_settings">client.admin.organization.apiKeySettings.<a href="./src/resources/admin/organization/api-key-settings.ts">retrieve</a>() -> OrganizationAPIKeySettings</code>
 - <code title="post /organization/api_key_settings">client.admin.organization.apiKeySettings.<a href="./src/resources/admin/organization/api-key-settings.ts">update</a>({ ...params }) -> OrganizationAPIKeySettings</code>
+
+### TextWatermarking
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/text-watermarking.ts">OrganizationTextWatermarking</a></code>
+
+Methods:
+
+- <code title="get /organization/text_watermarking">client.admin.organization.textWatermarking.<a href="./src/resources/admin/organization/text-watermarking.ts">retrieve</a>() -> OrganizationTextWatermarking</code>
+- <code title="post /organization/text_watermarking">client.admin.organization.textWatermarking.<a href="./src/resources/admin/organization/text-watermarking.ts">update</a>({ ...params }) -> OrganizationTextWatermarking</code>
 
 # [Responses](src/resources/responses/api.md)
 
