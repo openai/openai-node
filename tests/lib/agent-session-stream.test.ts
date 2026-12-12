@@ -89,6 +89,22 @@ describe('agents sessions.stream public transport', () => {
     expect(cancel).toHaveBeenCalledOnce();
   });
 
+  test('ends after yielding expiration for this session', async () => {
+    const events = [event('agent.session.expired')];
+    const { client, body } = transport(events, { eof: true });
+    expect(await collect(client.beta.agents.sessions.stream(session.id, { input: 'x' }))).toEqual(events);
+    expect(body.locked).toBe(false);
+  });
+
+  test('expiration for another session does not mask unexpected EOF', async () => {
+    const other = event('agent.session.expired', 'expired', { session: { ...session, id: 'session_other' } });
+    const { client, body } = transport([other], { eof: true });
+    await expect(collect(client.beta.agents.sessions.stream(session.id, { input: 'x' }))).rejects.toThrow(
+      'ended before',
+    );
+    expect(body.locked).toBe(false);
+  });
+
   test('rejects unexpected EOF after initial idle', async () => {
     const { client, body } = transport([event('agent.session.idle')], { eof: true });
     await expect(collect(client.beta.agents.sessions.stream('session_test', { input: 'x' }))).rejects.toThrow(

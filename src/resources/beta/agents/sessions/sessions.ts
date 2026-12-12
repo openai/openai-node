@@ -288,6 +288,12 @@ export interface SessionCreateParamsBase {
   agent_id?: string;
 
   /**
+   * Inactivity timeout. Send null to disable expiration. If session expiration is
+   * unavailable, omit this field. Even null is rejected.
+   */
+  expires_after?: AgentsAPI.AgentSessionExpirationParam | null;
+
+  /**
    * Initial input to submit when the session is created. A string is shorthand for a
    * single user message. Required when `environment.type` is `none`, or when
    * `stream` is `true` for an environment that is not `self_hosted`; optional for
@@ -499,6 +505,12 @@ export interface SessionUpdateParams {
    * Agent settings to update on this session. Omitted fields stay unchanged.
    */
   agent?: SessionUpdateParams.Agent;
+
+  /**
+   * Inactivity timeout. Send null to disable expiration. If session expiration is
+   * unavailable, omit this field. Even null is rejected.
+   */
+  expires_after?: AgentsAPI.AgentSessionExpirationParam | null;
 
   /**
    * Replaces all metadata. Omit to leave unchanged, or pass null or {} to clear it.
