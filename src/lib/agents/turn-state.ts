@@ -45,6 +45,7 @@ export class TurnState {
     const type: string = event.type;
     return (
       event.type === 'agent.session.failed' ||
+      (event.type === 'agent.session.expired' && event.session.id === sessionID) ||
       (type === 'agent.session.budget_reached' &&
         'session' in event &&
         event.session?.id === sessionID &&

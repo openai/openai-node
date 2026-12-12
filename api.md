@@ -509,6 +509,9 @@ Types:
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionEnvironmentSuspendedEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionErrorEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionEvent</a></code>
+- <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionExpiration</a></code>
+- <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionExpirationParam</a></code>
+- <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionExpiredEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionFailedEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionIdleEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionInProgressEvent</a></code>

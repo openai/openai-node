@@ -3,7 +3,7 @@
   "files": {
     "api.md": {
       "mode": "100644",
-      "sha256": "dd45527e1d1ba4c622043961a0966da67c9d443c1b750ee61d1d4026d570cf4c"
+      "sha256": "95749697eb938da115367bff50abd2bcd19e0fa3b3dae00c3b794dc25e7f0e1a"
     },
     "src/client.ts": {
       "mode": "100644",
@@ -347,7 +347,7 @@
     },
     "src/resources/beta/agents/agents.ts": {
       "mode": "100644",
-      "sha256": "d7cfd6703802a6dfb40fcd98a1d91d89db4576dd31f714fa6ef8e8e26e3385d2"
+      "sha256": "651276d624ca701412fa846eec8ee9cceddeb4d4bf59a578f671517d59bf73e8"
     },
     "src/resources/beta/agents/automations.ts": {
       "mode": "100644",
@@ -403,7 +403,7 @@
     },
     "src/resources/beta/agents/index.ts": {
       "mode": "100644",
-      "sha256": "5b9ef486546d906c0813c701c5e5e052935119f80678510d061a899992f336b4"
+      "sha256": "e8b2b890897476d7100c8c57c7090555031f9fbdc97c6356920f382e7347cc3e"
     },
     "src/resources/beta/agents/memory-stores.ts": {
       "mode": "100644",
@@ -443,7 +443,7 @@
     },
     "src/resources/beta/agents/sessions/sessions.ts": {
       "mode": "100644",
-      "sha256": "112c9a37cc2123044fa6ff5671e700ce602d622c31de48c38b14574488b8708a"
+      "sha256": "007f4c0650483959220d79b0f684835c5269ecbd0f0159bfeb1004c204fb7d27"
     },
     "src/resources/beta/agents/sessions/subagents.ts": {
       "mode": "100644",
@@ -519,7 +519,7 @@
     },
     "src/resources/beta/beta.ts": {
       "mode": "100644",
-      "sha256": "e888125494758492be114f9946df8503b6ce1283eb4747930e74b8823ccdfc58"
+      "sha256": "f638cd5795a8f001077cd80289fb4d22c1593958a0a2ded1a628aa5dc80e36f0"
     },
     "src/resources/beta/chatkit.ts": {
       "mode": "100644",
@@ -543,7 +543,7 @@
     },
     "src/resources/beta/index.ts": {
       "mode": "100644",
-      "sha256": "72c8190b85ee5097ece1e1cc378e7f262aa1632542f505c85c5c7adebbb0ad12"
+      "sha256": "2365e5368b33dcf92bbd07f096fd82fcb2e7e1c780348c12fa911ee0eebed49a"
     },
     "src/resources/beta/responses.ts": {
       "mode": "100644",
@@ -1359,7 +1359,7 @@
     },
     "tests/api-resources/beta/agents/sessions/sessions.test.ts": {
       "mode": "100644",
-      "sha256": "3aa14d08a4a2dedb3d7298bf53de5044af3c92abc6d6d20f375e8ac6c2a6128a"
+      "sha256": "6983be7ac4bbc06e469399e747d7a27e06afee6dc68818891357926bafadf5e3"
     },
     "tests/api-resources/beta/agents/sessions/subagents/items.test.ts": {
       "mode": "100644",

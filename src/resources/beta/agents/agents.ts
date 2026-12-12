@@ -1178,6 +1178,11 @@ export interface AgentSession {
   access_programs?: AgentSession.AccessPrograms;
 
   /**
+   * Inactivity timeout, or null if the session does not expire.
+   */
+  expires_after?: AgentSessionExpiration | null;
+
+  /**
    * Default prompt cache lifetime for turns in this session, when configured.
    */
   prompt_cache_options?: AgentSession.PromptCacheOptions | null;
@@ -2035,6 +2040,7 @@ export type AgentSessionEvent =
   | AgentSessionTurnFailedEvent
   | AgentSessionTurnCancelledEvent
   | AgentSessionTurnItemAddedEvent
+  | AgentSessionExpiredEvent
   | AgentSessionIdleEvent
   | AgentSessionBudgetReachedEvent
   | AgentSessionInProgressEvent
@@ -2056,6 +2062,55 @@ export type AgentSessionEvent =
   | AgentSessionTurnReasoningSummaryPartDoneEvent
   | AgentSessionTurnReasoningSummaryTextDeltaEvent
   | AgentSessionTurnReasoningSummaryTextDoneEvent;
+
+export interface AgentSessionExpiration {
+  /**
+   * Session timestamp from which to measure inactivity.
+   */
+  anchor: 'last_active_at';
+
+  /**
+   * Minutes of inactivity before the session expires.
+   */
+  minutes: number;
+}
+
+export interface AgentSessionExpirationParam {
+  /**
+   * Session timestamp from which to measure inactivity.
+   */
+  anchor: 'last_active_at';
+
+  /**
+   * Minutes of inactivity before the session expires.
+   */
+  minutes: number;
+}
+
+/**
+ * Emitted before the stream closes when the session expires.
+ */
+export interface AgentSessionExpiredEvent {
+  /**
+   * The unique ID of the event.
+   */
+  event_id: string;
+
+  /**
+   * The final session snapshot.
+   */
+  session: AgentSession;
+
+  /**
+   * The type of the object. Always `agent.session.expired`.
+   */
+  type: 'agent.session.expired';
+
+  /**
+   * Random alphanumeric padding. Present when stream obfuscation is enabled.
+   */
+  obfuscation?: string;
+}
 
 /**
  * Emitted when a session fails.
@@ -6165,6 +6220,9 @@ export declare namespace Agents {
     type AgentSessionEnvironmentSuspendedEvent as AgentSessionEnvironmentSuspendedEvent,
     type AgentSessionErrorEvent as AgentSessionErrorEvent,
     type AgentSessionEvent as AgentSessionEvent,
+    type AgentSessionExpiration as AgentSessionExpiration,
+    type AgentSessionExpirationParam as AgentSessionExpirationParam,
+    type AgentSessionExpiredEvent as AgentSessionExpiredEvent,
     type AgentSessionFailedEvent as AgentSessionFailedEvent,
     type AgentSessionIdleEvent as AgentSessionIdleEvent,
     type AgentSessionInProgressEvent as AgentSessionInProgressEvent,
