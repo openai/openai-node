@@ -1,5 +1,14 @@
 # Changelog
 
+## [7.74.0](https://github.com/openai/openai-node/compare/v7.73.0...v7.74.0) (2026-12-12)
+
+
+### Features
+
+* **api:** flag mixed query parameters and request options ([#3270](https://github.com/openai/openai-node/issues/3270)) ([befe4b3](https://github.com/openai/openai-node/commit/befe4b346c34bdc4279259fc72861b79d01d5883))
+* **api:** support agent session expiration ([#3271](https://github.com/openai/openai-node/issues/3271)) ([e341595](https://github.com/openai/openai-node/commit/e3415956878694447b9506c08f8a6e844ab64ede))
+* expose retry waits and call summaries in the TypeScript SDK ([#3268](https://github.com/openai/openai-node/issues/3268)) ([50d78b1](https://github.com/openai/openai-node/commit/50d78b1bb44fe4686030e14cd8d038c7f75d1bc8))
+
 ## [7.73.0](https://github.com/openai/openai-node/compare/v7.72.0...v7.73.0) (2026-12-11)
 
 
