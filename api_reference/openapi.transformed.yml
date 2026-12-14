@@ -84393,10 +84393,8 @@ components:
           type: string
         object:
           type: string
-          enum:
-          - safety.case
           default: safety.case
-          x-stainless-const: true
+          const: safety.case
         created_at:
           type: integer
           format: unixtime
@@ -84429,10 +84427,8 @@ components:
           type: string
         object:
           type: string
-          enum:
-          - safety.alert
           default: safety.alert
-          x-stainless-const: true
+          const: safety.alert
         created_at:
           type: integer
           format: unixtime
@@ -84551,10 +84547,8 @@ components:
       properties:
         object:
           type: string
-          enum:
-          - list
           default: list
-          x-stainless-const: true
+          const: list
         data:
           items:
             $ref: '#/components/schemas/ExternalKeyResource'
@@ -84583,10 +84577,8 @@ components:
           description: A friendly name to identify this config
         type:
           type: string
-          enum:
-          - aws
           default: aws
-          x-stainless-const: true
+          const: aws
         role_arn:
           type: string
           pattern: ^arn:aws:iam::\d{12}:role/.+$
@@ -84614,10 +84606,8 @@ components:
           description: A friendly name to identify this config
         type:
           type: string
-          enum:
-          - gcp
           default: gcp
-          x-stainless-const: true
+          const: gcp
         workload_identity_project_number:
           type: string
           pattern: ^[0-9]{1,19}$
@@ -84668,10 +84658,8 @@ components:
           description: A friendly name to identify this config
         type:
           type: string
-          enum:
-          - azure
           default: azure
-          x-stainless-const: true
+          const: azure
         tenant_id:
           type: string
           pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
@@ -84705,10 +84693,8 @@ components:
           description: A friendly name to identify this config
         type:
           type: string
-          enum:
-          - oci
           default: oci
-          x-stainless-const: true
+          const: oci
         region:
           type: string
           maxLength: 64
@@ -88038,10 +88024,8 @@ components:
       properties:
         type:
           type: string
-          enum:
-          - input_text
           default: input_text
-          x-stainless-const: true
+          const: input_text
         text:
           type: string
           minLength: 0
@@ -88082,10 +88066,8 @@ components:
           - type: 'null'
         type:
           type: string
-          enum:
-          - input_image
           default: input_image
-          x-stainless-const: true
+          const: input_image
       required:
       - image_url
       - type
@@ -88096,10 +88078,8 @@ components:
       properties:
         type:
           type: string
-          enum:
-          - input_json
           default: input_json
-          x-stainless-const: true
+          const: input_json
         data:
           anyOf:
           - type: object
@@ -88160,18 +88140,14 @@ components:
       properties:
         role:
           type: string
-          enum:
-          - user
           default: user
-          x-stainless-const: true
+          const: user
         content:
           $ref: '#/components/schemas/DecisionInputContent'
         type:
           type: string
-          enum:
-          - message
           default: message
-          x-stainless-const: true
+          const: message
       required:
       - role
       - content
@@ -88196,18 +88172,14 @@ components:
       properties:
         role:
           type: string
-          enum:
-          - developer
           default: developer
-          x-stainless-const: true
+          const: developer
         content:
           $ref: '#/components/schemas/DecisionInputDeveloperContent'
         type:
           type: string
-          enum:
-          - message
           default: message
-          x-stainless-const: true
+          const: message
       required:
       - role
       - content
@@ -88218,18 +88190,14 @@ components:
       properties:
         role:
           type: string
-          enum:
-          - system
           default: system
-          x-stainless-const: true
+          const: system
         content:
           $ref: '#/components/schemas/DecisionInputDeveloperContent'
         type:
           type: string
-          enum:
-          - message
           default: message
-          x-stainless-const: true
+          const: message
       required:
       - role
       - content
@@ -88240,10 +88208,8 @@ components:
       properties:
         type:
           type: string
-          enum:
-          - output_text
           default: output_text
-          x-stainless-const: true
+          const: output_text
         text:
           type: string
           minLength: 0
@@ -88257,10 +88223,8 @@ components:
       properties:
         type:
           type: string
-          enum:
-          - refusal
           default: refusal
-          x-stainless-const: true
+          const: refusal
         refusal:
           type: string
           minLength: 0
@@ -88303,10 +88267,8 @@ components:
       properties:
         role:
           type: string
-          enum:
-          - assistant
           default: assistant
-          x-stainless-const: true
+          const: assistant
         content:
           $ref: '#/components/schemas/DecisionInputAssistantContent'
         phase:
@@ -88316,10 +88278,8 @@ components:
           description: The phase of an assistant message.
         type:
           type: string
-          enum:
-          - message
           default: message
-          x-stainless-const: true
+          const: message
       required:
       - role
       - content
@@ -88385,10 +88345,8 @@ components:
           - type: 'null'
         type:
           type: string
-          enum:
-          - function_call
           default: function_call
-          x-stainless-const: true
+          const: function_call
       required:
       - call_id
       - name
@@ -88440,10 +88398,8 @@ components:
           - type: 'null'
         type:
           type: string
-          enum:
-          - function_call_output
           default: function_call_output
-          x-stainless-const: true
+          const: function_call_output
       required:
       - call_id
       - output
@@ -88484,10 +88440,8 @@ components:
           - type: 'null'
         type:
           type: string
-          enum:
-          - custom_tool_call
           default: custom_tool_call
-          x-stainless-const: true
+          const: custom_tool_call
       required:
       - call_id
       - name
@@ -88515,10 +88469,8 @@ components:
           - type: 'null'
         type:
           type: string
-          enum:
-          - custom_tool_call_output
           default: custom_tool_call_output
-          x-stainless-const: true
+          const: custom_tool_call_output
       required:
       - call_id
       - output
@@ -88560,10 +88512,8 @@ components:
       properties:
         type:
           type: string
-          enum:
-          - input_text
           default: input_text
-          x-stainless-const: true
+          const: input_text
         text:
           type: string
           minLength: 0
@@ -88589,10 +88539,8 @@ components:
           default: auto
         type:
           type: string
-          enum:
-          - input_image
           default: input_image
-          x-stainless-const: true
+          const: input_image
       required:
       - image_url
       - type
@@ -88619,11 +88567,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-          - predicate
           default: predicate
-          x-stainless-const: true
           description: The type of the object. Always `predicate`.
+          const: predicate
         name:
           type: string
           minLength: 0
@@ -88667,11 +88613,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-          - choice
           default: choice
-          x-stainless-const: true
           description: The type of the object. Always `choice`.
+          const: choice
         name:
           type: string
           minLength: 0
@@ -88718,11 +88662,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-          - score
           default: score
-          x-stainless-const: true
           description: The type of the object. Always `score`.
+          const: score
         name:
           type: string
           minLength: 0
@@ -88803,11 +88745,9 @@ components:
           properties:
             ttl:
               type: string
-              enum:
-              - 30m
               default: 30m
-              x-stainless-const: true
               description: The minimum lifetime applied to every implicit and explicit cache breakpoint written by the request. Defaults to `30m`, which is currently the only supported value. The backend may retain cache entries for longer.
+              const: 30m
             mode:
               type:
               - string
@@ -88831,11 +88771,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-          - predicate
           default: predicate
-          x-stainless-const: true
           description: The type of the object. Always `predicate`.
+          const: predicate
         name:
           type:
           - string
@@ -88870,11 +88808,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-          - choice
           default: choice
-          x-stainless-const: true
           description: The type of the object. Always `choice`.
+          const: choice
         name:
           type:
           - string
@@ -88918,11 +88854,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-          - score
           default: score
-          x-stainless-const: true
           description: The type of the object. Always `score`.
+          const: score
         name:
           type:
           - string
@@ -88950,11 +88884,9 @@ components:
       properties:
         type:
           type: string
-          enum:
-          - refusal
           default: refusal
-          x-stainless-const: true
           description: The type of the object. Always `refusal`.
+          const: refusal
         name:
           type:
           - string
@@ -120972,11 +120904,9 @@ components:
       properties:
         mode:
           type: string
-          enum:
-          - explicit
           default: explicit
-          x-stainless-const: true
           description: The breakpoint mode. Always `explicit`.
+          const: explicit
       required:
       - mode
       additionalProperties: false
