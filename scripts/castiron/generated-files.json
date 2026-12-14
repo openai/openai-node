@@ -567,7 +567,7 @@
     },
     "src/resources/beta/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "24ce5f9481f1d21cae5b7542e9151012cf202d742ebcb876aef33663c299b5af"
+      "sha256": "58d32afcb98e7c5fc4931cfcf65224ec5885a4215b46233ac298c597ad2374e6"
     },
     "src/resources/beta/responses/ws-base.ts": {
       "mode": "100644",
@@ -983,7 +983,7 @@
     },
     "src/resources/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "bc9dc7e37f00645504917d4d9a685cbdbc8343b4daa23c63a8d92ae3f0b1c3ce"
+      "sha256": "dfd37e5bbef8860e14dca1327ffbd3bd4ad5d911ae82a2c7bd778641ef83996c"
     },
     "src/resources/responses/ws-base.ts": {
       "mode": "100644",
