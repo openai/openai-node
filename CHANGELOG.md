@@ -1,5 +1,17 @@
 # Changelog
 
+## [7.74.1](https://github.com/openai/openai-node/compare/v7.74.0...v7.74.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **api:** document two deprecated Responses model aliases ([#3281](https://github.com/openai/openai-node/issues/3281)) ([a9566cd](https://github.com/openai/openai-node/commit/a9566cd94ecb5d15f4857def86b7de7c963a0df2))
+
+
+### Chores
+
+* **api:** use native constants for additional fixed schema values ([#3279](https://github.com/openai/openai-node/issues/3279)) ([0c58fbe](https://github.com/openai/openai-node/commit/0c58fbe5fe7ac11dd4f64cc121ae820a769f9d7c))
+
 ## [7.74.0](https://github.com/openai/openai-node/compare/v7.73.0...v7.74.0) (2026-12-12)
 
 
