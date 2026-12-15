@@ -1,16 +1,15 @@
-import type { JestConfigWithTsJest } from 'ts-jest';
+import type { Config } from 'jest';
 import generatedTestPatterns from './scripts/generated-test-patterns.json';
 
-const config: JestConfigWithTsJest = {
-  preset: 'ts-jest/presets/default-esm',
+const config: Config = {
+  extensionsToTreatAsEsm: ['.ts', '.tsx', '.mts'],
   testEnvironment: 'node',
   setupFiles: ['<rootDir>/scripts/jest-setup.ts'],
   testMatch: generatedTestPatterns.map(
     (pattern) => `<rootDir>/${pattern}${pattern.endsWith('.test.ts') ? '' : '/**/*.test.ts'}`,
   ),
   transform: {
-    '^.+\\.(t|j)sx?$': ['@swc/jest', { sourceMaps: 'inline' }],
-    '^.+\\.cts$': ['@swc/jest', { sourceMaps: 'inline' }],
+    '^.+\\.(?:[jt]sx?|[cm]ts)$': ['@swc/jest', { sourceMaps: 'inline' }],
   },
   moduleNameMapper: {
     '^#x509-transport-state$': '<rootDir>/src/internal/auth/x509-transport-state.cts',
