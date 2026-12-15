@@ -23,10 +23,9 @@ export type EmittedEventResult<Args extends unknown[]> = [Args] extends [[infer 
       ? Args[0]
       : [Args] extends [[unknown, unknown, ...unknown[]]]
         ? Args
-        :
-            | Args
-            | ([] extends Args ? undefined : never)
-            | (Args extends [...infer Prefix, infer Last] ? ([] extends Prefix ? Last : never) : Args[0]);
+        : | Args
+          | ([] extends Args ? undefined : never)
+          | (Args extends [...infer Prefix, infer Last] ? ([] extends Prefix ? Last : never) : Args[0]);
 
 /** A lightweight event emitter with type-safe listeners and promise-based event waiting. */
 export class EventEmitter<EventTypes extends Record<string, (...args: any) => any>> {
