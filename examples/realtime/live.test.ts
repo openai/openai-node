@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtempDisposable, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test, before } from 'node:test';
 import { runExample, requireEnvironment } from '../../scripts/example-process.mts';
 
@@ -23,4 +26,14 @@ test('translation streams real speech and returns a French transcript', async ()
   assert.ok(audio);
   // The dedicated fixture describes a red apple on a table; see README.md.
   await runExample(directory, 'translation', [/pomme/iu, /rouge/iu, /table/iu], [audio]);
+});
+
+test('translation fails for an empty PCM file', async () => {
+  await using temp = await mkdtempDisposable(path.join(tmpdir(), 'translation-'));
+  const audio = path.join(temp.path, 'empty.pcm');
+  await writeFile(audio, '');
+  await assert.rejects(
+    runExample(directory, 'translation', [], [audio]),
+    /translation exited unsuccessfully/u,
+  );
 });

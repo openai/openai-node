@@ -437,6 +437,7 @@ async function main() {
           type: 'function',
           function: {
             function: getCurrentLocation,
+            description: "Get the user's current city.",
             parameters: { type: 'object', properties: {} },
           },
         },
@@ -444,12 +445,14 @@ async function main() {
           type: 'function',
           function: {
             function: getWeather,
+            description: 'Get the weekly forecast for a city.',
             parse: JSON.parse, // or use a validation library like zod for typesafe parsing.
             parameters: {
               type: 'object',
               properties: {
                 location: { type: 'string' },
               },
+              required: ['location'],
             },
           },
         },
@@ -467,9 +470,8 @@ async function getCurrentLocation() {
 }
 
 async function getWeather(args: { location: string }) {
-  const { location } = args;
-  // … do lookup …
-  return { temperature, precipitation };
+  // Replace this sample forecast with a lookup for the requested location.
+  return { location: args.location, temperature: '50degF', precipitation: 'high' };
 }
 
 main();
@@ -478,7 +480,7 @@ main();
 // {role: "assistant", tool_calls: [{type: "function", function: {name: "getCurrentLocation", arguments: "{}"}, id: "123"}
 // {role: "tool",      name: "getCurrentLocation", content: "Boston", tool_call_id: "123"}
 // {role: "assistant", tool_calls: [{type: "function", function: {name: "getWeather", arguments: '{"location": "Boston"}'}, id: "1234"}]}
-// {role: "tool",      name: "getWeather", content: '{"temperature": "50degF", "preciptation": "high"}', tool_call_id: "1234"}
+// {role: "tool",      name: "getWeather", content: '{"location": "Boston", "temperature": "50degF", "precipitation": "high"}', tool_call_id: "1234"}
 // {role: "assistant", content: "It's looking cold and rainy - you might want to wear a jacket!"}
 //
 // Final content: "It's looking cold and rainy - you might want to wear a jacket!"
@@ -798,13 +800,13 @@ const runner = client.chat.completions.runTools(
 
 #### Integrate with `zod`
 
-[`zod`](https://www.npmjs.com/package/zod) is a schema validation library which can help with validating the
-assistant's response to make sure it conforms to a schema. Paired with [`zod-to-json-schema`](https://www.npmjs.com/package/zod-to-json-schema), the validation schema also acts as the `parameters` JSON Schema passed to the API.
+Use `zodFunction()` to turn a [Zod](https://www.npmjs.com/package/zod) schema into the tool's JSON Schema.
+The runner parses and validates the arguments before calling `getWeather`.
 
 ```ts
 import OpenAI from 'openai';
+import { zodFunction } from 'openai/helpers/zod';
 import { z } from 'zod/v3';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 
 const client = new OpenAI();
 
@@ -813,16 +815,14 @@ async function main() {
     .runTools({
       model: 'gpt-6.1-terra',
       reasoning_effort: 'none',
-      messages: [{ role: 'user', content: "How's the weather this week in Los Angeles?" }],
+      messages: [{ role: 'user', content: 'Use getWeather to check the weather in Los Angeles.' }],
       tools: [
-        {
-          type: 'function',
-          function: {
-            function: getWeather,
-            parse: GetWeatherParameters.parse,
-            parameters: zodToJsonSchema(GetWeatherParameters),
-          },
-        },
+        zodFunction({
+          name: 'getWeather',
+          description: 'Get the weekly forecast for a city.',
+          parameters: GetWeatherParameters,
+          function: getWeather,
+        }),
       ],
     })
     .on('message', (message) => console.log(message));
@@ -836,9 +836,8 @@ const GetWeatherParameters = z.object({
 });
 
 async function getWeather(args: z.infer<typeof GetWeatherParameters>) {
-  const { location } = args;
-  // … do lookup …
-  return { temperature, precipitation };
+  // Replace this sample forecast with a lookup for the requested location.
+  return { location: args.location, temperature: '50degF', precipitation: 'high' };
 }
 
 main();

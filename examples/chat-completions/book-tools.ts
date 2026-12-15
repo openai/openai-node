@@ -62,6 +62,7 @@ export function toolReply(call: ChatCompletionMessageToolCall): ChatCompletionTo
   }
   const args: unknown = JSON.parse(call.function.arguments);
   const reply = { role: 'tool' as const, tool_call_id: call.id };
+  console.log('Calling', call.function.name);
   switch (call.function.name) {
     case 'list': {
       return { ...reply, content: JSON.stringify(list(listParams.parse(args))) };

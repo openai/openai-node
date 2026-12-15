@@ -1,6 +1,6 @@
 # Audio
 
-The `audio` example streams AI-generated speech to `speech.wav`, transcribes the recording with `gpt-transcribe`, and prints a French translation. It overwrites the file on each run. Remove it when you finish.
+The `audio` example streams AI-generated speech to `speech.wav`, transcribes the recording with `gpt-transcribe`, and prints a French translation. It replaces an existing file only after speech generation succeeds. Remove it when you finish.
 
 The [speech helper](../realtime/speech.ts) receives mono 24 kHz PCM16 from `gpt-realtime-2.1-mini`. The example adds a WAV header for file transcription and skips that header when sending raw audio to [Realtime translation](../realtime/translation.ts).
 

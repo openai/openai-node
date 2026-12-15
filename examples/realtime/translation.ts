@@ -12,8 +12,14 @@ export async function translateFile(client: OpenAI, audioPath: string | URL, sta
     options: { agent: globalAgent },
   });
   const abort = new AbortController();
+  let hasTranscript = false;
   connection.on('error', (error) => abort.abort(error));
-  connection.on('session.output_transcript.delta', (event) => process.stdout.write(event.delta));
+  connection.on('session.output_transcript.delta', ({ delta }) => {
+    if (delta.trim()) {
+      hasTranscript = true;
+    }
+    process.stdout.write(delta);
+  });
   try {
     const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(30_000)]);
     await once(connection.socket.platformSocket, 'open', { signal });
@@ -22,6 +28,9 @@ export async function translateFile(client: OpenAI, audioPath: string | URL, sta
       connection.send({ type: 'session.input_audio_buffer.append', audio: chunk.toString('base64') });
     }
     await connection.finish({ timeoutMs: 30_000, signal: abort.signal });
+    if (!hasTranscript) {
+      throw new Error('Translation completed without a transcript. Check the audio input.');
+    }
     process.stdout.write('\n');
   } finally {
     connection.close();
