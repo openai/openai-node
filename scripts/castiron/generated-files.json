@@ -567,7 +567,7 @@
     },
     "src/resources/beta/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "58d32afcb98e7c5fc4931cfcf65224ec5885a4215b46233ac298c597ad2374e6"
+      "sha256": "c8df19a52ecbadc9465e2ce763d7a937b3bea0cc8685b75d7ad93503bdee971a"
     },
     "src/resources/beta/responses/ws-base.ts": {
       "mode": "100644",
@@ -983,7 +983,7 @@
     },
     "src/resources/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "dfd37e5bbef8860e14dca1327ffbd3bd4ad5d911ae82a2c7bd778641ef83996c"
+      "sha256": "5d66be4e7e3bc5a47eeb44dda9a0a4e5ba6d305e73ba35b71ce5cfa9679013fe"
     },
     "src/resources/responses/ws-base.ts": {
       "mode": "100644",
@@ -1015,7 +1015,7 @@
     },
     "src/resources/shared.ts": {
       "mode": "100644",
-      "sha256": "57498fe06216d1238ab6729c418787370fbdf00c40ba2696f0881eefde3ce2da"
+      "sha256": "970014d7d4ef13d8ed66ce1d1b9c1830254ad18047714fc0cc62e5a9ca6bfe07"
     },
     "src/resources/skills.ts": {
       "mode": "100644",
