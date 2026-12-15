@@ -7,7 +7,7 @@ const openai = new OpenAI();
 
 const runner = openai.chat.completions
   .runTools({
-    model: 'gpt-6.1-terra',
+    model: 'gpt-6-luna',
     reasoning_effort: 'none',
     messages: [{ role: 'user', content: question }],
     tools,

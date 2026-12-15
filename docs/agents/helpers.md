@@ -8,7 +8,7 @@ import { outputText } from 'openai/lib/agents/output-text';
 
 const client = new OpenAI();
 const session = await client.beta.agents.sessions.create({
-  agent: { model: 'gpt-6-astra' },
+  agent: { model: 'gpt-6.3-astra' },
   environment: { type: 'openai_hosted' },
 });
 const stream = client.beta.agents.sessions.stream(session.id, {
@@ -48,7 +48,7 @@ Call `finalResult()` on streamed creation with initial input or a follow-up to c
 
 ```ts
 const stream = await client.beta.agents.sessions.create({
-  agent: { model: 'gpt-6-astra', instructions: 'Explain the policy clearly.' },
+  agent: { model: 'gpt-6.3-astra', instructions: 'Explain the policy clearly.' },
   environment: { type: 'none' },
   input: 'Summarize the policy.',
   stream: true,
@@ -215,7 +215,7 @@ import { zodAgentTextFormat } from 'openai/helpers/beta/agents/zod';
 
 const format = zodAgentTextFormat(z.object({ summary: z.string() }));
 const stream = await client.beta.agents.sessions.create({
-  agent: { model: 'gpt-6-astra', text: { format } },
+  agent: { model: 'gpt-6.3-astra', text: { format } },
   environment: { type: 'none' },
   input: 'Summarize the notes.',
   stream: true,
@@ -248,7 +248,7 @@ const prepared = await prepareAgentDirectory(files, './documents', {
   to: '/workspace/documents',
 });
 const stream = await client.beta.agents.sessions.create({
-  agent: { model: 'gpt-6-astra' },
+  agent: { model: 'gpt-6.3-astra' },
   environment: { type: 'openai_hosted', files: prepared.files },
   input: 'Read the documents and write /workspace/outputs/report.md.',
   stream: true,
