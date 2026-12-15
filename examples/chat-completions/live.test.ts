@@ -50,8 +50,15 @@ test('parsing-run-tools produces its expected live result', async () => {
   await runExample(directory, 'parsing-run-tools', [/parsed function arguments:/u]);
 });
 
-test('ui-generation produces its expected live result', async () => {
-  await runExample(directory, 'ui-generation', [/type:/u, /children:/u, /attributes:/u]);
+test('ui-generation produces a single form with two fields and a button', async () => {
+  const example = startExample(directory, 'ui-generation');
+  example.child.stdin.end();
+  const output = await example.wait();
+  assert.equal(output.match(/type: 'form'/gu)?.length, 1);
+  assert.equal(output.match(/type: 'field'/gu)?.length, 2);
+  assert.equal(output.match(/type: 'button'/gu)?.length, 1);
+  assert.equal(output.match(/children:/gu)?.length, 1, 'Only the form should have children');
+  assert.ok(output.includes('attributes:'));
 });
 
 for (const script of [
