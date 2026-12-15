@@ -206,7 +206,7 @@ export class Sessions extends APIResource {
   ): PagePromise<AgentSessionsPage, AgentsAPI.AgentSession> {
     const normalizedOptions = normalizeRequestOptionsForQuery(
       query,
-      ['after', 'agent_id', 'limit', 'metadata', 'order'],
+      ['after', 'agent_id', 'fleet_id', 'limit', 'metadata', 'order'],
       options,
     );
     if (normalizedOptions !== undefined) {
@@ -635,6 +635,11 @@ export interface SessionListParams extends CursorPageParams {
    * all agents.
    */
   agent_id?: string;
+
+  /**
+   * Filter by authenticated fleet membership, including finalizers.
+   */
+  fleet_id?: string;
 
   /**
    * Exact string matches supplied as `metadata[key]=value`. All supplied pairs must

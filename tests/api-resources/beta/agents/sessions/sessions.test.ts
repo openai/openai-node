@@ -134,6 +134,7 @@ describe('resource sessions', () => {
         {
           after: 'after',
           agent_id: 'agent_id',
+          fleet_id: 'fleet_id',
           limit: 1,
           metadata: { foo: 'string' },
           order: 'asc',
