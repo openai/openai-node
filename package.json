@@ -36,7 +36,7 @@
     "examples:test": "pnpm --dir examples test:live"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.18.3",
+    "@arethetypeswrong/core": "0.18.5",
     "@aws-sdk/credential-provider-node": "^3.972.47",
     "@smithy/hash-node": "^4.3.5",
     "@smithy/signature-v4": "^5.4.5",

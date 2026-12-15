@@ -137,11 +137,8 @@ jobs:
       - name: Check TypeScript types
         run: pnpm exec tsc
 
-      - name: Generate package type analysis
-        run: pnpm exec attw --pack dist -f json > .attw.json || true
-
       - name: Check package types
-        run: node scripts/utils/attw-report.cjs
+        run: node scripts/utils/attw-report.mjs
 
       - name: Check the published package
         run: pnpm exec publint dist
