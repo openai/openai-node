@@ -7850,6 +7850,10 @@ export interface BetaResponseFunctionWebSearch {
    * The agent that produced this item.
    */
   agent?: BetaResponseFunctionWebSearch.Agent | null;
+
+  results?: Array<
+    BetaResponseFunctionWebSearch.TextResult | BetaResponseFunctionWebSearch.ImageResult
+  > | null;
 }
 
 export namespace BetaResponseFunctionWebSearch {
@@ -7938,6 +7942,76 @@ export namespace BetaResponseFunctionWebSearch {
      * The canonical name of the agent that produced this item.
      */
     agent_name: string;
+  }
+
+  export interface TextResult {
+    type: 'text_result';
+
+    /**
+     * The snippet of the webpage result.
+     */
+    snippet?: string;
+
+    /**
+     * The title of the webpage result.
+     */
+    title?: string;
+
+    /**
+     * The URL of the webpage result.
+     */
+    url?: string;
+  }
+
+  export interface ImageResult {
+    /**
+     * An optional caption describing the image result.
+     */
+    caption: string | null;
+
+    /**
+     * The canonical image URL for the result.
+     */
+    image_url: string;
+
+    /**
+     * The source website that published the image.
+     */
+    source_website_url: string;
+
+    /**
+     * An optional thumbnail URL for the image result.
+     */
+    thumbnail_url: string | null;
+
+    /**
+     * The result type. Always `image_result`.
+     */
+    type: 'image_result';
+
+    /**
+     * Indexed original image height in pixels, when available. May differ from the
+     * current asset.
+     */
+    image_height?: number;
+
+    /**
+     * Indexed original image width in pixels, when available. May differ from the
+     * current asset.
+     */
+    image_width?: number;
+
+    /**
+     * Indexed thumbnail height in pixels, when available. May differ from the current
+     * asset.
+     */
+    thumbnail_height?: number;
+
+    /**
+     * Indexed thumbnail width in pixels, when available. May differ from the current
+     * asset.
+     */
+    thumbnail_width?: number;
   }
 }
 
@@ -19570,6 +19644,16 @@ export interface BetaWebSearchTool {
   filters?: BetaWebSearchTool.Filters | null;
 
   /**
+   * Image settings applied to web search.
+   */
+  image_settings?: BetaWebSearchTool.ImageSettings;
+
+  /**
+   * The content types to include in web search results.
+   */
+  search_content_types?: Array<'text' | 'image'>;
+
+  /**
    * High level guidance for the amount of context window space to use for the
    * search. One of `low`, `medium`, or `high`. `medium` is the default.
    */
@@ -19595,6 +19679,21 @@ export namespace BetaWebSearchTool {
      * Example: `["pubmed.ncbi.nlm.nih.gov"]`
      */
     allowed_domains?: Array<string> | null;
+  }
+
+  /**
+   * Image settings applied to web search.
+   */
+  export interface ImageSettings {
+    /**
+     * Whether to include captions for image results.
+     */
+    caption?: boolean | null;
+
+    /**
+     * The maximum number of image results to return.
+     */
+    max_results?: number | null;
   }
 
   /**
