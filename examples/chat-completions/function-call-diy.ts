@@ -10,7 +10,7 @@ const messages: ChatCompletionMessageParam[] = [{ role: 'user', content: questio
 async function main() {
   for (let turn = 0; turn < 10; turn += 1) {
     const completion = await openai.chat.completions.create({
-      model: 'gpt-6.1-terra',
+      model: 'gpt-6-luna',
       reasoning_effort: 'none',
       messages,
       tools,
