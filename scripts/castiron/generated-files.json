@@ -443,7 +443,7 @@
     },
     "src/resources/beta/agents/sessions/sessions.ts": {
       "mode": "100644",
-      "sha256": "edce829c307815fc95e2327dd33775d0baddb346d52f7a2564e4599a9af4863e"
+      "sha256": "9fb7c623046baaf4e7090d143750390d9ac66255cb73194152b68190b3bcb44f"
     },
     "src/resources/beta/agents/sessions/subagents.ts": {
       "mode": "100644",
@@ -1359,7 +1359,7 @@
     },
     "tests/api-resources/beta/agents/sessions/sessions.test.ts": {
       "mode": "100644",
-      "sha256": "6983be7ac4bbc06e469399e747d7a27e06afee6dc68818891357926bafadf5e3"
+      "sha256": "79261fba69b758093980e0124b07c36b1c60ea98b4a2e05ab2257e0a78814612"
     },
     "tests/api-resources/beta/agents/sessions/subagents/items.test.ts": {
       "mode": "100644",
