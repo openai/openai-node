@@ -7,10 +7,6 @@
     "tsc": "tsc && tsc -p tsconfig.nodenext.json",
     "test": "jest"
   },
-  "dependencies": {
-    "formdata-node": "^4.4.1",
-    "tsconfig-paths": "^4.0.0"
-  },
   "devDependencies": {
     "jest-fixed-jsdom": "^0.0.10",
     "@types/node": "^18.0.0",
