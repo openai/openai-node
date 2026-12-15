@@ -1,6 +1,8 @@
 # Realtime
 
-Use native WebSocket and ws transports for text responses, or stream an audio file to the translation API.
+Use native WebSocket and ws transports for text responses, or stream raw mono 24 kHz PCM16 to the translation API.
+
+The [speech helper](speech.ts) streams audio from `gpt-realtime-2.1-mini` for the [audio](../audio/README.md) and [Live](../live/README.md) examples.
 
 ## Setup and execution
 

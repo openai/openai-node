@@ -9,6 +9,15 @@ Use the Node.js and pnpm versions pinned by the repository.
 
 Set OPENAI_API_KEY. Tool examples query an in-memory book catalog; structured-output examples parse math answers or database queries with Zod. The Express and raw forwarding servers bind to 127.0.0.1:3000. Run stream-to-client-browser against the Express server. stream-to-client-next exports a Next.js Edge route for a host application; it is not a standalone CLI.
 
+## Function calling
+
+The four examples share [book tools](book-tools.ts) and the same recommendation request. Compare how they handle the model's tool calls.
+
+- [function-call](function-call.ts) uses `runTools()` to validate arguments, run the functions and return a recommendation.
+- [function-call-diy](function-call-diy.ts) handles each `tool_call` explicitly and sends a `tool` message with its ID.
+- [function-call-stream](function-call-stream.ts) uses `runTools()` with streaming enabled to print the answer as it arrives.
+- [function-call-stream-raw](function-call-stream-raw.ts) inspects raw deltas and waits for `finalMessage()` before running the functions.
+
 ## Package commands
 
 Run from this directory after installing and building at the repository root.

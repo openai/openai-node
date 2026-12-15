@@ -125,7 +125,8 @@ const Query = z.object({
 
 const client = new OpenAI();
 const completion = await client.chat.completions.parse({
-  model: 'gpt-4o-2024-08-06',
+  model: 'gpt-6.1-terra',
+  reasoning_effort: 'none',
   messages: [
     {
       role: 'system',
@@ -428,7 +429,8 @@ const client = new OpenAI();
 async function main() {
   const runner = client.chat.completions
     .runTools({
-      model: 'gpt-4o',
+      model: 'gpt-6.1-terra',
+      reasoning_effort: 'none',
       messages: [{ role: 'user', content: 'How is the weather this week?' }],
       tools: [
         {
@@ -730,7 +732,8 @@ async function main() {
 
   const runner = client.chat.completions
     .runTools({
-      model: 'gpt-3.5-turbo',
+      model: 'gpt-6.1-terra',
+      reasoning_effort: 'none',
       messages: [{ role: 'user', content: "How's the weather this week in Los Angeles?" }],
       tools: [
         {
@@ -772,7 +775,8 @@ Once the callback resolves, any pending cancellation is reported through the `ab
 ```ts
 const runner = client.chat.completions.runTools(
   {
-    model: 'gpt-4o',
+    model: 'gpt-6.1-terra',
+    reasoning_effort: 'none',
     messages,
     tools,
   },
@@ -807,7 +811,8 @@ const client = new OpenAI();
 async function main() {
   const runner = client.chat.completions
     .runTools({
-      model: 'gpt-3.5-turbo',
+      model: 'gpt-6.1-terra',
+      reasoning_effort: 'none',
       messages: [{ role: 'user', content: "How's the weather this week in Los Angeles?" }],
       tools: [
         {

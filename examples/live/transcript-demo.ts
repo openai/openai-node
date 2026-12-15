@@ -1,4 +1,6 @@
 /* oxlint-disable no-await-in-loop -- PCM and silence must be sent sequentially at real-time cadence, not in parallel. */
+import { globalAgent } from 'node:https';
+import { buffer } from 'node:stream/consumers';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type OpenAI from 'openai';
 import { TranscriptGrouper } from 'openai/helpers/live';
@@ -6,6 +8,7 @@ import type { TranscriptSegment, TranscriptSegmentClosedEvent } from 'openai/hel
 import { LiveWS } from 'openai/resources/live/ws';
 import type { LiveWSClientOptions } from 'openai/resources/live/ws';
 import type { ServerEvent } from 'openai/resources/live/live';
+import { streamSpeech } from '../realtime/speech.ts';
 
 const SAMPLE_RATE = 24_000;
 const CHUNK_MS = 40;
@@ -31,18 +34,7 @@ export interface TranscriptDemoResult {
 
 /** Prepare every AI-generated input clip before creating any Live connection. */
 export async function prepareTranscriptDemo(client: OpenAI): Promise<Buffer[]> {
-  return Promise.all(
-    PROMPTS.map(async (input) => {
-      const response = await client.audio.speech.create({
-        model: 'gpt-4o-mini-tts',
-        voice: 'coral',
-        input,
-        instructions: 'Speak naturally and clearly. Pause briefly between sentences.',
-        response_format: 'pcm',
-      });
-      return Buffer.from(await response.arrayBuffer());
-    }),
-  );
+  return Promise.all(PROMPTS.map((input) => buffer(streamSpeech(client, input))));
 }
 
 /**
@@ -84,7 +76,7 @@ export async function runTranscriptDemo(
     throw new Error('Live transcript capture stopped before session startup');
   }
   options.signal?.throwIfAborted();
-  const live = new LiveWS(client, options.websocketOptions);
+  const live = new LiveWS(client, { agent: globalAgent, ...options.websocketOptions });
 
   const abort = new AbortController();
   const signal = options.signal ? AbortSignal.any([abort.signal, options.signal]) : abort.signal;

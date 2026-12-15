@@ -49,7 +49,9 @@ transcript.
 
 The example plays a conversation with an interruption and prints the grouped
 bubbles. It makes paid API calls, uses AI-generated voices, and requires access
-to the Live model. From this SDK checkout, with `OPENAI_API_KEY` set:
+to `gpt-realtime-2.1-mini` for the [input clips](../realtime/speech.ts) and the
+Live and backend models for the conversation. From this SDK checkout, with
+`OPENAI_API_KEY` set:
 
 ```sh
 pnpm --dir examples/live run transcript-grouper

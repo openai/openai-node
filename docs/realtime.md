@@ -12,7 +12,7 @@ Basic text based example with `ws`:
 // requires `yarn add ws @types/ws`
 import { OpenAIRealtimeWS } from 'openai/realtime/ws';
 
-const rt = new OpenAIRealtimeWS({ model: 'gpt-realtime' });
+const rt = new OpenAIRealtimeWS({ model: 'gpt-realtime-2.1' });
 let responseDone = false;
 
 // access the underlying `ws.WebSocket` instance
@@ -76,7 +76,7 @@ To use the web API `WebSocket` implementation, replace `OpenAIRealtimeWS` with `
 ```ts
 import { OpenAIRealtimeWebSocket } from 'openai/realtime/websocket';
 
-const rt = new OpenAIRealtimeWebSocket({ model: 'gpt-realtime' });
+const rt = new OpenAIRealtimeWebSocket({ model: 'gpt-realtime-2.1' });
 // ...
 rt.socket.addEventListener('open', () => {
   // ...
@@ -133,7 +133,7 @@ import { OpenAIRealtimeWS } from 'openai/realtime/ws';
 
 const client = new OpenAI();
 const rt = await OpenAIRealtimeWS.create(client, {
-  model: 'gpt-realtime',
+  model: 'gpt-realtime-2.1',
   buildRealtimeURL: () =>
     new URL('wss://sap-ai-core.example.com/v2/inference/deployments/my-deployment/realtime'),
 });
@@ -190,7 +190,7 @@ When an error is encountered, either on the client side or returned from the ser
 It is **highly recommended** that you register an `error` event listener and handle errors appropriately as typically the underlying connection is still usable.
 
 ```ts
-const rt = new OpenAIRealtimeWS({ model: 'gpt-realtime' });
+const rt = new OpenAIRealtimeWS({ model: 'gpt-realtime-2.1' });
 rt.on('error', (err) => {
   console.error('Realtime error:', err);
 });

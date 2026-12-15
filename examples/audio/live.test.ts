@@ -8,20 +8,20 @@ import { runExample, requireEnvironment } from '../../scripts/example-process.mt
 const directory = new URL('.', import.meta.url);
 test('speech generation, playback, recording, and transcription use real audio', async () => {
   requireEnvironment('OPENAI_API_KEY', 'OPENAI_AUDIO_DEVICE', 'PULSE_SINK', 'PULSE_SOURCE');
-  const speech = new URL('speech.mp3', directory);
+  const speech = new URL('speech.wav', directory);
   assert.equal(
     await stat(speech)
       .then(() => true)
       .catch(() => false),
     false,
-    'Move existing speech.mp3 before testing',
+    'Move existing speech.wav before testing',
   );
   let player;
   let closed;
   try {
-    await runExample(directory, 'audio', [/Finished streaming/u, /quick brown fox/iu]);
+    await runExample(directory, 'audio', [/Finished streaming/u, /quick brown fox/iu, /renard/iu]);
     const speechInfo = await stat(speech);
-    assert.ok(speechInfo.size > 0, 'Speech file must contain audio');
+    assert.ok(speechInfo.size > 44, 'Speech file must contain audio');
     await runExample(directory, 'text-to-speech', [/Finished playback/u]);
     player = spawn(
       'ffmpeg',

@@ -372,9 +372,10 @@ a subclass of `APIError` will be thrown:
 
 <!-- prettier-ignore -->
 ```ts
-const job = await client.fineTuning.jobs
-  .create({ model: 'gpt-4o', training_file: 'file-abc123' })
-  .catch(async (err) => {
+// A negative token limit triggers a BadRequestError.
+await client.responses
+  .create({ model: 'gpt-6.2-sol', input: 'Hello', max_output_tokens: -1 })
+  .catch((err) => {
     if (err instanceof OpenAI.APIError) {
       console.log(err.requestID);
       console.log(err.status); // 400
@@ -533,7 +534,7 @@ The Realtime API enables you to build low-latency, multi-modal conversational ex
 ```ts
 import { OpenAIRealtimeWebSocket } from 'openai/realtime/websocket';
 
-const rt = new OpenAIRealtimeWebSocket({ model: 'gpt-realtime-2' });
+const rt = new OpenAIRealtimeWebSocket({ model: 'gpt-realtime-2.1' });
 
 rt.on('response.output_text.delta', (event) => process.stdout.write(event.delta));
 ```
