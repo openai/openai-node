@@ -22,6 +22,9 @@ function resolveResourceRequestOptions(
  */
 export class Checkpoints extends APIResource {
   /**
+   * This endpoint shuts down on December 15, 2026. See the
+   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   *
    * List checkpoints for a fine-tuning job.
    *
    * @example

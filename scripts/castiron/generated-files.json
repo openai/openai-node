@@ -227,7 +227,7 @@
     },
     "src/resources/admin/organization/projects/text-watermarking.ts": {
       "mode": "100644",
-      "sha256": "66952a6331acc994f79c5d0e52b1277cf0b5c50a760a8f40ffd9742a5e43080b"
+      "sha256": "62461b89d3c8d3c1c106539b53d5e4aa997e5a2f96d4a6e7c43f194157d28633"
     },
     "src/resources/admin/organization/projects/users.ts": {
       "mode": "100644",
@@ -263,7 +263,7 @@
     },
     "src/resources/admin/organization/text-watermarking.ts": {
       "mode": "100644",
-      "sha256": "e1afb2285610a5324c2bf32789fa06d924756e4eb743f0032eaaf7dd486840d1"
+      "sha256": "61c6b3579482ef83b27db47234a4f4f95743dbd88fa83393c87ffe4cb99e2756"
     },
     "src/resources/admin/organization/usage.ts": {
       "mode": "100644",
@@ -347,7 +347,7 @@
     },
     "src/resources/beta/agents/agents.ts": {
       "mode": "100644",
-      "sha256": "651276d624ca701412fa846eec8ee9cceddeb4d4bf59a578f671517d59bf73e8"
+      "sha256": "ca91b6e02112bd8b6abe36245da80be76ddd6510f47ccf4b29213a1878c9b31f"
     },
     "src/resources/beta/agents/automations.ts": {
       "mode": "100644",
@@ -443,7 +443,7 @@
     },
     "src/resources/beta/agents/sessions/sessions.ts": {
       "mode": "100644",
-      "sha256": "007f4c0650483959220d79b0f684835c5269ecbd0f0159bfeb1004c204fb7d27"
+      "sha256": "edce829c307815fc95e2327dd33775d0baddb346d52f7a2564e4599a9af4863e"
     },
     "src/resources/beta/agents/sessions/subagents.ts": {
       "mode": "100644",
@@ -567,7 +567,7 @@
     },
     "src/resources/beta/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "91c670d70b405291dcfb7dc0c8004fc8bca523b2b543332123f2dfd7b5990514"
+      "sha256": "b50dfc167fd7f6bfbaf4178a5a0172db75eff033db04ceeb223125e797a7a99e"
     },
     "src/resources/beta/responses/ws-base.ts": {
       "mode": "100644",
@@ -747,7 +747,7 @@
     },
     "src/resources/fine-tuning/alpha/graders.ts": {
       "mode": "100644",
-      "sha256": "fc6343d748c9e1cdbe0a91621f6986c521895761bed52f925af3f8fc0e7a7132"
+      "sha256": "aea9bfc7250f2fe73c77950cc3b4c7a32f1091c57c7f5beb453887444f9ff811"
     },
     "src/resources/fine-tuning/alpha/index.ts": {
       "mode": "100644",
@@ -767,7 +767,7 @@
     },
     "src/resources/fine-tuning/checkpoints/permissions.ts": {
       "mode": "100644",
-      "sha256": "7b5b61aa308a25afd629e2b8a664d043aa4b84acdc8556f70377c52e43c7325b"
+      "sha256": "d15c58f8029194928156bd3e3e4d9687b6613e1496d1e0a6e473fbd87b4c5684"
     },
     "src/resources/fine-tuning/fine-tuning.ts": {
       "mode": "100644",
@@ -783,7 +783,7 @@
     },
     "src/resources/fine-tuning/jobs/checkpoints.ts": {
       "mode": "100644",
-      "sha256": "b0ba341aeed18a41c9627fd7e743fae15dee78035042057f75bfd58f1f0adc1d"
+      "sha256": "08a26e1ebecc6adb09cf9bb04fd084ea3bfc417431c6a82c0d225f2e10cd4dc9"
     },
     "src/resources/fine-tuning/jobs/index.ts": {
       "mode": "100644",
@@ -791,7 +791,7 @@
     },
     "src/resources/fine-tuning/jobs/jobs.ts": {
       "mode": "100644",
-      "sha256": "3c9a3f3279a97ecf39ab2ead3424935508811347dcd66071e8296591ffa10ed2"
+      "sha256": "937ff2dcfe4687ac0729377f8337a7c402708007a2e65839b8b90103d198ef9c"
     },
     "src/resources/fine-tuning/methods.ts": {
       "mode": "100644",
@@ -983,7 +983,7 @@
     },
     "src/resources/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "2ece3d8631f679bd9a1379e21096b82e43725b85421fbf596678eb059743fee6"
+      "sha256": "2fbbba232456f06bb17dd16037b5b8a93a85a0636b3e79f0bdebd4cef91268c0"
     },
     "src/resources/responses/ws-base.ts": {
       "mode": "100644",

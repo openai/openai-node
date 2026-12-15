@@ -28,6 +28,9 @@ function resolveResourceRequestOptions(
  */
 export class Permissions extends APIResource {
   /**
+   * This endpoint shuts down on December 15, 2026. See the
+   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   *
    * **NOTE:** Calling this endpoint requires an
    * [admin API key](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/admin_api_keys).
    *
@@ -63,6 +66,9 @@ export class Permissions extends APIResource {
   }
 
   /**
+   * This endpoint shuts down on December 15, 2026. See the
+   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   *
    * **NOTE:** This endpoint requires an
    * [admin API key](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/admin_api_keys).
    *
@@ -106,6 +112,9 @@ export class Permissions extends APIResource {
   }
 
   /**
+   * This endpoint shuts down on December 15, 2026. See the
+   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   *
    * **NOTE:** This endpoint requires an
    * [admin API key](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/admin_api_keys).
    *
@@ -158,6 +167,9 @@ export class Permissions extends APIResource {
   }
 
   /**
+   * This endpoint shuts down on December 15, 2026. See the
+   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   *
    * **NOTE:** This endpoint requires an
    * [admin API key](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/admin_api_keys).
    *

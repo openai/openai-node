@@ -602,7 +602,7 @@ export namespace SessionUpdateParams {
       /**
        * Omit to keep the current effort. Null selects the model's default effort.
        */
-      effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
+      effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'persistent' | null;
     }
   }
 
