@@ -14,7 +14,7 @@ async function main() {
 
   const stream = client.chat.completions
     .stream({
-      model: 'gpt-6.1-terra',
+      model: 'gpt-6-luna',
       reasoning_effort: 'none',
       messages: [
         {

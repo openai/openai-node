@@ -119,7 +119,7 @@ async function main() {
 
   while (true) {
     const stream = await openai.chat.completions.create({
-      model: 'gpt-6.1-terra',
+      model: 'gpt-6-luna',
       reasoning_effort: 'none',
       messages,
       tools,

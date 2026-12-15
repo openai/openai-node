@@ -65,7 +65,7 @@ const tools: RunnableToolFunction<any>[] = [
 async function main() {
   const runner = await openai.chat.completions
     .runTools({
-      model: 'gpt-6.1-terra',
+      model: 'gpt-6-luna',
       reasoning_effort: 'none',
       stream: true,
       tools,
