@@ -1,60 +1,39 @@
 #!/usr/bin/env node
 
-import OpenAI, { toFile } from 'openai';
-import fs from 'node:fs';
+import { createReadStream } from 'node:fs';
+import { mkdtempDisposable, open, rename } from 'node:fs/promises';
 import path from 'node:path';
-import { pipeline } from 'node:stream/promises';
+import OpenAI from 'openai';
+import { streamSpeech } from '../realtime/speech.ts';
+import { translateFile } from '../realtime/translation.ts';
+import { wavHeader } from './wav.ts';
 
-// gets API Key from environment variable OPENAI_API_KEY
 const openai = new OpenAI();
+const speechFile = new URL('speech.wav', import.meta.url);
 
-const speechFile = path.resolve(import.meta.dirname, './speech.mp3');
+const header = wavHeader();
 
-/** Runs streaming and buffered speech-generation examples sequentially. */
-async function main(): Promise<void> {
-  await streamingDemoNode();
-  await blockingDemo();
+// Only replace a previous recording after the stream and its WAV header are complete.
+await using temp = await mkdtempDisposable(new URL('.speech-', import.meta.url));
+const recording = path.join(temp.path, 'speech.wav');
+console.log('Streaming AI-generated speech to speech.wav');
+{
+  await using file = await open(recording, 'wx');
+  await file.write(header);
+  const text = 'The quick brown fox jumped over the lazy dogs. The fox ran into the woods.';
+  await file.writeFile(streamSpeech(openai, text));
+  const { size } = await file.stat();
+  await file.write(wavHeader(size - header.length), 0, header.length, 0);
 }
-main();
+await rename(recording, speechFile);
+console.log('Finished streaming');
 
-/** Streams synthesized speech directly to a file without buffering the complete response. */
-async function streamingDemoNode(): Promise<void> {
-  const response = await openai.audio.speech.create({
-    model: 'gpt-4o-mini-tts',
-    voice: 'alloy',
-    input: 'the quick brown chicken jumped over the lazy dogs',
-  });
+const transcription = await openai.audio.transcriptions.create({
+  file: createReadStream(speechFile),
+  model: 'gpt-transcribe',
+});
+console.log(transcription.text);
 
-  const stream = response.body;
-  if (!stream) {
-    throw new Error('Speech response did not include an audio stream.');
-  }
-
-  console.log(`Streaming response to ${speechFile}`);
-  await pipeline(stream, fs.createWriteStream(speechFile));
-  console.log('Finished streaming');
-}
-
-/** Buffers synthesized speech before submitting it for transcription and translation. */
-async function blockingDemo(): Promise<void> {
-  const mp3 = await openai.audio.speech.create({
-    model: 'gpt-4o-mini-tts',
-    voice: 'alloy',
-    input: 'the quick brown fox jumped over the lazy dogs',
-  });
-
-  const buffer = Buffer.from(await mp3.arrayBuffer());
-  await fs.promises.writeFile(speechFile, buffer);
-
-  const transcription = await openai.audio.transcriptions.create({
-    file: await toFile(buffer, 'speech.mp3'),
-    model: 'gpt-transcribe',
-  });
-  console.log(transcription.text);
-
-  const translation = await openai.audio.translations.create({
-    file: await toFile(buffer, 'speech.mp3'),
-    model: 'whisper-1',
-  });
-  console.log(translation.text);
-}
+// Realtime translation expects raw PCM, so skip the WAV header we just wrote.
+console.log('French translation:');
+await translateFile(openai, speechFile, header.length);

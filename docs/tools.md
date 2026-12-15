@@ -242,7 +242,7 @@ const tool = zodRealtimeFunction({
   parameters: WeatherArguments,
 });
 
-const rt = new OpenAIRealtimeWebSocket({ model: 'gpt-realtime' });
+const rt = new OpenAIRealtimeWebSocket({ model: 'gpt-realtime-2.1' });
 
 rt.socket.addEventListener('open', () => {
   rt.send({

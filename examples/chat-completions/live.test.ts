@@ -54,21 +54,19 @@ test('ui-generation produces its expected live result', async () => {
   await runExample(directory, 'ui-generation', [/type:/u, /children:/u, /attributes:/u]);
 });
 
-test('function-call produces its expected live result', async () => {
-  await runExample(directory, 'function-call', [/(?:Mockingbird|Light We Cannot See|Crawdads)/u]);
-});
-
-test('function-call-diy produces its expected live result', async () => {
-  await runExample(directory, 'function-call-diy', [/(?:Mockingbird|Light We Cannot See|Crawdads)/u]);
-});
-
-test('function-call-stream produces its expected live result', async () => {
-  await runExample(directory, 'function-call-stream', [/(?:Mockingbird|Light We Cannot See|Crawdads)/u]);
-});
-
-test('function-call-stream-raw produces its expected live result', async () => {
-  await runExample(directory, 'function-call-stream-raw', [/(?:Mockingbird|Light We Cannot See|Crawdads)/u]);
-});
+for (const script of [
+  'function-call',
+  'function-call-diy',
+  'function-call-stream',
+  'function-call-stream-raw',
+]) {
+  test(`${script} calls a catalog tool and recommends a different book`, async () => {
+    await runExample(directory, script, [
+      /Calling (?:search|list|get)\b/u,
+      /(?:All the Light We Cannot See|Where the Crawdads Sing)/iu,
+    ]);
+  });
+}
 
 test('tool-calls-stream produces its expected live result', async () => {
   await runExample(directory, 'tool-calls-stream', [/(?:Mockingbird|Light We Cannot See|Crawdads)/u]);

@@ -52,8 +52,11 @@ const openai = new AzureOpenAI({
   apiVersion: '<The API version, e.g. 2024-10-01-preview>',
 });
 
+const deployment = process.env['AZURE_OPENAI_DEPLOYMENT'];
+if (!deployment) throw new Error('Missing Azure OpenAI deployment name');
+
 const result = await openai.chat.completions.create({
-  model: 'gpt-4o',
+  model: deployment,
   messages: [{ role: 'user', content: 'Say hello!' }],
 });
 

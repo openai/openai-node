@@ -1,35 +1,46 @@
 import { once } from 'node:events';
 import { createReadStream } from 'node:fs';
+import { globalAgent } from 'node:https';
 import OpenAI from 'openai';
 import { OpenAIRealtimeTranslationWS } from 'openai/realtime/translations/ws';
 
-async function main() {
+/** Stream 24 kHz mono PCM16 from a file, starting at the first audio byte. */
+export async function translateFile(client: OpenAI, audioPath: string | URL, start = 0) {
+  const model = process.env['OPENAI_TRANSLATION_MODEL'] ?? 'gpt-realtime-translate';
+  const connection = await OpenAIRealtimeTranslationWS.create(client, {
+    model,
+    options: { agent: globalAgent },
+  });
+  const abort = new AbortController();
+  let hasTranscript = false;
+  connection.on('error', (error) => abort.abort(error));
+  connection.on('session.output_transcript.delta', ({ delta }) => {
+    if (delta.trim()) {
+      hasTranscript = true;
+    }
+    process.stdout.write(delta);
+  });
   try {
-    const model = process.env['OPENAI_TRANSLATION_MODEL'] ?? 'gpt-realtime-translate';
-    const [audioPath] = process.argv.slice(2);
-    if (!audioPath) {
-      throw new Error('Pass an input audio file path.');
+    const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(30_000)]);
+    await once(connection.socket.platformSocket, 'open', { signal });
+    connection.send({ type: 'session.update', session: { audio: { output: { language: 'fr' } } } });
+    for await (const chunk of createReadStream(audioPath, { start, highWaterMark: 16 * 1024, signal })) {
+      connection.send({ type: 'session.input_audio_buffer.append', audio: chunk.toString('base64') });
     }
-    const client = new OpenAI();
-    const connection = await OpenAIRealtimeTranslationWS.create(client, { model });
-    connection.on('error', (error) => console.error(error.message));
-    connection.on('session.output_transcript.delta', (event) => process.stdout.write(event.delta));
-    try {
-      await once(connection.socket.platformSocket, 'open');
-      connection.send({ type: 'session.update', session: { audio: { output: { language: 'fr' } } } });
-      // Supply audio encoded in the session's supported input format.
-      for await (const chunk of createReadStream(audioPath, { highWaterMark: 16 * 1024 })) {
-        connection.send({ type: 'session.input_audio_buffer.append', audio: chunk.toString('base64') });
-      }
-      await connection.finish({ timeoutMs: 30_000 });
-      process.stdout.write('\n');
-    } finally {
-      connection.close();
+    await connection.finish({ timeoutMs: 30_000, signal: abort.signal });
+    if (!hasTranscript) {
+      throw new Error('Translation completed without a transcript. Check the audio input.');
     }
-  } catch (error) {
-    console.error(error);
-    process.exitCode = 1;
+    process.stdout.write('\n');
+  } finally {
+    connection.close();
   }
 }
 
-main();
+if (import.meta.main) {
+  const [audioPath] = process.argv.slice(2);
+  if (!audioPath) {
+    throw new Error('Pass an input audio file path.');
+  }
+  await translateFile(new OpenAI(), audioPath);
+}

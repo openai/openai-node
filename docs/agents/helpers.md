@@ -48,7 +48,7 @@ Call `finalResult()` on streamed creation with initial input or a follow-up to c
 
 ```ts
 const stream = await client.beta.agents.sessions.create({
-  agent: { model: 'gpt-5', instructions: 'Explain the policy clearly.' },
+  agent: { model: 'gpt-6-astra', instructions: 'Explain the policy clearly.' },
   environment: { type: 'none' },
   input: 'Summarize the policy.',
   stream: true,

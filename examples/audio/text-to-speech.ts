@@ -1,33 +1,14 @@
-import OpenAI from 'openai';
+import { buffer } from 'node:stream/consumers';
+import OpenAI, { toFile } from 'openai';
 import { playAudio } from 'openai/helpers/audio';
+import { streamSpeech } from '../realtime/speech.ts';
+import { wavHeader } from './wav.ts';
 
 const openai = new OpenAI();
+const pcm = await buffer(streamSpeech(openai, 'The quick brown fox jumped over the lazy dogs.'));
 
-const exampleText = `
-I see skies of blue and clouds of white
-The bright blessed days, the dark sacred nights
-And I think to myself
-What a wonderful world
-`.trim();
-
-async function main(): Promise<void> {
-  const response = await openai.audio.speech.create({
-    model: 'gpt-4o-mini-tts',
-    voice: 'nova',
-    input: exampleText,
-  });
-
-  await playAudio(response);
-  console.log('Finished playback');
-}
-
-async function run() {
-  try {
-    await main();
-  } catch (error) {
-    console.error(error);
-    process.exitCode = 1;
-  }
-}
-
-void run();
+// playAudio detects the format from the WAV header.
+const wav = Buffer.concat([wavHeader(pcm.length), pcm]);
+console.log('Playing AI-generated speech.');
+await playAudio(await toFile(wav, 'speech.wav', { type: 'audio/wav' }));
+console.log('Finished playback');
