@@ -1188,8 +1188,7 @@ export interface AgentSession {
   prompt_cache_options?: AgentSession.PromptCacheOptions | null;
 
   /**
-   * Review applied to eligible actions in this session. Omitted when review is none
-   * and automatic review is not enabled. Omission means none.
+   * Review applied to eligible actions in this session. Omission means none.
    */
   review?: 'none' | 'auto_review';
 }
