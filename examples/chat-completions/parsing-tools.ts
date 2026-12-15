@@ -39,7 +39,7 @@ async function main() {
   const client = new OpenAI();
 
   const completion = await client.chat.completions.parse({
-    model: 'gpt-6.1-terra',
+    model: 'gpt-6-luna',
     reasoning_effort: 'none',
     messages: [
       {

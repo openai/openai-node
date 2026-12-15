@@ -67,7 +67,7 @@ The desktop live suite currently exercises the Linux container backend. Mac VM p
 
 See the [model catalog](https://developers.openai.com/api/docs/models) and [API deprecation schedule](https://developers.openai.com/api/docs/deprecations) for current availability.
 
-- The four `function-call*` examples use [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna) with `reasoning_effort: 'none'` for Chat Completions function calling. The log probabilities example uses `gpt-6.1-terra` with the same effort setting.
+- Chat Completions tool examples use [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna) with `reasoning_effort: 'none'` for Chat Completions function calling. The log probabilities example uses `gpt-6.1-terra` with the same effort setting.
 - The [function calling examples](chat-completions/README.md) use `tools` and `tool_calls`. Each tool result includes the matching `tool_call_id`.
 - Responses and browser reasoning use `gpt-6.2-sol`; desktop computer use uses `gpt-6.1-terra`. Decisions uses its [supported model](https://developers.openai.com/api/docs/guides/decisions), `gpt-6-luna`.
 - Images use `gpt-image-2.6-flare`, Realtime uses `gpt-realtime-2.1`, Live uses `gpt-live-1.1`, and realtime translation uses `gpt-realtime-translate`.
