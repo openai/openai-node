@@ -24,8 +24,7 @@ function resolveResourceRequestOptions(
  */
 export class Messages extends APIResource {
   /**
-   * Get the messages in a stored chat completion. Only Chat Completions that have
-   * been created with the `store` parameter set to `true` will be returned.
+   * Get the messages in a stored chat completion.
    *
    * @example
    * ```ts

@@ -623,7 +623,7 @@
     },
     "src/resources/chat/completions/completions.ts": {
       "mode": "100644",
-      "sha256": "03c7955a6c8c0c8a90d660d69dc8a6b8bfce2cc1ac3856f8ca5c4db3ce5bce8d"
+      "sha256": "54f1b8f583819094e85a6be27cb5b2d1198234a5dd42e8dc8cb2a95cd0bb1f59"
     },
     "src/resources/chat/completions/index.ts": {
       "mode": "100644",
@@ -631,7 +631,7 @@
     },
     "src/resources/chat/completions/messages.ts": {
       "mode": "100644",
-      "sha256": "4fb445173dfd358f9c8c0b899023f0647f27495a7c317b9a1f58374b72d277ec"
+      "sha256": "e00fa192047cf155d4ca06a8c11fc10b451addc6919648fed8c03f6a2b4963e0"
     },
     "src/resources/chat/index.ts": {
       "mode": "100644",
