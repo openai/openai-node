@@ -3442,9 +3442,6 @@ packages:
       stylelint:
         optional: true
 
-  undici-types@8.14.1:
-    resolution: {integrity: sha512-yzyRonQ9qjBl2nyeY0t5/7K6j54Liqfi7zPRCn+GH1a+sIAUG+PMatjpIeKyZKgphmKmvtl5nX7xa3J6RJMqgQ==}
-
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
@@ -5207,7 +5204,7 @@ snapshots:
   bun-types@1.4.5:
     dependencies:
       '@types/node': 26.6.11
-      undici-types: 8.14.1
+      undici-types: 8.9.0
 
   bundle-name@4.1.1:
     dependencies:
@@ -7020,8 +7017,6 @@ snapshots:
     optionalDependencies:
       oxfmt: 0.75.0
       oxlint: 1.95.0
-
-  undici-types@8.14.1: {}
 
   undici-types@8.9.0: {}
 
