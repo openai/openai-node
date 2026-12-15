@@ -2523,6 +2523,28 @@ export interface ResponseClientVideoReference {
    * The client video ID, 1 to 64 UTF-8 bytes.
    */
   video_id: string;
+
+  /**
+   * Marks the end of the prompt prefix through this reference, before any reads.
+   */
+  prompt_cache_breakpoint?: ResponseClientVideoReference.PromptCacheBreakpoint | null;
+}
+
+export namespace ResponseClientVideoReference {
+  /**
+   * Marks the end of the prompt prefix through this reference, before any reads.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
 }
 
 /**
@@ -6506,6 +6528,28 @@ export interface ResponseHostedVideoReference {
   file_id: string;
 
   type: 'input_video_reference';
+
+  /**
+   * Marks the end of the prompt prefix through this reference, before any reads.
+   */
+  prompt_cache_breakpoint?: ResponseHostedVideoReference.PromptCacheBreakpoint | null;
+}
+
+export namespace ResponseHostedVideoReference {
+  /**
+   * Marks the end of the prompt prefix through this reference, before any reads.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
 }
 
 /**
@@ -12378,6 +12422,13 @@ export interface ResponseVideoMedia {
   audio?: ResponseVideoMedia.Audio;
 
   frames?: Array<ResponseVideoMedia.Frame>;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: ResponseVideoMedia.PromptCacheBreakpoint;
 }
 
 export namespace ResponseVideoMedia {
@@ -12391,6 +12442,23 @@ export namespace ResponseVideoMedia {
     timestamp_seconds: number;
 
     image_url?: string;
+  }
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
   }
 }
 
@@ -12407,6 +12475,11 @@ export interface ResponseVideoMediaInput {
    * even when both were requested.
    */
   frames?: Array<ResponseVideoMediaInput.Frame> | null;
+
+  /**
+   * Marks the end of the prompt prefix through all frames and audio in this read.
+   */
+  prompt_cache_breakpoint?: ResponseVideoMediaInput.PromptCacheBreakpoint | null;
 }
 
 export namespace ResponseVideoMediaInput {
@@ -12438,6 +12511,21 @@ export namespace ResponseVideoMediaInput {
      * at the source duration.
      */
     timestamp_seconds: number;
+  }
+
+  /**
+   * Marks the end of the prompt prefix through all frames and audio in this read.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
   }
 }
 
