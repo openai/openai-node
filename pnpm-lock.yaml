@@ -4702,7 +4702,7 @@ snapshots:
 
   '@smithy/core@3.33.2':
     dependencies:
-      '@smithy/types': 4.21.0
+      '@smithy/types': 4.20.0
       tslib: 2.9.1
 
   '@smithy/core@3.41.1':
