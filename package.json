@@ -36,7 +36,7 @@
     "examples:test": "pnpm --dir examples test:live"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.18.3",
+    "@arethetypeswrong/core": "0.18.5",
     "@aws-sdk/credential-provider-node": "^3.972.47",
     "@smithy/hash-node": "^4.3.5",
     "@smithy/signature-v4": "^5.4.5",
@@ -59,7 +59,6 @@
     "publint": "^0.3.22",
     "signal-exit": "^4.1.0",
     "superstruct": "^2.0.2",
-    "ts-jest": "^29.1.0",
     "ts-node": "^10.5.0",
     "tsconfig-paths": "^4.0.0",
     "tslib": "^2.8.1",

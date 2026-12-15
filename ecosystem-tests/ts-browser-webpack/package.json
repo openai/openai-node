@@ -12,10 +12,6 @@
     "test:ci": "start-server-and-test serve http://localhost:8080 test"
   },
   "devDependencies": {
-    "@babel/core": "^7.21.0",
-    "@babel/preset-env": "^7.21.0",
-    "@babel/preset-typescript": "^7.21.0",
-    "babel-loader": "^9.1.2",
     "fastest-levenshtein": "^1.0.16",
     "html-webpack-plugin": "^5.5.3",
     "puppeteer": "^25.5.0",

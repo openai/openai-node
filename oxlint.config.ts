@@ -1164,7 +1164,6 @@ module.exports = defineConfig({
         'examples/mtls/node.ts',
         'scripts/_vendor/tsc-multi/src/transformer.ts',
         'scripts/_vendor/tsc-multi/src/worker/worker.ts',
-        'scripts/utils/attw-report.cjs',
         'scripts/utils/postprocess-files.cjs',
         'src/_vendor/partial-json-parser/parser.ts',
         'src/beta/realtime/internal-base.ts',

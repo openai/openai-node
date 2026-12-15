@@ -100,9 +100,7 @@ jobs:
         run: ./node_modules/typescript/bin/tsc --project dist/src/tsconfig.json --noEmit
 
       - name: Check package types
-        run: |
-          pnpm exec attw --pack dist -f json > .attw.json || true
-          node scripts/utils/attw-report.cjs
+        run: node scripts/utils/attw-report.mjs
 
       - name: Check published package
         run: pnpm exec publint dist
