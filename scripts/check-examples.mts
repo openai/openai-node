@@ -3,6 +3,7 @@
 // only live.test.ts test suites. HTML and shell boot fixtures are support assets.
 import assert from 'node:assert/strict';
 import { readdir, readFile, access } from 'node:fs/promises';
+import { warnAboutRetirements } from './example-retirements.mts';
 
 const root = new URL('../examples/', import.meta.url);
 async function check(directory: URL): Promise<void> {
@@ -29,6 +30,10 @@ async function check(directory: URL): Promise<void> {
       !/\.(?:[cm]?js|py)$/u.test(entry.name),
       `${directory.pathname}${entry.name} must be written in TypeScript`,
     );
+    if (entry.name.endsWith('.ts') && entry.name !== 'live.test.ts') {
+      const file = new URL(entry.name, directory);
+      children.push(readFile(file, 'utf-8').then((code) => warnAboutRetirements(file.pathname, code)));
+    }
     if (entry.name.includes('.test.')) {
       assert.equal(entry.name, 'live.test.ts', `${directory.pathname} supports live example tests only`);
     }
