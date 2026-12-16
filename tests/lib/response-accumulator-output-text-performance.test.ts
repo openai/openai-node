@@ -9,6 +9,7 @@ import type {
   ResponseOutputText,
   ResponseStreamEvent,
 } from 'openai/resources/responses/responses';
+import { OutputTextIndex } from '../../src/internal/responses/output-text-index';
 import * as responseAccumulator from '../../src/internal/responses/response-accumulator';
 import * as responseParser from '../../src/lib/ResponsesParser';
 
@@ -296,6 +297,76 @@ describe('canonical streamed response output text', () => {
       }
     },
   );
+
+  test('defers private aggregate splices across interleaved earlier-output deltas until EOF', async () => {
+    const prefixSum = vi.spyOn(OutputTextIndex.prototype, 'prefixSum');
+    const events = [created([first(), second()], 'supplied')];
+    for (let i = 0; i < 128; i += 1) {
+      events.push(textFrame('delta', 0, 0, 'x'), textFrame('delta', 1, 0, 'y'));
+    }
+
+    const final = await stream(events);
+    expect(final.output_text).toBe(`A${'x'.repeat(128)}B${'y'.repeat(128)}`);
+    expect(prefixSum).not.toHaveBeenCalled();
+  });
+
+  test.each([32, 256].flatMap((count) => [false, true].map((refreshCall) => ({ count, refreshCall }))))(
+    'keeps text reads linear across progress with $count parts and call refresh $refreshCall',
+    async ({ count, refreshCall }) => {
+      const work = measureWork('text');
+      const index = refreshCall ? 1 : 0;
+      const events = [created(refreshCall ? [tool(0)] : []), outputFrame('added', index, message(index))];
+      for (let i = 0; i < count; i += 1) {
+        events.push(contentFrame('added', index, i, text('a')));
+      }
+      for (let i = 0; i < count; i += 1) {
+        const output = refreshCall ? [{ ...tool(0), arguments: JSON.stringify({ step: i }) }] : [];
+        events.push(
+          textFrame('delta', index, count - 1, 'x'),
+          frame('response.in_progress', {
+            response: { id: 'resp_123', output, metadata: { step: String(i) } },
+          }),
+        );
+      }
+
+      const final = await stream(events);
+      expect(final.output_text).toBe('a'.repeat(count) + 'x'.repeat(count));
+      expect(final.metadata).toEqual({ step: String(count - 1) });
+      if (refreshCall) {
+        expect(final.output[0]).toMatchObject({ ...tool(0), arguments: JSON.stringify({ step: count - 1 }) });
+      }
+      expect(work.count).toBeGreaterThanOrEqual(count);
+      expect(work.count).toBeLessThanOrEqual(events.length * 8);
+    },
+  );
+
+  test('keeps deferred text in wire order across a matched partial replacement', async () => {
+    const final = await stream([
+      created(),
+      outputFrame('added', 1, second()),
+      outputFrame('added', 0, first()),
+      textFrame('delta', 1, 0, '!'),
+      frame('response.in_progress', { response: { id: 'resp_123', output: [message(0, [text('new')])] } }),
+    ]);
+    expect(final.output.map((item) => item.id)).toEqual(['msg_0', 'msg_1']);
+    expect(final.output_text).toBe('newB!');
+  });
+
+  test.each(['', 'supplied'])('honors explicit progress text %j after a deferred delta', async (value) => {
+    const final = await stream([
+      created([first()]),
+      textFrame('delta', 0, 0, '!'),
+      frame('response.in_progress', { response: { id: 'resp_123' } }),
+      frame('response.in_progress', { response: response([], value) }),
+    ]);
+    expect(firstText(final).text).toBe('A!');
+    expect(final.output_text).toBe(value);
+  });
+
+  test('an empty delta still canonicalizes supplied aggregate text at EOF', async () => {
+    const final = await stream([created([first()], 'supplied'), textFrame('delta', 0, 0, '')]);
+    expect(final.output_text).toBe('A');
+  });
 
   test('recounts long public snapshots without comparing the previous aggregate', () => {
     const count = 16_000;

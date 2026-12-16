@@ -2,6 +2,7 @@ import { OpenAIError, APIError } from './error';
 import type { ReadableStream } from '../internal/shim-types';
 import { makeReadableStream, ReadableStreamToAsyncIterable } from '../internal/shims';
 import { findDoubleNewlineIndex, LineDecoder } from '../internal/decoders/line';
+import { jsonStreams } from '../internal/stream-utils';
 import { isAbortError } from '../internal/errors';
 import { encodeUTF8 } from '../internal/utils/bytes';
 import { loggerFor } from '../internal/utils/log';
@@ -184,7 +185,9 @@ export class Stream<Item> implements AsyncIterable<Item> {
       }
     }
 
-    return new Stream(iterator, controller, client);
+    const stream = new Stream(iterator, controller, client);
+    jsonStreams.add(stream);
+    return stream;
   }
 
   /**
@@ -290,7 +293,9 @@ export class Stream<Item> implements AsyncIterable<Item> {
       }
     }
 
-    return new Stream(iterator, controller, client);
+    const stream = new Stream(iterator, controller, client);
+    jsonStreams.add(stream);
+    return stream;
   }
 
   /** Starts consuming this stream; attempting to consume it again throws. */
@@ -305,6 +310,7 @@ export class Stream<Item> implements AsyncIterable<Item> {
     transform: (iterator: () => AsyncIterator<Item>) => () => AsyncIterator<Item>,
   ): void {
     this.iterator = transform(this.iterator.bind(this));
+    jsonStreams.delete(this);
   }
 
   /**
@@ -559,11 +565,11 @@ export async function* _iterSSEMessages(
 
   try {
     source.start();
-    for await (const sseChunk of iterSSEChunks(source.iterator)) {
+    for await (const lines of iterSSELines(source.iterator, lineDecoder, signal)) {
       if (signal.aborted) {
         return;
       }
-      for (const line of lineDecoder.decode(sseChunk)) {
+      for (const line of lines) {
         if (signal.aborted) {
           return;
         }
@@ -607,13 +613,21 @@ export async function* _iterSSEMessages(
 // A `\r\n\r\n` separator may retain up to three bytes from the previous chunk.
 const DOUBLE_NEWLINE_DELIMITER_MAX_OVERLAP_BYTES = 3;
 
-/**
- * Given an async iterable iterator, iterates over it and yields full
- * SSE chunks, i.e. yields when a double new-line is encountered.
- *
- * @yields {Uint8Array} A complete SSE chunk.
- */
-async function* iterSSEChunks(iterator: AsyncIterableIterator<Bytes>): AsyncGenerator<Uint8Array> {
+const SSE_BUFFER_BYTES = 64 * 1024;
+
+// Keep temporary views and old backing buffers out of the suspended generator.
+function resizeSSEBuffer(data: Uint8Array, start: number, end: number, capacity: number) {
+  const next = new Uint8Array(capacity);
+  next.set(data.subarray(start, end));
+  return next;
+}
+
+// Decode only one record at a time, even if a chunk contains many events.
+async function* iterSSELines(
+  iterator: AsyncIterableIterator<Bytes>,
+  decoder: LineDecoder,
+  signal: AbortSignal,
+): AsyncGenerator<string[]> {
   let data = new Uint8Array();
   let dataStart = 0;
   let dataEnd = 0;
@@ -640,9 +654,8 @@ async function* iterSSEChunks(iterator: AsyncIterableIterator<Bytes>): AsyncGene
       if (dataStart >= data.length / 2 && bufferedLength + binaryChunk.length <= data.length) {
         data.copyWithin(0, dataStart, dataEnd);
       } else {
-        const newData = new Uint8Array(Math.max(data.length * 2, bufferedLength + binaryChunk.length));
-        newData.set(data.subarray(dataStart, dataEnd));
-        data = newData;
+        const capacity = Math.max(data.length * 2, bufferedLength + binaryChunk.length);
+        data = resizeSSEBuffer(data, dataStart, dataEnd, capacity);
       }
 
       searchStartIndex -= dataStart;
@@ -656,16 +669,31 @@ async function* iterSSEChunks(iterator: AsyncIterableIterator<Bytes>): AsyncGene
     let patternIndex;
     while ((patternIndex = findDoubleNewlineIndex(data.subarray(searchStartIndex, dataEnd))) !== -1) {
       patternIndex += searchStartIndex;
-      yield data.slice(dataStart, patternIndex);
+      if (signal.aborted) {
+        return;
+      }
+      // Leave room to grow and avoid repeatedly moving a large packed tail.
+      const remaining = dataEnd - patternIndex;
+      const shrink = data.length > SSE_BUFFER_BYTES * 2 && remaining <= data.length / 4;
+      // A view is safe only if we retire the buffer before any further writes.
+      const lines = decoder.decode(
+        shrink ? data.subarray(dataStart, patternIndex) : data.slice(dataStart, patternIndex),
+      );
       dataStart = patternIndex;
+      if (shrink) {
+        data = resizeSSEBuffer(data, dataStart, dataEnd, Math.max(SSE_BUFFER_BYTES, remaining * 2));
+        dataStart = 0;
+        dataEnd = remaining;
+      }
       searchStartIndex = dataStart;
+      yield lines;
     }
 
     searchStartIndex = Math.max(dataStart, dataEnd - DOUBLE_NEWLINE_DELIMITER_MAX_OVERLAP_BYTES);
   }
 
-  if (dataEnd > dataStart) {
-    yield data.slice(dataStart, dataEnd);
+  if (!signal.aborted && dataEnd > dataStart) {
+    yield decoder.decode(data.subarray(dataStart, dataEnd));
   }
 }
 
