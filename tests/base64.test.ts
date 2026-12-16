@@ -4,7 +4,13 @@ const incompleteVectors = [1, 2, 3, 5, 6, 7].map((byteLength) => ({
   byteLength,
   encoded: Buffer.alloc(byteLength).toString('base64'),
 }));
-const alignedVectors = [[], [1.25], [1.25, -2.5]].map((values) => ({
+const alignedVectors = [
+  [],
+  [1.25],
+  [1.25, -2.5],
+  [0, -0, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 2 ** -149],
+  Array.from({ length: 3072 }, (_, i) => i / 8 - 1),
+].map((values) => ({
   byteLength: values.length * Float32Array.BYTES_PER_ELEMENT,
   encoded: Buffer.from(new Float32Array(values).buffer).toString('base64'),
   values,
@@ -29,7 +35,9 @@ describe.each(['Buffer', 'atob'])('with %s', (mode) => {
   });
 
   test.each(alignedVectors)('toFloat32Array preserves $byteLength decoded bytes', ({ encoded, values }) => {
-    expect(toFloat32Array(encoded)).toEqual(values);
+    const result = toFloat32Array(encoded);
+    expect(Array.isArray(result)).toBe(true);
+    expect(result).toStrictEqual(values);
   });
 
   test('toBase64', () => {

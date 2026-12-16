@@ -37,8 +37,17 @@ export const fromBase64 = (str: string): Uint8Array => {
   throw new OpenAIError('Cannot decode base64 string; Expected `Buffer` or `atob` to be defined');
 };
 
+// Array.from grows the result as it consumes the typed array iterator.
+function copyFloats(values: Float32Array): number[] {
+  const result = new Array<number>(values.length);
+  for (let i = 0; i < values.length; i++) {
+    result[i] = values[i]!;
+  }
+  return result;
+}
+
 /**
- * Converts a Base64 encoded string to a Float32Array.
+ * Converts a Base64 encoded string to an array of Float32 values.
  * @param base64Str - The Base64 encoded string.
  * @returns An Array of numbers interpreted as Float32 values.
  */
@@ -49,7 +58,7 @@ export const toFloat32Array = (base64Str: string): Array<number> => {
     if (buf.length % Float32Array.BYTES_PER_ELEMENT !== 0) {
       throw new RangeError('Invalid base64-encoded float32 array: byte length must be a multiple of 4');
     }
-    return Array.from(
+    return copyFloats(
       new Float32Array(buf.buffer, buf.byteOffset, buf.length / Float32Array.BYTES_PER_ELEMENT),
     );
   } else {
@@ -60,6 +69,6 @@ export const toFloat32Array = (base64Str: string): Array<number> => {
     for (let i = 0; i < len; i++) {
       bytes[i] = binaryStr.charCodeAt(i);
     }
-    return Array.from(new Float32Array(bytes.buffer));
+    return copyFloats(new Float32Array(bytes.buffer));
   }
 };
