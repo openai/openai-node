@@ -2,6 +2,7 @@
 
 import { APIResource } from '../../../core/resource';
 import * as AgentsAPI from './agents';
+import * as OutcomeEvaluationsAPI from './sessions/outcome-evaluations';
 import * as TurnsAPI from './sessions/turns/turns';
 import * as AutomationsAPI from './automations/automations';
 import {
@@ -2131,7 +2132,158 @@ export type AgentSessionEvent =
   | AgentSessionTurnReasoningSummaryPartAddedEvent
   | AgentSessionTurnReasoningSummaryPartDoneEvent
   | AgentSessionTurnReasoningSummaryTextDeltaEvent
-  | AgentSessionTurnReasoningSummaryTextDoneEvent;
+  | AgentSessionTurnReasoningSummaryTextDoneEvent
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeSet
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeCleared
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationStarted
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationHeartbeat
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationCompleted
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationFailed
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationInterrupted;
+
+export namespace AgentSessionEvent {
+  /**
+   * The outcome is available for evaluation lookups, even before the first turn.
+   */
+  export interface SessionEventAgentSessionOutcomeSet {
+    event_id: string;
+
+    outcome_id: string;
+
+    session_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.set`.
+     */
+    type: 'agent.session.outcome.set';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+
+  /**
+   * The outcome removed by a clear_outcome command.
+   */
+  export interface SessionEventAgentSessionOutcomeCleared {
+    event_id: string;
+
+    outcome_id: string;
+
+    session_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.cleared`.
+     */
+    type: 'agent.session.outcome.cleared';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+
+  export interface SessionEventAgentSessionOutcomeEvaluationStarted {
+    evaluation: OutcomeEvaluationsAPI.OutcomeEvaluation;
+
+    event_id: string;
+
+    session_id: string;
+
+    turn_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.evaluation.started`.
+     */
+    type: 'agent.session.outcome.evaluation.started';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+
+  export interface SessionEventAgentSessionOutcomeEvaluationHeartbeat {
+    evaluation: OutcomeEvaluationsAPI.OutcomeEvaluation;
+
+    event_id: string;
+
+    session_id: string;
+
+    turn_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.evaluation.heartbeat`.
+     */
+    type: 'agent.session.outcome.evaluation.heartbeat';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+
+  export interface SessionEventAgentSessionOutcomeEvaluationCompleted {
+    evaluation: OutcomeEvaluationsAPI.OutcomeEvaluation;
+
+    event_id: string;
+
+    session_id: string;
+
+    turn_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.evaluation.completed`.
+     */
+    type: 'agent.session.outcome.evaluation.completed';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+
+  export interface SessionEventAgentSessionOutcomeEvaluationFailed {
+    evaluation: OutcomeEvaluationsAPI.OutcomeEvaluation;
+
+    event_id: string;
+
+    session_id: string;
+
+    turn_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.evaluation.failed`.
+     */
+    type: 'agent.session.outcome.evaluation.failed';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+
+  export interface SessionEventAgentSessionOutcomeEvaluationInterrupted {
+    evaluation: OutcomeEvaluationsAPI.OutcomeEvaluation;
+
+    event_id: string;
+
+    session_id: string;
+
+    turn_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.evaluation.interrupted`.
+     */
+    type: 'agent.session.outcome.evaluation.interrupted';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+}
 
 export interface AgentSessionExpiration {
   /**
@@ -2281,6 +2433,8 @@ export interface AgentSessionInputMessageParam {
  * Input submitted to an existing session.
  */
 export type AgentSessionInputParam =
+  | AgentSessionInputParam.SessionInputParamAgentSessionInputSetOutcome
+  | AgentSessionInputParam.SessionInputParamAgentSessionInputClearOutcome
   | AgentSessionInputParam.SessionInputParamAgentSessionInputMcpApprovalRequestResult
   | AgentSessionInputParam.SessionInputParamAgentSessionInputComputerUseApprovalRequestResult
   | AgentSessionInputParam.SessionInputParamAgentSessionInputMessage
@@ -2288,6 +2442,53 @@ export type AgentSessionInputParam =
   | AgentSessionInputParam.SessionInputParamAgentSessionInputToolResult;
 
 export namespace AgentSessionInputParam {
+  /**
+   * Install an outcome for the current and subsequent turns, replacing any previous
+   * outcome.
+   */
+  export interface SessionInputParamAgentSessionInputSetOutcome {
+    /**
+     * An outcome is evaluated after successful root turns until its iteration limit is
+     * reached.
+     */
+    outcome: SessionInputParamAgentSessionInputSetOutcome.Outcome;
+
+    /**
+     * The type of the object. Always `agent.session.input.set_outcome`.
+     */
+    type: 'agent.session.input.set_outcome';
+  }
+
+  export namespace SessionInputParamAgentSessionInputSetOutcome {
+    /**
+     * An outcome is evaluated after successful root turns until its iteration limit is
+     * reached.
+     */
+    export interface Outcome {
+      /**
+       * The evaluation criteria, optionally accompanied by reference images.
+       */
+      input: string | Array<AgentsAPI.InputContentParam>;
+
+      /**
+       * Maximum number of evaluations, from 1 to 10.
+       */
+      max_iterations: number;
+
+      model: string;
+    }
+  }
+
+  /**
+   * Stop pending evaluations and leave the writer running.
+   */
+  export interface SessionInputParamAgentSessionInputClearOutcome {
+    /**
+     * The type of the object. Always `agent.session.input.clear_outcome`.
+     */
+    type: 'agent.session.input.clear_outcome';
+  }
+
   /**
    * Responds to a pending MCP tool-call approval request.
    */

@@ -48,6 +48,16 @@ describe('resource sessions', () => {
         ],
       },
       agent_id: 'agent_id',
+      events: [
+        {
+          outcome: {
+            input: 'string',
+            max_iterations: 0,
+            model: 'model',
+          },
+          type: 'agent.session.input.set_outcome',
+        },
+      ],
       expires_after: { anchor: 'last_active_at', minutes: 1 },
       input: 'x',
       metadata: { foo: 'string' },
