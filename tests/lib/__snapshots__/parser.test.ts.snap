@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`.parse() zod deserialises response_format 1`] = `
+exports[`.parse() > zod > deserialises response_format > API response 1`] = `
 "{
   "id": "chatcmpl-9uLhvwLPvKOZoJ7hwaa666fYuxYif",
   "object": "chat.completion",
@@ -28,7 +28,7 @@ exports[`.parse() zod deserialises response_format 1`] = `
 "
 `;
 
-exports[`.parse() zod merged schemas 2`] = `
+exports[`.parse() > zod > merged schemas > API response 1`] = `
 "{
   "id": "chatcmpl-9uLi0HJ6HYH0FM1VI1N6XCREiGvX1",
   "object": "chat.completion",
@@ -56,7 +56,7 @@ exports[`.parse() zod merged schemas 2`] = `
 "
 `;
 
-exports[`.parse() zod nested schema extraction 2`] = `
+exports[`.parse() > zod > nested schema extraction > API response 1`] = `
 "{
   "id": "chatcmpl-9uLi6hkH6VcoaYiNEzy3h56QRAyns",
   "object": "chat.completion",
@@ -84,7 +84,7 @@ exports[`.parse() zod nested schema extraction 2`] = `
 "
 `;
 
-exports[`.parse() zod recursive schema extraction 2`] = `
+exports[`.parse() > zod > recursive schema extraction > API response 1`] = `
 "{
   "id": "chatcmpl-9vdbw9dekyUSEsSKVQDhTxA2RCxcK",
   "object": "chat.completion",
@@ -112,7 +112,7 @@ exports[`.parse() zod recursive schema extraction 2`] = `
 "
 `;
 
-exports[`.parse() zod ref schemas with \`.transform()\` 2`] = `
+exports[`.parse() > zod > ref schemas with \`.transform()\` > API response 1`] = `
 "{
   "id": "chatcmpl-A6zyLEtubMlUvGplOmr92S0mK0kiG",
   "object": "chat.completion",
@@ -143,7 +143,7 @@ exports[`.parse() zod ref schemas with \`.transform()\` 2`] = `
 "
 `;
 
-exports[`.parse() zod top-level recursive schemas 1`] = `
+exports[`.parse() > zod > top-level recursive schemas > API response 1`] = `
 "{
   "id": "chatcmpl-9uLhw79ArBF4KsQQOlsoE68m6vh6v",
   "object": "chat.completion",

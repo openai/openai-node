@@ -4,11 +4,31 @@ import { mockFetch } from './mock-fetch';
 import { Readable } from 'node:stream';
 
 const defaultFetch = fetch;
+const responseSnapshot = 'API response';
 
-export async function makeSnapshotRequest<T>(
-  requestFn: (client: OpenAI) => Promise<T>,
-  snapshotIndex = 1,
-): Promise<T> {
+function readResponseSnapshot(): string {
+  const { currentTestName, snapshotState } = expect.getState();
+  if (!currentTestName) {
+    throw new Error('Response snapshots require an active test');
+  }
+
+  // A named snapshot stays independent of inline assertions. Both Zod versions
+  // replay the same response, so leave the snapshot counter unchanged.
+  const testName = `${currentTestName} > ${responseSnapshot}`;
+  const { key, data } = snapshotState.probeExpectedSnapshot({
+    testId: currentTestName,
+    testName,
+    isInline: false,
+  });
+  if (!data) {
+    throw new Error(`Could not find response snapshot ${key}`);
+  }
+  snapshotState.markSnapshotsAsCheckedForTest(testName);
+  // Vitest quotes strings and adds surrounding newlines only for multiline values.
+  return data.trim().slice(1, -1);
+}
+
+export async function makeSnapshotRequest<T>(requestFn: (client: OpenAI) => Promise<T>): Promise<T> {
   if (process.env['UPDATE_API_SNAPSHOTS'] === '1') {
     let capturedResponseContent: string | null = null;
 
@@ -26,25 +46,11 @@ export async function makeSnapshotRequest<T>(
     }
 
     const text = capturedResponseContent;
-    expect(text).toMatchSnapshot();
+    expect(text).toMatchSnapshot(responseSnapshot);
     return result;
   }
 
-  const testName = expect.getState().currentTestName?.replace(/ > /g, ' ');
-  const qualifiedSnapshotName = [testName, snapshotIndex].join(' ');
-  const snapshotState = expect.getState()['snapshotState'];
-  // SAFETY: Vitest snapshot state owns the unchecked snapshot-name Set; deleting this known name marks the externally checked snapshot as used.
-  (snapshotState._uncheckedKeys as Set<string>).delete(qualifiedSnapshotName);
-
-  const data = snapshotState._snapshotData[qualifiedSnapshotName];
-  if (!data) {
-    throw new Error(`could not resolve snapshot with name ${qualifiedSnapshotName}`);
-  }
-  if (typeof data !== 'string') {
-    console.error(data);
-    throw new Error('Expected snapshot data to be a string');
-  }
-
+  const data = readResponseSnapshot();
   const { fetch, handleRequest } = mockFetch();
 
   const openai = new OpenAI({ fetch, apiKey: 'My API Key' });
@@ -52,14 +58,10 @@ export async function makeSnapshotRequest<T>(
 
   await handleRequest(() =>
     Promise.resolve(
-      new Response(
-        // remove leading & trailing quotes
-        data.slice(2, -2),
-        {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        },
-      ),
+      new Response(data, {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
     ),
   );
 
@@ -90,25 +92,11 @@ export async function makeStreamSnapshotRequest<T extends AsyncIterable<any>>(
     }
 
     const text = capturedResponseContent;
-    expect(text).toMatchSnapshot();
+    expect(text).toMatchSnapshot(responseSnapshot);
     return iterator;
   }
 
-  const testName = expect.getState().currentTestName?.replace(/ > /g, ' ');
-  const qualifiedSnapshotName = `${testName} 1`;
-  const snapshotState = expect.getState()['snapshotState'];
-  // SAFETY: Vitest snapshot state owns the unchecked snapshot-name Set; deleting this known name marks the externally checked snapshot as used.
-  (snapshotState._uncheckedKeys as Set<string>).delete(qualifiedSnapshotName);
-
-  const data = snapshotState._snapshotData[qualifiedSnapshotName];
-  if (!data) {
-    throw new Error(`could not resolve snapshot with name ${qualifiedSnapshotName}`);
-  }
-  if (typeof data !== 'string') {
-    console.error(data);
-    throw new Error('Expected snapshot data to be a string');
-  }
-
+  const data = readResponseSnapshot();
   const { fetch, handleRequest } = mockFetch();
 
   const openai = new OpenAI({ fetch, apiKey: 'My API Key' });
@@ -116,14 +104,10 @@ export async function makeStreamSnapshotRequest<T extends AsyncIterable<any>>(
 
   await handleRequest(() =>
     Promise.resolve(
-      new Response(
-        // remove leading & trailing quotes
-        Readable.from(data.slice(2, -2)),
-        {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        },
-      ),
+      new Response(Readable.from(data), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
     ),
   );
 

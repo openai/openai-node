@@ -1,7 +1,6 @@
 import {
   chmodSync,
   copyFileSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -10,9 +9,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import glob from 'fast-glob';
 
-import jestConfig from '../jest.config';
 import generatedTestPatterns from '../scripts/generated-test-patterns.json';
 
 const testScriptPath = path.join(process.cwd(), 'scripts/test');
@@ -38,6 +37,35 @@ function toBashArgument(arg: string): string {
   return arg.split('\\').join('/');
 }
 
+test('Vitest discovers each SDK test file in exactly one suite', () => {
+  function discover(suite: string) {
+    const output = execFileSync(
+      process.execPath,
+      ['node_modules/vitest/vitest.mjs', 'list', '--filesOnly', '--json'],
+      {
+        encoding: 'utf-8',
+        env: { ...process.env, OPENAI_TEST_SUITE: suite },
+      },
+    );
+    const files: { file: string }[] = JSON.parse(output);
+    return files.map(({ file }) => path.relative(process.cwd(), file).split(path.sep).join('/'));
+  }
+
+  const all = glob.sync('tests/**/*.test.{ts,mts}');
+  const unit = discover('unit');
+  const generated = discover('generated');
+  const live = discover('live');
+
+  const discovered = [...unit, ...generated, ...live];
+  expect(discovered).toHaveLength(all.length);
+  expect(new Set(discovered)).toEqual(new Set(all));
+  expect(new Set(live)).toEqual(new Set(all.filter((file) => file.startsWith('tests/live/'))));
+  const expectedGenerated = all.filter((file) =>
+    generatedTestPatterns.some((pattern) => file === pattern || file.startsWith(`${pattern}/`)),
+  );
+  expect(new Set(generated)).toEqual(new Set(expectedGenerated));
+});
+
 describe('scripts/test', () => {
   let fixtureDir: string;
 
@@ -59,15 +87,10 @@ exit 0
 `,
     );
     writeExecutable(
-      path.join(fixtureDir, 'node_modules/.bin/jest'),
-      `#!/usr/bin/env bash
-printf '%s\\0' "$@" > "$JEST_ARGS_FILE"
-`,
-    );
-    writeExecutable(
       path.join(fixtureDir, 'node_modules/.bin/vitest'),
       `#!/usr/bin/env bash
-printf '%s\\0' "$@" > "$VITEST_ARGS_FILE"
+printf '%s\\0' "$OPENAI_TEST_SUITE" "$@" >> "$CALLS_FILE"
+printf '\\0' >> "$CALLS_FILE"
 `,
     );
   });
@@ -82,8 +105,7 @@ printf '%s\\0' "$@" > "$VITEST_ARGS_FILE"
   }
 
   function runTestScript(args: string[], suite = 'all') {
-    const jestArgsFile = path.join(fixtureDir, 'jest-args');
-    const vitestArgsFile = path.join(fixtureDir, 'vitest-args');
+    const callsFile = path.join(fixtureDir, 'calls');
     const result = spawnSync(
       'bash',
       [
@@ -98,9 +120,8 @@ printf '%s\\0' "$@" > "$VITEST_ARGS_FILE"
         encoding: 'utf-8',
         env: {
           ...process.env,
-          JEST_ARGS_FILE: toBashPath(jestArgsFile),
+          CALLS_FILE: toBashPath(callsFile),
           OPENAI_TEST_SUITE: suite,
-          VITEST_ARGS_FILE: toBashPath(vitestArgsFile),
         },
       },
     );
@@ -111,141 +132,69 @@ printf '%s\\0' "$@" > "$VITEST_ARGS_FILE"
       );
     }
 
-    const readArgs = (path: string) =>
-      existsSync(path) ? readFileSync(path, 'utf-8').split('\0').slice(0, -1) : [];
-
-    return { jestArgs: readArgs(jestArgsFile), vitestArgs: readArgs(vitestArgsFile) };
+    return readFileSync(callsFile, 'utf-8')
+      .split('\0\0')
+      .slice(0, -1)
+      .map((call) => call.split('\0'));
   }
 
-  test('keeps Jest limited to the canonical generated suites without a Vitest compatibility layer', () => {
-    expect(jestConfig.setupFiles).toEqual(['<rootDir>/scripts/jest-setup.ts']);
-    expect(jestConfig.testMatch).toEqual(
-      generatedTestPatterns.map(
-        (pattern) => `<rootDir>/${pattern}${pattern.endsWith('.test.ts') ? '' : '/**/*.test.ts'}`,
-      ),
-    );
-    expect(jestConfig.moduleNameMapper).not.toHaveProperty('^vitest$');
+  const vitest = ['run', '--config', 'vitest.config.mts'];
+  const unit = ['unit', ...vitest];
+  const generated = ['generated', ...vitest];
+  const unitPath = 'tests/lib/parser.test.ts';
+  const generatedPath = 'tests/api-resources/models.test.ts';
+
+  test('runs unit tests before generated tests and excludes live tests by default', () => {
+    expect(runTestScript([])).toEqual([unit, generated]);
   });
 
-  test('runs handwritten Vitest tests before generated serial Jest tests by default', () => {
-    expect(runTestScript(['--showConfig'])).toEqual({
-      jestArgs: ['--runInBand', '--showConfig'],
-      vitestArgs: ['run', '--config', 'vitest.config.mts'],
-    });
+  test.each(['unit', 'generated', 'live'])('runs only the explicitly selected %s suite', (suite) => {
+    expect(runTestScript([], suite)).toEqual([[suite, ...vitest]]);
   });
 
-  test('runs only handwritten Vitest tests for the unit suite', () => {
-    expect(runTestScript(['tests/lib/parser.test.ts'], 'unit')).toEqual({
-      jestArgs: [],
-      vitestArgs: ['run', '--config', 'vitest.config.mts', 'tests/lib/parser.test.ts'],
-    });
+  test('keeps live test paths in the live suite', () => {
+    const livePath = 'tests/live/bedrock.live.test.ts';
+    expect(runTestScript([livePath], 'live')).toEqual([['live', ...vitest, livePath]]);
   });
 
-  test('runs only generated Jest tests for the generated suite', () => {
-    expect(runTestScript(['--showConfig'], 'generated')).toEqual({
-      jestArgs: ['--runInBand', '--showConfig'],
-      vitestArgs: [],
-    });
+  test('routes a handwritten filter without starting the generated suite', () => {
+    expect(runTestScript([unitPath])).toEqual([[...unit, unitPath]]);
   });
 
-  test('routes handwritten path filters only to Vitest', () => {
-    expect(runTestScript(['tests/lib/parser.test.ts'])).toEqual({
-      jestArgs: [],
-      vitestArgs: ['run', '--config', 'vitest.config.mts', 'tests/lib/parser.test.ts'],
-    });
+  test('accepts the package-manager argument separator', () => {
+    expect(runTestScript(['--', generatedPath])).toEqual([[...generated, generatedPath]]);
   });
 
-  test('accepts the package-manager argument separator before handwritten filters', () => {
-    expect(runTestScript(['--', 'tests/lib/parser.test.ts'])).toEqual({
-      jestArgs: [],
-      vitestArgs: ['run', '--config', 'vitest.config.mts', 'tests/lib/parser.test.ts'],
-    });
-  });
-
-  test('routes generated path filters only to Jest', () => {
-    expect(runTestScript(['tests/api-resources/models.test.ts'])).toEqual({
-      jestArgs: ['--runInBand', 'tests/api-resources/models.test.ts'],
-      vitestArgs: [],
-    });
-  });
-
-  test('routes generated top-level client tests only to Jest', () => {
-    expect(runTestScript(['tests/index.test.ts'])).toEqual({
-      jestArgs: ['--runInBand', 'tests/index.test.ts'],
-      vitestArgs: [],
-    });
-  });
-
-  test.each(generatedTopLevelTests)('routes manifest-listed top-level test %s only to Jest', (file) => {
-    const testPath = `tests/${file}`;
-
-    expect(runTestScript([testPath])).toEqual({
-      jestArgs: ['--runInBand', testPath],
-      vitestArgs: [],
-    });
-  });
-
-  test.each([
-    { label: 'relative', testPath: './tests/index.test.ts', expectedTestPath: './tests/index.test.ts' },
-    {
-      label: 'absolute',
-      testPath: path.join(process.cwd(), 'tests/index.test.ts'),
-      expectedTestPath: toBashArgument(path.join(process.cwd(), 'tests/index.test.ts')),
+  test.each(generatedTopLevelTests)(
+    'routes manifest-listed top-level test %s to the generated suite',
+    (file) => {
+      const testPath = `tests/${file}`;
+      expect(runTestScript([testPath])).toEqual([[...generated, testPath]]);
     },
-  ])('routes $label generated path filters only to Jest', ({ testPath, expectedTestPath }) => {
-    expect(runTestScript([testPath])).toEqual({
-      jestArgs: ['--runInBand', expectedTestPath],
-      vitestArgs: [],
-    });
+  );
+
+  test.each([generatedPath, './tests/index.test.ts', path.resolve('tests/index.test.ts')])(
+    'routes generated path %s without running unit tests',
+    (testPath) => {
+      expect(runTestScript([testPath])).toEqual([[...generated, toBashArgument(testPath)]]);
+    },
+  );
+
+  test('splits mixed filters and forwards shared options to both Vitest runs', () => {
+    expect(runTestScript([unitPath, generatedPath, '-t', 'some test'])).toEqual([
+      [...unit, unitPath, '-t', 'some test'],
+      [...generated, generatedPath, '-t', 'some test'],
+    ]);
   });
 
-  test('splits handwritten and generated path filters between their runners', () => {
-    expect(runTestScript(['tests/lib/parser.test.ts', 'tests/api-resources/models.test.ts'])).toEqual({
-      jestArgs: ['--runInBand', 'tests/api-resources/models.test.ts'],
-      vitestArgs: ['run', '--config', 'vitest.config.mts', 'tests/lib/parser.test.ts'],
-    });
+  test('forwards explicit worker limits to a filtered suite', () => {
+    expect(runTestScript([unitPath, '--maxWorkers', '1'])).toEqual([
+      [...unit, unitPath, '--maxWorkers', '1'],
+    ]);
   });
 
-  test('does not forward Jest-only worker options to a filtered Vitest run', () => {
-    expect(runTestScript(['tests/lib/parser.test.ts', '--runInBand'])).toEqual({
-      jestArgs: [],
-      vitestArgs: ['run', '--config', 'vitest.config.mts', 'tests/lib/parser.test.ts'],
-    });
-  });
-
-  test('forwards worker limits to both runners for the full suite', () => {
-    expect(runTestScript(['--maxWorkers=1'])).toEqual({
-      jestArgs: ['--maxWorkers=1'],
-      vitestArgs: ['run', '--config', 'vitest.config.mts', '--maxWorkers=1'],
-    });
-  });
-
-  test('forwards worker limits to filtered handwritten tests', () => {
-    expect(runTestScript(['tests/lib/parser.test.ts', '--maxWorkers', '1'])).toEqual({
-      jestArgs: [],
-      vitestArgs: ['run', '--config', 'vitest.config.mts', 'tests/lib/parser.test.ts', '--maxWorkers', '1'],
-    });
-  });
-
-  test('forwards worker limits to the unit-only suite', () => {
-    expect(runTestScript(['--max-workers', '1'], 'unit')).toEqual({
-      jestArgs: [],
-      vitestArgs: ['run', '--config', 'vitest.config.mts', '--maxWorkers', '1'],
-    });
-  });
-
-  test('preserves worker limits for the generated-only suite', () => {
-    expect(runTestScript(['--maxWorkers=1'], 'generated')).toEqual({
-      jestArgs: ['--maxWorkers=1'],
-      vitestArgs: [],
-    });
-  });
-
-  test('does not forward Jest-only worker options to an unfiltered Vitest run', () => {
-    expect(runTestScript(['--showConfig', '--run-in-band'])).toEqual({
-      jestArgs: ['--showConfig', '--run-in-band'],
-      vitestArgs: ['run', '--config', 'vitest.config.mts'],
-    });
+  test('forwards explicit worker limits to the generated suite', () => {
+    expect(runTestScript(['--maxWorkers=2'], 'generated')).toEqual([[...generated, '--maxWorkers=2']]);
   });
 
   test.each([
@@ -256,10 +205,13 @@ printf '%s\\0' "$@" > "$VITEST_ARGS_FILE"
     { label: '-w value', args: ['-w', '2'], vitestArgs: ['--maxWorkers', '2'] },
     { label: '-w=value', args: ['-w=2'], vitestArgs: ['--maxWorkers=2'] },
     { label: '-wvalue', args: ['-w2'], vitestArgs: ['--maxWorkers=2'] },
-  ])('forwards explicit worker arguments to both runners: $label', ({ args, vitestArgs }) => {
-    expect(runTestScript(['--showConfig', ...args])).toEqual({
-      jestArgs: ['--showConfig', ...args],
-      vitestArgs: ['run', '--config', 'vitest.config.mts', ...vitestArgs],
-    });
+    { label: '--runInBand', args: ['--runInBand'], vitestArgs: ['--no-file-parallelism'] },
+    { label: '--run-in-band', args: ['--run-in-band'], vitestArgs: ['--no-file-parallelism'] },
+    { label: '-i', args: ['-i'], vitestArgs: ['--no-file-parallelism'] },
+  ])('normalizes worker flags for both suites: $label', ({ args, vitestArgs }) => {
+    expect(runTestScript(args)).toEqual([
+      [...unit, ...vitestArgs],
+      [...generated, ...vitestArgs],
+    ]);
   });
 });

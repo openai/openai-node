@@ -297,35 +297,18 @@ const packedPackagePath: typeof Path = require('node:path');
 
     const isolatedEnvironment = { ...process.env };
     delete isolatedEnvironment['NODE_PATH'];
-    const browserConditionTest = path.join(temporaryDirectory, 'browser-condition.test.cjs');
-    fs.writeFileSync(
-      browserConditionTest,
-      [
-        "const OpenAI = require('openai');",
-        "test('loads the CommonJS entrypoint with browser export conditions', () => {",
-        "  expect(typeof OpenAI).toBe('function');",
-        "  expect(() => new OpenAI({ apiKey: 'test', dangerouslyAllowBrowser: true })).not.toThrow();",
-        '});',
-      ].join('\n'),
-    );
-    const browserConditionConfig = path.join(temporaryDirectory, 'jest-browser-condition.config.cjs');
-    fs.writeFileSync(
-      browserConditionConfig,
-      `module.exports = ${JSON.stringify({
-        testEnvironment: 'node',
-        testEnvironmentOptions: { customExportConditions: ['browser'] },
-        testMatch: ['<rootDir>/browser-condition.test.cjs'],
-        transform: {},
-      })};\n`,
-    );
-    const jestPackage = require.resolve('jest/package.json');
+    // Exercise the installed CommonJS client under browser conditions without optional peers.
     run(
       process.execPath,
       [
-        path.join(path.dirname(jestPackage), 'bin/jest.js'),
-        '--config',
-        browserConditionConfig,
-        '--runInBand',
+        '--conditions=browser',
+        '--input-type=commonjs',
+        '--eval',
+        [
+          "const OpenAI = require('openai');",
+          "require('node:assert/strict').equal(typeof OpenAI, 'function');",
+          "new OpenAI({ apiKey: 'synthetic-browser-api-key', dangerouslyAllowBrowser: true });",
+        ].join('\n'),
       ],
       { env: isolatedEnvironment },
     );

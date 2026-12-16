@@ -1,17 +1,10 @@
 {
-  "include": [
-    "src",
-    "tests",
-    "scripts/**/*.ts",
-    "jest*.config.ts",
-    "vitest.bench.config.mts",
-    "vitest.config.mts"
-  ],
+  "include": ["src", "tests", "scripts/**/*.ts", "vitest.bench.config.mts", "vitest.config.mts"],
   "exclude": ["scripts/_vendor", "tests/**/*.mts"],
   "compilerOptions": {
     "target": "es2020",
     "lib": ["es2020"],
-    "types": ["jest", "node"],
+    "types": ["vitest/globals", "node"],
     "rootDir": ".",
     "module": "commonjs",
     "moduleResolution": "bundler",

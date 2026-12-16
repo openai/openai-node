@@ -605,24 +605,22 @@ describe.each([
 `);
       }
 
-      const completion = await makeSnapshotRequest(
-        (openai) =>
-          openai.chat.completions.parse({
-            model: 'gpt-4o-2024-08-06',
-            messages: [
-              {
-                role: 'system',
-                content: 'You are a helpful assistant.',
-              },
-              {
-                role: 'user',
-                content:
-                  'jane doe, born nov 16, engineer at openai, jane@openai.com. john smith, born march 1, enigneer at openai, john@openai.com',
-              },
-            ],
-            response_format: zodResponseFormat(contactPersonSchema, 'contactPerson'),
-          }),
-        2,
+      const completion = await makeSnapshotRequest((openai) =>
+        openai.chat.completions.parse({
+          model: 'gpt-4o-2024-08-06',
+          messages: [
+            {
+              role: 'system',
+              content: 'You are a helpful assistant.',
+            },
+            {
+              role: 'user',
+              content:
+                'jane doe, born nov 16, engineer at openai, jane@openai.com. john smith, born march 1, enigneer at openai, john@openai.com',
+            },
+          ],
+          response_format: zodResponseFormat(contactPersonSchema, 'contactPerson'),
+        }),
       );
 
       expect(completion.choices[0]?.message).toMatchInlineSnapshot(`
@@ -951,21 +949,19 @@ describe.each([
 `);
       }
 
-      const completion = await makeSnapshotRequest(
-        (openai) =>
-          openai.chat.completions.parse({
-            model: 'gpt-4o-2024-08-06',
-            messages: [
-              {
-                role: 'system',
-                content:
-                  "You are a helpful assistant. Generate a data model according to the user's instructions.",
-              },
-              { role: 'user', content: 'create a todo app data model' },
-            ],
-            response_format: zodResponseFormat(model, 'query'),
-          }),
-        2,
+      const completion = await makeSnapshotRequest((openai) =>
+        openai.chat.completions.parse({
+          model: 'gpt-4o-2024-08-06',
+          messages: [
+            {
+              role: 'system',
+              content:
+                "You are a helpful assistant. Generate a data model according to the user's instructions.",
+            },
+            { role: 'user', content: 'create a todo app data model' },
+          ],
+          response_format: zodResponseFormat(model, 'query'),
+        }),
       );
 
       expect(completion.choices[0]?.message).toMatchInlineSnapshot(`
@@ -1203,21 +1199,19 @@ describe.each([
 `);
       }
 
-      const completion = await makeSnapshotRequest(
-        (openai) =>
-          openai.chat.completions.parse({
-            model: 'gpt-4o-2024-08-06',
-            messages: [
-              {
-                role: 'system',
-                content:
-                  "You are a helpful assistant. Generate a data model according to the user's instructions.",
-              },
-              { role: 'user', content: 'create a linklist from 1 to 5' },
-            ],
-            response_format: zodResponseFormat(mainSchema, 'query'),
-          }),
-        2,
+      const completion = await makeSnapshotRequest((openai) =>
+        openai.chat.completions.parse({
+          model: 'gpt-4o-2024-08-06',
+          messages: [
+            {
+              role: 'system',
+              content:
+                "You are a helpful assistant. Generate a data model according to the user's instructions.",
+            },
+            { role: 'user', content: 'create a linklist from 1 to 5' },
+          ],
+          response_format: zodResponseFormat(mainSchema, 'query'),
+        }),
       );
 
       expect(completion.choices[0]?.message).toMatchInlineSnapshot(`
@@ -1372,19 +1366,17 @@ describe.each([
 `);
       }
 
-      const completion = await makeSnapshotRequest(
-        (openai) =>
-          openai.chat.completions.parse({
-            model: 'gpt-4o-2024-08-06',
-            messages: [
-              {
-                role: 'user',
-                content: 'can you generate fake data matching the given response format?',
-              },
-            ],
-            response_format: zodResponseFormat(Outer, 'fakeData'),
-          }),
-        2,
+      const completion = await makeSnapshotRequest((openai) =>
+        openai.chat.completions.parse({
+          model: 'gpt-4o-2024-08-06',
+          messages: [
+            {
+              role: 'user',
+              content: 'can you generate fake data matching the given response format?',
+            },
+          ],
+          response_format: zodResponseFormat(Outer, 'fakeData'),
+        }),
       );
 
       expect(completion.choices[0]?.message).toMatchInlineSnapshot(`
