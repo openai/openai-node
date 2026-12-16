@@ -13,6 +13,13 @@ export {
 export { Events, type EventCreateParams, type EventStreamParams } from './events';
 export { Items, type ItemListParams } from './items';
 export {
+  OutcomeEvaluations,
+  type OutcomeEvaluation,
+  type OutcomeEvaluationRetrieveParams,
+  type OutcomeEvaluationListParams,
+  type OutcomeEvaluationsPage,
+} from './outcome-evaluations';
+export {
   Sessions,
   type SessionCreateParams,
   type SessionCreateParamsNonStreaming,

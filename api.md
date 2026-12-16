@@ -791,6 +791,17 @@ Methods:
 
 - <code title="get /agents/sessions/{session_id}/turns/{turn_id}/items">client.beta.agents.sessions.turns.items.<a href="./src/resources/beta/agents/sessions/turns/items.ts">list</a>(turnID, { ...params }) -> AgentSessionItemsConversationCursorPage</code>
 
+#### OutcomeEvaluations
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">OutcomeEvaluation</a></code>
+
+Methods:
+
+- <code title="get /agents/sessions/{session_id}/outcomes/{outcome_id}/evaluations/{evaluation_id}">client.beta.agents.sessions.outcomeEvaluations.<a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">retrieve</a>(evaluationID, { ...params }) -> OutcomeEvaluation</code>
+- <code title="get /agents/sessions/{session_id}/outcomes/{outcome_id}/evaluations">client.beta.agents.sessions.outcomeEvaluations.<a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">list</a>(outcomeID, { ...params }) -> OutcomeEvaluationsPage</code>
+
 ### HistoryStores
 
 Types:
