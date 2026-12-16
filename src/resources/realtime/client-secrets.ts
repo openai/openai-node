@@ -32,10 +32,29 @@ export class ClientSecrets extends APIResource {
    * Returns the created client secret and the effective session object. The client
    * secret is a string that looks like `ek_1234`.
    *
+   * The example uses manual turns for live transcription. After each turn, send
+   * `input_audio_buffer.commit` and then `response.create` to trigger a reply. For
+   * automatic replies, omit the optional input transcription and turn detection
+   * settings.
+   *
    * @example
    * ```ts
    * const clientSecret =
-   *   await client.realtime.clientSecrets.create();
+   *   await client.realtime.clientSecrets.create({
+   *     session: {
+   *       type: 'realtime',
+   *       model: 'gpt-realtime-2.1',
+   *       audio: {
+   *         input: {
+   *           transcription: {
+   *             model: 'gpt-live-transcribe',
+   *             languages: ['en'],
+   *           },
+   *           turn_detection: null,
+   *         },
+   *       },
+   *     },
+   *   });
    * ```
    */
   create(body: ClientSecretCreateParams, options?: RequestOptions): APIPromise<ClientSecretCreateResponse> {
@@ -119,6 +138,21 @@ export interface RealtimeSessionCreateResponse {
    *   Announced shutdown date: 2027-01-20. See
    *   https://developers.openai.com/api/docs/deprecations for details and
    *   recommended replacements.
+   * - "gpt-realtime-2": Announced shutdown date: 2027-06-01. See
+   *   https://developers.openai.com/api/docs/deprecations for details and
+   *   recommended replacements.
+   * - "gpt-4o-realtime-preview", "gpt-4o-realtime-preview-2024-12-17",
+   *   "gpt-4o-realtime-preview-2025-06-03", "gpt-4o-mini-realtime-preview",
+   *   "gpt-4o-mini-realtime-preview-2024-12-17": Announced shutdown date:
+   *   2026-05-07. See https://developers.openai.com/api/docs/deprecations for
+   *   details and recommended replacements.
+   * - "gpt-4o-realtime-preview-2024-10-01": Announced shutdown date: 2025-10-10. See
+   *   https://developers.openai.com/api/docs/deprecations for details and
+   *   recommended replacements.
+   * - "gpt-realtime-mini-2025-10-06", "gpt-audio-mini-2025-10-06": Announced
+   *   shutdown date: 2026-07-23. See
+   *   https://developers.openai.com/api/docs/deprecations for details and
+   *   recommended replacements.
    */
   model?:
     | (string & {})
@@ -160,7 +194,7 @@ export interface RealtimeSessionCreateResponse {
   prompt?: ResponsesAPI.ResponsePrompt | null;
 
   /**
-   * Configuration for reasoning-capable Realtime models such as `gpt-realtime-2`.
+   * Configuration for reasoning-capable Realtime models such as `gpt-realtime-2.1`.
    */
   reasoning?: RealtimeAPI.RealtimeReasoning;
 
@@ -238,7 +272,7 @@ export namespace RealtimeSessionCreateResponse {
       transcription?: RealtimeAPI.AudioTranscription;
 
       /**
-       * Configuration for turn detection, ether Server VAD or Semantic VAD. This can be
+       * Configuration for turn detection, either Server VAD or Semantic VAD. This can be
        * set to `null` to turn off, in which case the client must manually trigger model
        * response.
        *
@@ -252,8 +286,8 @@ export namespace RealtimeSessionCreateResponse {
        * wait longer for the user to continue speaking. This can be useful for more
        * natural conversations, but may have a higher latency.
        *
-       * For `gpt-realtime-whisper` transcription sessions, turn detection must be set to
-       * `null`; VAD is not supported.
+       * For `gpt-live-transcribe` or `gpt-realtime-whisper` transcription sessions, turn
+       * detection must be set to `null`. These models do not support VAD.
        */
       turn_detection?: Input.ServerVad | Input.SemanticVad | null;
     }
@@ -650,7 +684,8 @@ export interface RealtimeTranscriptionSessionCreateResponse {
    * Additional fields to include in server outputs.
    *
    * - `item.input_audio_transcription.logprobs`: Include logprobs for input audio
-   *   transcription.
+   *   transcription on supported models. Omit this option with
+   *   `gpt-live-transcribe`.
    */
   include?: Array<'item.input_audio_transcription.logprobs'>;
 }
@@ -678,10 +713,8 @@ export namespace RealtimeTranscriptionSessionCreateResponse {
       transcription?: RealtimeAPI.AudioTranscription;
 
       /**
-       * Configuration for turn detection. Can be set to `null` to turn off. Server VAD
-       * means that the model will detect the start and end of speech based on audio
-       * volume and respond at the end of user speech. For `gpt-realtime-whisper`, this
-       * must be `null`; VAD is not supported.
+       * On supported models, server VAD detects the start and end of speech based on
+       * audio volume and responds at the end of a turn.
        */
       turn_detection?: ClientSecretsAPI.RealtimeTranscriptionSessionTurnDetection | null;
     }
@@ -710,10 +743,8 @@ export namespace RealtimeTranscriptionSessionCreateResponse {
 }
 
 /**
- * Configuration for turn detection. Can be set to `null` to turn off. Server VAD
- * means that the model will detect the start and end of speech based on audio
- * volume and respond at the end of user speech. For `gpt-realtime-whisper`, this
- * must be `null`; VAD is not supported.
+ * On supported models, server VAD detects the start and end of speech based on
+ * audio volume and responds at the end of a turn.
  */
 export interface RealtimeTranscriptionSessionTurnDetection {
   /**

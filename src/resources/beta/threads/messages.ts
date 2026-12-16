@@ -28,7 +28,10 @@ function resolveResourceRequestOptions(
  */
 export class Messages extends APIResource {
   /**
-   * Create a message.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Create a message.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -45,7 +48,10 @@ export class Messages extends APIResource {
   }
 
   /**
-   * Retrieve a message.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Retrieve a message.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -62,7 +68,10 @@ export class Messages extends APIResource {
   }
 
   /**
-   * Modifies a message.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Modifies a message.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -80,7 +89,10 @@ export class Messages extends APIResource {
   }
 
   /**
-   * Returns a list of messages for a given thread.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Returns a list of messages for a given thread.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -121,7 +133,10 @@ export class Messages extends APIResource {
   }
 
   /**
-   * Deletes a message.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Deletes a message.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */

@@ -23,7 +23,10 @@ function resolveResourceRequestOptions(
  */
 export class Steps extends APIResource {
   /**
-   * Retrieves a run step.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Retrieves a run step.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -41,7 +44,10 @@ export class Steps extends APIResource {
   }
 
   /**
-   * Returns a list of run steps belonging to a run.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Returns a list of run steps belonging to a run.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */

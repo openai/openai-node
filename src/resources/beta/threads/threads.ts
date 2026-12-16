@@ -96,7 +96,10 @@ export class Threads extends APIResource {
   messages: MessagesAPI.Messages = new MessagesAPI.Messages(this._client);
 
   /**
-   * Create a thread.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Create a thread.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -113,7 +116,10 @@ export class Threads extends APIResource {
   }
 
   /**
-   * Retrieves a thread.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Retrieves a thread.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -129,7 +135,10 @@ export class Threads extends APIResource {
   }
 
   /**
-   * Modifies a thread.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Modifies a thread.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -146,7 +155,10 @@ export class Threads extends APIResource {
   }
 
   /**
-   * Delete a thread.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Delete a thread.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -162,7 +174,10 @@ export class Threads extends APIResource {
   }
 
   /**
-   * Create a thread and run it in one request.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Create a thread and run it in one request.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */

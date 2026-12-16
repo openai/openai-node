@@ -23,7 +23,7 @@ describe('resource moderations', () => {
   test('create: required and optional params', async () => {
     await client.moderations.create({
       input: '...text to classify goes here...',
-      model: 'omni-moderation-2024-09-26',
+      model: 'omni-moderation-latest',
     });
   });
 });

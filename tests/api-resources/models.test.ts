@@ -32,7 +32,7 @@ describe('resource models', () => {
   });
 
   test('delete', async () => {
-    const responsePromise = client.models.delete('ft:gpt-4.1-mini-2025-04-14:acemeco:suffix:abc123');
+    const responsePromise = client.models.delete('YOUR_FINE_TUNED_MODEL_ID');
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
