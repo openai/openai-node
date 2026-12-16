@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "check-job-inputs": "node job-input-demo.ts",
     "errors": "node errors.ts",
     "raw-response": "node raw-response.ts",
     "retries": "node retries.ts",
