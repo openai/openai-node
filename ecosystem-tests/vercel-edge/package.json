@@ -47,6 +47,7 @@
     "@vercel/fun": {
       "@tootallnate/once": "2.0.1",
       "path-to-regexp": "8.4.2",
+      "semver@7.5.4": "7.8.6",
       "tar": "7.5.21"
     },
     "@vercel/hono": {
@@ -59,6 +60,9 @@
       "js-yaml": "5.4.1",
       "minimatch": "10.2.5",
       "smol-toml": "1.9.0"
+    },
+    "@vercel/redwood": {
+      "semver@6.3.1": "6.3.2"
     },
     "@vercel/remix-builder": {
       "path-to-regexp": "6.3.0"
