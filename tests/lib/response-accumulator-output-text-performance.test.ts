@@ -310,6 +310,42 @@ describe('canonical streamed response output text', () => {
     expect(prefixSum).not.toHaveBeenCalled();
   });
 
+  test.each([32, 256])(
+    'keeps text reads linear across metadata-only progress with %i parts',
+    async (count) => {
+      const work = measureWork('text');
+      const events = [created(), outputFrame('added', 0, message(0))];
+      for (let i = 0; i < count; i += 1) {
+        events.push(contentFrame('added', 0, i, text('a')));
+      }
+      for (let i = 0; i < count; i += 1) {
+        events.push(
+          textFrame('delta', 0, count - 1, 'x'),
+          frame('response.in_progress', {
+            response: { id: 'resp_123', output: [], metadata: { step: String(i) } },
+          }),
+        );
+      }
+
+      const final = await stream(events);
+      expect(final.output_text).toBe('a'.repeat(count) + 'x'.repeat(count));
+      expect(final.metadata).toEqual({ step: String(count - 1) });
+      expect(work.count).toBeGreaterThanOrEqual(count);
+      expect(work.count).toBeLessThanOrEqual(events.length * 8);
+    },
+  );
+
+  test.each(['', 'supplied'])('honors explicit progress text %j after a deferred delta', async (value) => {
+    const final = await stream([
+      created([first()]),
+      textFrame('delta', 0, 0, '!'),
+      frame('response.in_progress', { response: { id: 'resp_123' } }),
+      frame('response.in_progress', { response: response([], value) }),
+    ]);
+    expect(firstText(final).text).toBe('A!');
+    expect(final.output_text).toBe(value);
+  });
+
   test('an empty delta still canonicalizes supplied aggregate text at EOF', async () => {
     const final = await stream([created([first()], 'supplied'), textFrame('delta', 0, 0, '')]);
     expect(final.output_text).toBe('A');

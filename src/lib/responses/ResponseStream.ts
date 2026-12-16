@@ -221,8 +221,8 @@ export class ResponseStream<ParsedT = null>
     this.#unfinishedOutput.clear();
   }
 
-  // Delta listeners see the current content part. Only lifecycle transitions
-  // and finalization need the combined text across all parts in wire order.
+  // Delta listeners see the current content part. Only output replacements,
+  // terminal events and finalization need the combined text in wire order.
   #flushOutputText() {
     const context = this.#accumulatorContext;
     if (context.deferOutputText && this.#currentResponseSnapshot) {
@@ -234,15 +234,19 @@ export class ResponseStream<ParsedT = null>
   }
 
   #prepareEvent(event: ResponseStreamEvent): ResponseStreamEvent | null {
+    const terminal =
+      event.type === 'response.completed' ||
+      event.type === 'response.failed' ||
+      event.type === 'response.incomplete';
     if (
       event.type === 'response.created' ||
       event.type === 'response.queued' ||
       event.type === 'response.in_progress' ||
-      event.type === 'response.completed' ||
-      event.type === 'response.failed' ||
-      event.type === 'response.incomplete'
+      terminal
     ) {
-      this.#flushOutputText();
+      if (terminal) {
+        this.#flushOutputText();
+      }
       if (!hasOwn(event, 'response')) {
         throw new OpenAIError('Lifecycle events require their own response field.');
       }
@@ -270,11 +274,7 @@ export class ResponseStream<ParsedT = null>
           output = [];
         }
         response = { ...response, output };
-        if (
-          event.type === 'response.completed' ||
-          event.type === 'response.failed' ||
-          event.type === 'response.incomplete'
-        ) {
+        if (terminal) {
           addOutputText(response);
         }
       }
@@ -440,6 +440,11 @@ export class ResponseStream<ParsedT = null>
       return false;
     }
     const suppliedText = hasOwn(incoming, 'output_text') ? incoming.output_text : undefined;
+    // Metadata-only updates retain the same private output. Keep any pending
+    // text deferred instead of rereading every part between successive deltas.
+    if (incoming.output.length !== 0 || suppliedText != null) {
+      this.#flushOutputText();
+    }
     if (incoming.output.length !== 0) {
       // The temporary response validates only the supplied items. Its derived
       // output_text is not the aggregate for the retained full response.
