@@ -32,13 +32,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Vaults extends APIResource {
   credentials: CredentialsAPI.Credentials = new CredentialsAPI.Credentials(this._client);
 
@@ -54,7 +47,7 @@ export class Vaults extends APIResource {
   create(body: VaultCreateParams | null | undefined = {}, options?: RequestOptions): APIPromise<Vault> {
     return this._client.post(
       '/vaults',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -77,7 +70,7 @@ export class Vaults extends APIResource {
   retrieve(vaultID: string, options?: RequestOptions): APIPromise<Vault> {
     return this._client.get(
       path`/vaults/${vaultID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -101,7 +94,7 @@ export class Vaults extends APIResource {
   update(vaultID: string, body: VaultUpdateParams, options?: RequestOptions): APIPromise<Vault> {
     return this._client.post(
       path`/vaults/${vaultID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -144,7 +137,7 @@ export class Vaults extends APIResource {
     return this._client.getAPIList(
       '/vaults',
       CursorPage<Vault>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -167,7 +160,7 @@ export class Vaults extends APIResource {
   delete(vaultID: string, options?: RequestOptions): APIPromise<VaultDeleted> {
     return this._client.delete(
       path`/vaults/${vaultID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },

@@ -11,13 +11,6 @@ import {
   type QueryRequestOptions,
 } from '../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class ExternalStorage extends APIResource {
   /**
    * Register one customer-managed external storage configuration.
@@ -53,7 +46,7 @@ export class ExternalStorage extends APIResource {
   ): APIPromise<ExternalStorageConfiguration> {
     return this._client.post(
       '/organization/external_storage',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -75,7 +68,7 @@ export class ExternalStorage extends APIResource {
   retrieve(externalStorageID: string, options?: RequestOptions): APIPromise<ExternalStorageConfiguration> {
     return this._client.get(
       path`/organization/external_storage/${externalStorageID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -117,7 +110,7 @@ export class ExternalStorage extends APIResource {
     return this._client.getAPIList(
       '/organization/external_storage',
       CursorPage<ExternalStorageConfiguration>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -142,7 +135,7 @@ export class ExternalStorage extends APIResource {
   delete(externalStorageID: string, options?: RequestOptions): APIPromise<ExternalStorageDeleted> {
     return this._client.delete(
       path`/organization/external_storage/${externalStorageID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -163,7 +156,7 @@ export class ExternalStorage extends APIResource {
   validate(externalStorageID: string, options?: RequestOptions): APIPromise<ExternalStorageConfiguration> {
     return this._client.post(
       path`/organization/external_storage/${externalStorageID}/validate`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),

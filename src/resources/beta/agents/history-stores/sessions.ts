@@ -13,13 +13,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Sessions extends APIResource {
   /**
    * List sessions enrolled in a history store.
@@ -57,7 +50,7 @@ export class Sessions extends APIResource {
     return this._client.getAPIList(
       path`/agents/history_stores/${storeID}/sessions`,
       TokenPage<AgentsAPI.AgentSession>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),

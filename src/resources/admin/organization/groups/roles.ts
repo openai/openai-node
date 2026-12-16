@@ -12,13 +12,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Roles extends APIResource {
   /**
    * Assigns an organization role to a group within the organization.
@@ -35,7 +28,7 @@ export class Roles extends APIResource {
   create(groupID: string, body: RoleCreateParams, options?: RequestOptions): APIPromise<RoleCreateResponse> {
     return this._client.post(
       path`/organization/groups/${groupID}/roles`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -63,7 +56,7 @@ export class Roles extends APIResource {
     const { group_id } = params;
     return this._client.get(
       path`/organization/groups/${group_id}/roles/${roleID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -106,7 +99,7 @@ export class Roles extends APIResource {
     return this._client.getAPIList(
       path`/organization/groups/${groupID}/roles`,
       NextCursorPage<RoleListResponse>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -130,7 +123,7 @@ export class Roles extends APIResource {
     const { group_id } = params;
     return this._client.delete(
       path`/organization/groups/${group_id}/roles/${roleID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),

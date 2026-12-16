@@ -17,13 +17,6 @@ import {
   type QueryRequestOptions,
 } from '../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Manage conversations and conversation items.
  */
@@ -39,7 +32,7 @@ export class Items extends APIResource {
     const { include, ...body } = params;
     return this._client.post(
       path`/conversations/${conversationID}/items`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query: { include },
         body,
         ...options,
@@ -59,7 +52,7 @@ export class Items extends APIResource {
     const { conversation_id, ...query } = params;
     return this._client.get(
       path`/conversations/${conversation_id}/items/${itemID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -97,7 +90,7 @@ export class Items extends APIResource {
     return this._client.getAPIList(
       path`/conversations/${conversationID}/items`,
       ConversationCursorPage<ConversationItem>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -116,7 +109,10 @@ export class Items extends APIResource {
     const { conversation_id } = params;
     return this._client.delete(
       path`/conversations/${conversation_id}/items/${itemID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 }

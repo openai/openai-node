@@ -18,13 +18,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class ServiceAccounts extends APIResource {
   apiKeys: APIKeysAPI.APIKeys = new APIKeysAPI.APIKeys(this._client);
 
@@ -48,7 +41,7 @@ export class ServiceAccounts extends APIResource {
   ): APIPromise<ServiceAccountCreateResponse> {
     return this._client.post(
       path`/organization/projects/${projectID}/service_accounts`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -76,7 +69,7 @@ export class ServiceAccounts extends APIResource {
     const { project_id } = params;
     return this._client.get(
       path`/organization/projects/${project_id}/service_accounts/${serviceAccountID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -103,7 +96,7 @@ export class ServiceAccounts extends APIResource {
     const { project_id, ...body } = params;
     return this._client.post(
       path`/organization/projects/${project_id}/service_accounts/${serviceAccountID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -147,7 +140,7 @@ export class ServiceAccounts extends APIResource {
     return this._client.getAPIList(
       path`/organization/projects/${projectID}/service_accounts`,
       ConversationCursorPage<ProjectServiceAccount>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -178,7 +171,7 @@ export class ServiceAccounts extends APIResource {
     const { project_id } = params;
     return this._client.delete(
       path`/organization/projects/${project_id}/service_accounts/${serviceAccountID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),

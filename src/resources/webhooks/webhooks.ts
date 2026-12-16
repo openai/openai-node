@@ -15,13 +15,6 @@ import {
   type QueryRequestOptions,
 } from '../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Webhooks extends APIResource {
   eventTypes: EventTypesAPI.EventTypes = new EventTypesAPI.EventTypes(this._client);
 
@@ -41,7 +34,7 @@ export class Webhooks extends APIResource {
   create(body: WebhookCreateParams, options?: RequestOptions): APIPromise<WebhookEndpointWithSecret> {
     return this._client.post(
       '/webhook_endpoints',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -62,7 +55,10 @@ export class Webhooks extends APIResource {
   retrieve(webhookEndpointID: string, options?: RequestOptions): APIPromise<WebhookEndpoint> {
     return this._client.get(
       path`/webhook_endpoints/${webhookEndpointID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -81,7 +77,7 @@ export class Webhooks extends APIResource {
   ): APIPromise<WebhookEndpoint> {
     return this._client.post(
       path`/webhook_endpoints/${webhookEndpointID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -118,7 +114,7 @@ export class Webhooks extends APIResource {
     return this._client.getAPIList(
       '/webhook_endpoints',
       CursorPage<WebhookEndpoint>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -139,7 +135,10 @@ export class Webhooks extends APIResource {
   delete(webhookEndpointID: string, options?: RequestOptions): APIPromise<DeletedWebhookEndpoint> {
     return this._client.delete(
       path`/webhook_endpoints/${webhookEndpointID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -159,7 +158,7 @@ export class Webhooks extends APIResource {
   ): APIPromise<WebhookEndpointWithSecret> {
     return this._client.post(
       path`/webhook_endpoints/${webhookEndpointID}/rotate_secret`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -185,7 +184,7 @@ export class Webhooks extends APIResource {
   ): APIPromise<WebhookEndpointTestResult> {
     return this._client.post(
       path`/webhook_endpoints/${webhookEndpointID}/test`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },

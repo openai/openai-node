@@ -11,13 +11,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Traces extends APIResource {
   /**
    * Lists published root-turn traces as OTLP JSON, ordered by turn creation time and
@@ -60,7 +53,7 @@ export class Traces extends APIResource {
     return this._client.getAPIList(
       path`/agents/sessions/${sessionID}/traces`,
       CursorPage<SessionTrace>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),

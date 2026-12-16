@@ -9,13 +9,6 @@ import { buildHeaders } from '../../../../internal/headers';
 import { RequestOptions } from '../../../../internal/request-options';
 import { path } from '../../../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Build Assistants that can call models and use tools.
  *
@@ -34,7 +27,7 @@ export class Steps extends APIResource {
     const { thread_id, run_id, ...query } = params;
     return this._client.get(
       path`/threads/${thread_id}/runs/${run_id}/steps/${stepID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -56,7 +49,7 @@ export class Steps extends APIResource {
     return this._client.getAPIList(
       path`/threads/${thread_id}/runs/${runID}/steps`,
       CursorPage<RunStep>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),

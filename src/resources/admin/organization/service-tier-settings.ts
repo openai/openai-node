@@ -5,13 +5,6 @@ import * as ServiceTierSettingsAPI from './projects/service-tier-settings';
 import { APIPromise } from '../../../core/api-promise';
 import { RequestOptions } from '../../../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class ServiceTierSettings extends APIResource {
   /**
    * Retrieve the enabled tiers for the organization bound to the Admin API key.
@@ -25,7 +18,7 @@ export class ServiceTierSettings extends APIResource {
   retrieve(options?: RequestOptions): APIPromise<OrganizationServiceTierSettings> {
     return this._client.get(
       '/organization/service_tier_settings',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -51,7 +44,7 @@ export class ServiceTierSettings extends APIResource {
   ): APIPromise<OrganizationServiceTierSettings> {
     return this._client.post(
       '/organization/service_tier_settings',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },

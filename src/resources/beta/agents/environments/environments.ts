@@ -28,13 +28,6 @@ import {
 import type { OpenAI } from '../../../../client';
 import type { FinalRequestOptions } from '../../../../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Environments extends APIResource {
   files: FilesAPI.Files = new FilesAPI.Files(this._client);
   templates: TemplatesAPI.Templates = new TemplatesAPI.Templates(this._client);
@@ -55,7 +48,7 @@ export class Environments extends APIResource {
     const { 'Idempotency-Key': idempotencyKey, ...body } = params;
     return this._client.post(
       '/agents/environments',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([
@@ -86,7 +79,7 @@ export class Environments extends APIResource {
   retrieve(environmentID: string, options?: RequestOptions): APIPromise<EnvironmentInfo> {
     return this._client.get(
       path`/agents/environments/${environmentID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -130,7 +123,7 @@ export class Environments extends APIResource {
     return this._client.getAPIList(
       '/agents/environments',
       EnvironmentInfosPage,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),

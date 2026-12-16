@@ -13,13 +13,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Items extends APIResource {
   /**
    * Lists items produced by the session's root agent, including its interactions
@@ -59,7 +52,7 @@ export class Items extends APIResource {
     return this._client.getAPIList(
       path`/agents/sessions/${sessionID}/items`,
       CursorPage<AgentsAPI.AgentSessionItem>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),

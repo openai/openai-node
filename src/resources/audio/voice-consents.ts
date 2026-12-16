@@ -13,13 +13,6 @@ import {
   type QueryRequestOptions,
 } from '../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Turn audio into text or text into audio.
  */
@@ -40,7 +33,7 @@ export class VoiceConsents extends APIResource {
   create(body: VoiceConsentCreateParams, options?: RequestOptions): APIPromise<VoiceConsent> {
     return this._client.post(
       '/audio/voice_consents',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         multipartFormRequestOptions({ body, ...options, __security: { bearerAuth: true } }, this._client),
       ),
     );
@@ -58,7 +51,10 @@ export class VoiceConsents extends APIResource {
   retrieve(consentID: string, options?: RequestOptions): APIPromise<VoiceConsent> {
     return this._client.get(
       path`/audio/voice_consents/${consentID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -81,7 +77,7 @@ export class VoiceConsents extends APIResource {
   ): APIPromise<VoiceConsent> {
     return this._client.post(
       path`/audio/voice_consents/${consentID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -118,7 +114,7 @@ export class VoiceConsents extends APIResource {
     return this._client.getAPIList(
       '/audio/voice_consents',
       CursorPage<VoiceConsent>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -138,7 +134,10 @@ export class VoiceConsents extends APIResource {
   delete(consentID: string, options?: RequestOptions): APIPromise<VoiceConsentDeleted> {
     return this._client.delete(
       path`/audio/voice_consents/${consentID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 }

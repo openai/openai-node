@@ -13,13 +13,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Invocations extends APIResource {
   /**
    * Queues a manual delivery without changing the saved schedule.
@@ -35,7 +28,7 @@ export class Invocations extends APIResource {
   create(automationID: string, options?: RequestOptions): APIPromise<AutomationInvocation> {
     return this._client.post(
       path`/agents/automations/${automationID}/invocations`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -63,7 +56,7 @@ export class Invocations extends APIResource {
     const { automation_id } = params;
     return this._client.get(
       path`/agents/automations/${automation_id}/invocations/${invocationID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -107,7 +100,7 @@ export class Invocations extends APIResource {
     return this._client.getAPIList(
       path`/agents/automations/${automationID}/invocations`,
       CursorPage<AutomationInvocation>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),

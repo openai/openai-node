@@ -18,13 +18,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Subagents extends APIResource {
   items: ItemsAPI.Items = new ItemsAPI.Items(this._client);
   turns: TurnsAPI.Turns = new TurnsAPI.Turns(this._client);
@@ -50,7 +43,7 @@ export class Subagents extends APIResource {
     const { session_id } = params;
     return this._client.get(
       path`/agents/sessions/${session_id}/subagents/${subagentID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -95,7 +88,7 @@ export class Subagents extends APIResource {
     return this._client.getAPIList(
       path`/agents/sessions/${sessionID}/subagents`,
       CursorPage<AgentsAPI.Subagent>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),

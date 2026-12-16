@@ -23,13 +23,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class WorkloadIdentityProviders extends APIResource {
   federationRules: FederationRulesAPI.FederationRules = new FederationRulesAPI.FederationRules(this._client);
 
@@ -55,7 +48,7 @@ export class WorkloadIdentityProviders extends APIResource {
   ): APIPromise<WorkloadIdentityProvider> {
     return this._client.post(
       '/organization/workload_identity_providers',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -80,7 +73,7 @@ export class WorkloadIdentityProviders extends APIResource {
   ): APIPromise<WorkloadIdentityProvider> {
     return this._client.get(
       path`/organization/workload_identity_providers/${workloadIdentityProviderID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -105,7 +98,7 @@ export class WorkloadIdentityProviders extends APIResource {
   ): APIPromise<WorkloadIdentityProvider> {
     return this._client.post(
       path`/organization/workload_identity_providers/${workloadIdentityProviderID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -145,7 +138,7 @@ export class WorkloadIdentityProviders extends APIResource {
     return this._client.getAPIList(
       '/organization/workload_identity_providers',
       CursorPage<WorkloadIdentityProvider>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -170,7 +163,7 @@ export class WorkloadIdentityProviders extends APIResource {
   ): APIPromise<WorkloadIdentityProviderDeleted> {
     return this._client.delete(
       path`/organization/workload_identity_providers/${workloadIdentityProviderID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),

@@ -24,13 +24,6 @@ import {
   type QueryRequestOptions,
 } from '../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Manage and run evals in the OpenAI platform.
  *
@@ -52,7 +45,7 @@ export class Runs extends APIResource {
   create(evalID: string, body: RunCreateParams, options?: RequestOptions): APIPromise<RunCreateResponse> {
     return this._client.post(
       path`/evals/${evalID}/runs`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -76,7 +69,10 @@ export class Runs extends APIResource {
     const { eval_id } = params;
     return this._client.get(
       path`/evals/${eval_id}/runs/${runID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -115,7 +111,7 @@ export class Runs extends APIResource {
     return this._client.getAPIList(
       path`/evals/${evalID}/runs`,
       CursorPage<RunListResponse>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -135,7 +131,10 @@ export class Runs extends APIResource {
     const { eval_id } = params;
     return this._client.delete(
       path`/evals/${eval_id}/runs/${runID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -151,7 +150,10 @@ export class Runs extends APIResource {
     const { eval_id } = params;
     return this._client.post(
       path`/evals/${eval_id}/runs/${runID}/cancel`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 }

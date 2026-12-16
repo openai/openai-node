@@ -5,13 +5,6 @@ import { APIPromise } from '../../../../core/api-promise';
 import { RequestOptions } from '../../../../internal/request-options';
 import { path } from '../../../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class TextWatermarking extends APIResource {
   /**
    * Get a project's effective text watermarking model selection. If the project
@@ -32,7 +25,7 @@ export class TextWatermarking extends APIResource {
   retrieve(projectID: string, options?: RequestOptions): APIPromise<ProjectTextWatermarking> {
     return this._client.get(
       path`/organization/projects/${projectID}/text_watermarking`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -75,7 +68,7 @@ export class TextWatermarking extends APIResource {
   ): APIPromise<ProjectTextWatermarking> {
     return this._client.post(
       path`/organization/projects/${projectID}/text_watermarking`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },

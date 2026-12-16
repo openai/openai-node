@@ -9,13 +9,6 @@ import { RequestOptions } from '../../internal/request-options';
 import { path } from '../../internal/utils/path';
 import { encodedMultipartFormRequestOptions } from '../../internal/multipart-encoding';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Calls extends APIResource {
   /**
    * Create a new Realtime API call over WebRTC and receive the SDP answer needed to
@@ -49,7 +42,7 @@ export class Calls extends APIResource {
   create(body: CallCreateParams, options?: RequestOptions): APIPromise<Response> {
     return this._client.post(
       '/realtime/calls',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         encodedMultipartFormRequestOptions(
           {
             body,
@@ -98,7 +91,7 @@ export class Calls extends APIResource {
   accept(callID: string, body: CallAcceptParams, options?: RequestOptions): APIPromise<void> {
     return this._client.post(
       path`/realtime/calls/${callID}/accept`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
@@ -118,7 +111,7 @@ export class Calls extends APIResource {
   hangup(callID: string, options?: RequestOptions): APIPromise<void> {
     return this._client.post(
       path`/realtime/calls/${callID}/hangup`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -139,7 +132,7 @@ export class Calls extends APIResource {
   refer(callID: string, body: CallReferParams, options?: RequestOptions): APIPromise<void> {
     return this._client.post(
       path`/realtime/calls/${callID}/refer`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
@@ -163,7 +156,7 @@ export class Calls extends APIResource {
   ): APIPromise<void> {
     return this._client.post(
       path`/realtime/calls/${callID}/reject`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),

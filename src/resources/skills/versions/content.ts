@@ -6,13 +6,6 @@ import { buildHeaders } from '../../../internal/headers';
 import { RequestOptions } from '../../../internal/request-options';
 import { path } from '../../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Content extends APIResource {
   /**
    * Download a skill version zip bundle.
@@ -21,7 +14,7 @@ export class Content extends APIResource {
     const { skill_id } = params;
     return this._client.get(
       path`/skills/${skill_id}/versions/${version}/content`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ Accept: 'application/binary' }, options?.headers]),
         __security: { bearerAuth: true },

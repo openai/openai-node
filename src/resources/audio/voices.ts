@@ -7,13 +7,6 @@ import { RequestOptions } from '../../internal/request-options';
 import { multipartFormRequestOptions } from '../../internal/uploads';
 import { path } from '../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Turn audio into text or text into audio.
  */
@@ -43,7 +36,7 @@ export class Voices extends APIResource {
   create(body: VoiceCreateParams, options?: RequestOptions): APIPromise<Voice> {
     return this._client.post(
       '/audio/voices',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         multipartFormRequestOptions({ body, ...options, __security: { bearerAuth: true } }, this._client),
       ),
     );
@@ -69,7 +62,10 @@ export class Voices extends APIResource {
   delete(voiceID: string, options?: RequestOptions): APIPromise<VoiceDeleted> {
     return this._client.delete(
       path`/audio/voices/${voiceID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 }

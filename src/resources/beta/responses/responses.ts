@@ -18,13 +18,6 @@ import {
   type QueryRequestOptions,
 } from '../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
@@ -76,7 +69,7 @@ export class Responses extends APIResource {
     const { betas, ...body } = params;
     return this._client.post(
       '/responses?beta=true',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         withBodyFinalization(
           {
             body,
@@ -141,7 +134,7 @@ export class Responses extends APIResource {
     const { betas, ...query } = params ?? {};
     return this._client.get(
       path`/responses/${responseID}?beta=true`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([
@@ -172,7 +165,7 @@ export class Responses extends APIResource {
     const { betas } = params ?? {};
     return this._client.delete(
       path`/responses/${responseID}?beta=true`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([
           {
@@ -206,7 +199,7 @@ export class Responses extends APIResource {
     const { betas } = params ?? {};
     return this._client.post(
       path`/responses/${responseID}/cancel?beta=true`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([
           { ...(betas?.toString() != null ? { 'openai-beta': betas?.toString() } : undefined) },
@@ -237,7 +230,7 @@ export class Responses extends APIResource {
     const { betas, ...body } = params;
     return this._client.post(
       '/responses/compact?beta=true',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([

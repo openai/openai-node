@@ -16,13 +16,6 @@ import {
   type QueryRequestOptions,
 } from '../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
@@ -46,7 +39,7 @@ export class Files extends APIResource {
   ): APIPromise<FileCreateResponse> {
     return this._client.post(
       path`/containers/${containerID}/files`,
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         maybeMultipartFormRequestOptions(
           withBodyFinalization(
             { body, ...options, __security: { bearerAuth: true } },
@@ -69,7 +62,10 @@ export class Files extends APIResource {
     const { container_id } = params;
     return this._client.get(
       path`/containers/${container_id}/files/${fileID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -99,7 +95,7 @@ export class Files extends APIResource {
     return this._client.getAPIList(
       path`/containers/${containerID}/files`,
       CursorPage<FileListResponse>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -114,7 +110,7 @@ export class Files extends APIResource {
     const { container_id } = params;
     return this._client.delete(
       path`/containers/${container_id}/files/${fileID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
         __security: { bearerAuth: true },

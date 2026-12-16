@@ -30,13 +30,6 @@ import {
 } from '../../lib/ResponsesParser';
 import { ResponseStream, ResponseStreamParams } from '../../lib/responses/ResponseStream';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
@@ -88,7 +81,7 @@ export class Responses extends APIResource {
     return (
       this._client.post(
         '/responses',
-        resolveResourceRequestOptions(options, (options) =>
+        Promise.resolve(options).then<RequestOptions>((options) =>
           withBodyFinalization(
             { body, ...options, stream: body.stream ?? false, __security: { bearerAuth: true } },
             { streamFromBody: true },
@@ -147,7 +140,7 @@ export class Responses extends APIResource {
     return (
       this._client.get(
         path`/responses/${responseID}`,
-        resolveResourceRequestOptions(options, (options) => ({
+        Promise.resolve(options).then<RequestOptions>((options) => ({
           query,
           ...options,
           stream: query?.stream ?? false,
@@ -175,7 +168,7 @@ export class Responses extends APIResource {
   delete(responseID: string, options?: RequestOptions): APIPromise<void> {
     return this._client.delete(
       path`/responses/${responseID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -198,7 +191,10 @@ export class Responses extends APIResource {
   cancel(responseID: string, options?: RequestOptions): APIPromise<Response> {
     return this._client.post(
       path`/responses/${responseID}/cancel`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -220,7 +216,7 @@ export class Responses extends APIResource {
   compact(body: ResponseCompactParams, options?: RequestOptions): APIPromise<CompactedResponse> {
     return this._client.post(
       '/responses/compact',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },

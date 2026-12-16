@@ -13,13 +13,6 @@ import {
   type QueryRequestOptions,
 } from '../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Create large batches of API requests to run asynchronously.
  */
@@ -30,7 +23,7 @@ export class Batches extends APIResource {
   create(body: BatchCreateParams, options?: RequestOptions): APIPromise<Batch> {
     return this._client.post(
       '/batches',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -44,7 +37,10 @@ export class Batches extends APIResource {
   retrieve(batchID: string, options?: RequestOptions): APIPromise<Batch> {
     return this._client.get(
       path`/batches/${batchID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -69,7 +65,7 @@ export class Batches extends APIResource {
     return this._client.getAPIList(
       '/batches',
       CursorPage<Batch>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -85,7 +81,10 @@ export class Batches extends APIResource {
   cancel(batchID: string, options?: RequestOptions): APIPromise<Batch> {
     return this._client.post(
       path`/batches/${batchID}/cancel`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 }
