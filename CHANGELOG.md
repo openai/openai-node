@@ -1,5 +1,42 @@
 # Changelog
 
+## [7.75.0](https://github.com/openai/openai-node/compare/v7.74.1...v7.75.0) (2026-12-16)
+
+
+### Features
+
+* **api:** add gpt-6.3-astra-law to Responses models ([#3283](https://github.com/openai/openai-node/issues/3283)) ([6f6e6ba](https://github.com/openai/openai-node/commit/6f6e6baf0fe48069fcd5d09d514c922328ef2aca))
+* **api:** filter agent sessions by fleet ([#3293](https://github.com/openai/openai-node/issues/3293)) ([1b805cf](https://github.com/openai/openai-node/commit/1b805cff6b84048cf861f0bf54bfa0be580f133c))
+* **api:** support agent budget percentage events ([#3299](https://github.com/openai/openai-node/issues/3299)) ([7f675c8](https://github.com/openai/openai-node/commit/7f675c82e2a3b4d66623d821e3499e6c2e4be526))
+* **api:** support image results in web search ([#3282](https://github.com/openai/openai-node/issues/3282)) ([6a92398](https://github.com/openai/openai-node/commit/6a923981419821c963f167b95caa5195b0bd5bd5))
+* **api:** support prompt cache breakpoints for video inputs ([#3289](https://github.com/openai/openai-node/issues/3289)) ([bf19443](https://github.com/openai/openai-node/commit/bf194436ddf79b33dc0ced09e2a6abe2efb2eb74))
+
+
+### Bug Fixes
+
+* **api:** clarify model choices for chat, audio and images ([#3297](https://github.com/openai/openai-node/issues/3297)) ([1c41956](https://github.com/openai/openai-node/commit/1c419565ab1d34af470e002e9f9ee9336183bd6f))
+* **deps-dev:** bump @types/node from 26.6.6 to 26.6.11 ([#3277](https://github.com/openai/openai-node/issues/3277)) ([9bad420](https://github.com/openai/openai-node/commit/9bad420084120aadc72824042227539712357df8))
+* **deps-dev:** bump google-auth-library from 11.3.3 to 11.3.4 ([#3274](https://github.com/openai/openai-node/issues/3274)) ([3ee7b8b](https://github.com/openai/openai-node/commit/3ee7b8b583e3edd30586b57145cdce9732bda47f))
+* **deps-dev:** bump oxfmt from 0.75.0 to 0.81.0 ([#3275](https://github.com/openai/openai-node/issues/3275)) ([f843415](https://github.com/openai/openai-node/commit/f843415b7898fef023a5958edc0e085c62126605))
+* **deps:** bump @smithy/signature-v4 from 5.7.5 to 5.7.6 ([#3276](https://github.com/openai/openai-node/issues/3276)) ([7a1e136](https://github.com/openai/openai-node/commit/7a1e1365a13f0b7e09f7b9891d6aa323aa5e6a34))
+* **deps:** bump dotenv from 18.0.9 to 18.0.10 ([#3278](https://github.com/openai/openai-node/issues/3278)) ([3a9c8e1](https://github.com/openai/openai-node/commit/3a9c8e1bd17468648a515b146ede4bb1a72385b5))
+* **deps:** update semver in the Vercel Edge fixture ([#3298](https://github.com/openai/openai-node/issues/3298)) ([2073330](https://github.com/openai/openai-node/commit/2073330d5c7859f8bb8f9e82204810c3e41a9be4))
+
+
+### Chores
+
+* **api:** clarify session review field ([#3292](https://github.com/openai/openai-node/issues/3292)) ([1b977fe](https://github.com/openai/openai-node/commit/1b977fe733768d2027c1b32c3c4faf32cb7ed218))
+* **api:** clarify when the API stores chat completions ([#3290](https://github.com/openai/openai-node/issues/3290)) ([6764757](https://github.com/openai/openai-node/commit/67647576cf13ced3d99b73d6a7ec2f64215339da))
+* **deps:** trim development and ecosystem test dependencies ([#3295](https://github.com/openai/openai-node/issues/3295)) ([ddfb5e0](https://github.com/openai/openai-node/commit/ddfb5e0fda6444af4f715bcc0958efdf8e3ff3a8))
+* migrate SDK tooling and fixtures to checked TypeScript ([#3296](https://github.com/openai/openai-node/issues/3296)) ([8498f54](https://github.com/openai/openai-node/commit/8498f54ced93d18a9a46fca94781960aa4b9be56))
+
+
+### Documentation
+
+* migrate Node examples off retired and deprecated models ([#3284](https://github.com/openai/openai-node/issues/3284)) ([dbf79b5](https://github.com/openai/openai-node/commit/dbf79b5ac45f14e00a85afd3d5a79622fcd857dc))
+* use GPT-6 Luna for Chat functions and GPT-6.3 Astra for agent sessions ([#3288](https://github.com/openai/openai-node/issues/3288)) ([c10babd](https://github.com/openai/openai-node/commit/c10babdab484735b56c76464a46c5ab9b18fce0b))
+* use GPT-6 Luna in remaining Chat tool examples ([#3291](https://github.com/openai/openai-node/issues/3291)) ([d679496](https://github.com/openai/openai-node/commit/d6794966d304d1ec3dd8583163e6c508f04d7946))
+
 ## [7.74.1](https://github.com/openai/openai-node/compare/v7.74.0...v7.74.1) (2026-12-14)
 
 
