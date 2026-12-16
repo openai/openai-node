@@ -2,7 +2,7 @@ import { URL } from 'node:url';
 import { createHmac, randomBytes } from 'node:crypto';
 import OpenAI from 'openai';
 import { readFileSync } from 'node:fs';
-import { expect, it, jest } from '@jest/globals';
+import { expect, it, vi } from 'vitest';
 import { uploadWebApiTestCases } from '../src/uploadWebApiTestCases.ts';
 import worker from '../src/worker.ts';
 
@@ -33,7 +33,7 @@ function signedRequest({
 function registerUploadHandlers({ assertionError, cleanupError }: { assertionError?: Error; cleanupError?: Error } = {}) {
 	const handlers = new Map<string, () => Promise<void>>();
 	const client = new OpenAI({ apiKey });
-	const create = jest.spyOn(client.files, 'create').mockRejectedValue(new Error('Unexpected upload'));
+	const create = vi.spyOn(client.files, 'create').mockRejectedValue(new Error('Unexpected upload'));
 	for (let index = 1; index <= 5; index += 1) {
 		create.mockResolvedValueOnce({
 			id: `file-${index}`,
@@ -45,7 +45,7 @@ function registerUploadHandlers({ assertionError, cleanupError }: { assertionErr
 			status: 'processed',
 		});
 	}
-	const remove = jest.spyOn(client.files, 'delete').mockResolvedValue({ id: 'file', deleted: true, object: 'file' });
+	const remove = vi.spyOn(client.files, 'delete').mockResolvedValue({ id: 'file', deleted: true, object: 'file' });
 	if (cleanupError) {
 		remove.mockRejectedValue(cleanupError);
 	}
@@ -80,7 +80,7 @@ it('restricts the billed test route to POST', async () => {
 });
 
 it('rejects unsigned requests before constructing a client or issuing requests', async () => {
-	const fetch = jest.spyOn(globalThis, 'fetch');
+	const fetch = vi.spyOn(globalThis, 'fetch');
 
 	try {
 		const response = await worker.fetch(new Request('http://localhost:8787/test', { method: 'POST' }), env);
@@ -115,8 +115,8 @@ it('rejects malformed, tampered, stale, and future signatures', async () => {
 });
 
 it('rejects a previously used signed nonce after the first run finishes', async () => {
-	const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-	const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('rejected', { status: 400 }));
+	const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+	const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('rejected', { status: 400 }));
 	const request = signedRequest();
 
 	try {
@@ -135,9 +135,9 @@ it('rejects a previously used signed nonce after the first run finishes', async 
 
 it('remembers future-dated nonces until their signed timestamp expires', async () => {
 	const now = Date.now();
-	const clock = jest.spyOn(Date, 'now').mockReturnValue(now);
-	const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-	const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('rejected', { status: 400 }));
+	const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+	const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+	const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('rejected', { status: 400 }));
 	const request = signedRequest({ timestamp: now + 59_000 });
 
 	try {
@@ -155,10 +155,10 @@ it('remembers future-dated nonces until their signed timestamp expires', async (
 });
 
 it('allows only one authenticated test run in a worker isolate', async () => {
-	const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+	const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 	const response = Promise.withResolvers<Response>();
 	const started = Promise.withResolvers<undefined>();
-	const fetch = jest.spyOn(globalThis, 'fetch').mockImplementation(() => {
+	const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => {
 		started.resolve(undefined);
 		return response.promise;
 	});

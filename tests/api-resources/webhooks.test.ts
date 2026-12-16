@@ -23,12 +23,12 @@ describe('resource webhooks', () => {
   const mockNow = testTimestamp * 1000; // Convert to milliseconds
 
   beforeEach(() => {
-    jest.spyOn(global.Date, 'now').mockImplementation(() => mockNow);
+    vi.spyOn(global.Date, 'now').mockImplementation(() => mockNow);
   });
 
   afterEach(() => {
     // restore the spy created with spyOn
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   describe('unwrap', () => {
@@ -54,7 +54,7 @@ describe('resource webhooks', () => {
       await expect(
         client.webhooks.verifySignature(payload, headers, null as any),
       ).rejects.toThrowErrorMatchingInlineSnapshot(
-        `"The webhook secret must either be set using the env var, OPENAI_WEBHOOK_SECRET, on the client class, OpenAI({ webhookSecret: '123' }), or passed to this function"`,
+        `[Error: The webhook secret must either be set using the env var, OPENAI_WEBHOOK_SECRET, on the client class, OpenAI({ webhookSecret: '123' }), or passed to this function]`,
       );
     });
 
@@ -62,7 +62,7 @@ describe('resource webhooks', () => {
       await expect(
         client.webhooks.verifySignature(payload, headers, Buffer.from('foo').toString('base64')),
       ).rejects.toThrowErrorMatchingInlineSnapshot(
-        `"The given webhook signature does not match the expected signature"`,
+        `[Error: The given webhook signature does not match the expected signature]`,
       );
     });
 
@@ -74,7 +74,7 @@ describe('resource webhooks', () => {
 
       await expect(
         client.webhooks.verifySignature(payload, incompleteHeaders, secret),
-      ).rejects.toThrowErrorMatchingInlineSnapshot(`"Missing required header: webhook-signature"`);
+      ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: Missing required header: webhook-signature]`);
     });
 
     it('should throw for missing webhook-timestamp header', async () => {
@@ -85,7 +85,7 @@ describe('resource webhooks', () => {
 
       await expect(
         client.webhooks.verifySignature(payload, incompleteHeaders, secret),
-      ).rejects.toThrowErrorMatchingInlineSnapshot(`"Missing required header: webhook-timestamp"`);
+      ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: Missing required header: webhook-timestamp]`);
     });
 
     it('should throw for missing webhook-id header', async () => {
@@ -96,14 +96,14 @@ describe('resource webhooks', () => {
 
       await expect(
         client.webhooks.verifySignature(payload, incompleteHeaders, secret),
-      ).rejects.toThrowErrorMatchingInlineSnapshot(`"Missing required header: webhook-id"`);
+      ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: Missing required header: webhook-id]`);
     });
 
     it('should throw if payload is not a string', async () => {
       await expect(
         client.webhooks.verifySignature({ payload: 'not a string' } as any, headers, secret),
       ).rejects.toThrowErrorMatchingInlineSnapshot(
-        `"The given webhook signature does not match the expected signature"`,
+        `[Error: The given webhook signature does not match the expected signature]`,
       );
     });
 
@@ -118,7 +118,7 @@ describe('resource webhooks', () => {
 
       await expect(
         client.webhooks.verifySignature(payload, oldHeaders, secret),
-      ).rejects.toThrowErrorMatchingInlineSnapshot(`"Webhook timestamp is too old"`);
+      ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: Webhook timestamp is too old]`);
     });
 
     it('should throw for timestamp too new', async () => {
@@ -132,7 +132,7 @@ describe('resource webhooks', () => {
 
       await expect(
         client.webhooks.verifySignature(payload, futureHeaders, secret),
-      ).rejects.toThrowErrorMatchingInlineSnapshot(`"Webhook timestamp is too new"`);
+      ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: Webhook timestamp is too new]`);
     });
 
     it('should throw for invalid timestamp format', async () => {
@@ -144,7 +144,7 @@ describe('resource webhooks', () => {
 
       await expect(
         client.webhooks.verifySignature(payload, invalidHeaders, secret),
-      ).rejects.toThrowErrorMatchingInlineSnapshot(`"Invalid webhook timestamp format"`);
+      ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: Invalid webhook timestamp format]`);
     });
 
     it('should pass with custom tolerance', async () => {
@@ -159,13 +159,13 @@ describe('resource webhooks', () => {
       // Should fail with default tolerance
       await expect(
         client.webhooks.verifySignature(payload, oldHeaders, secret),
-      ).rejects.toThrowErrorMatchingInlineSnapshot(`"Webhook timestamp is too old"`);
+      ).rejects.toThrowErrorMatchingInlineSnapshot(`[Error: Webhook timestamp is too old]`);
 
       // Should still fail with custom tolerance of 10 minutes because signature won't match
       await expect(
         client.webhooks.verifySignature(payload, oldHeaders, secret, 600),
       ).rejects.toThrowErrorMatchingInlineSnapshot(
-        `"The given webhook signature does not match the expected signature"`,
+        `[Error: The given webhook signature does not match the expected signature]`,
       );
     });
 
@@ -194,7 +194,7 @@ describe('resource webhooks', () => {
       await expect(
         client.webhooks.verifySignature(payload, multipleHeaders, secret),
       ).rejects.toThrowErrorMatchingInlineSnapshot(
-        `"The given webhook signature does not match the expected signature"`,
+        `[Error: The given webhook signature does not match the expected signature]`,
       );
     });
   });

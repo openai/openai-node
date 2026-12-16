@@ -1,5 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
-import { expect, it, jest } from '@jest/globals';
+import { expect, it, vi } from 'vitest';
 import worker from '../src/worker.ts';
 
 function authenticatedRequest(apiKey: string) {
@@ -29,8 +29,8 @@ it('keeps the health check response available', async () => {
 it('does not expose stack traces from unexpected errors', async () => {
 	const apiKey = process.env.OPENAI_API_KEY;
 	const adminKey = process.env.OPENAI_ADMIN_KEY;
-	const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-	const fetch = jest.spyOn(globalThis, 'fetch');
+	const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+	const fetch = vi.spyOn(globalThis, 'fetch');
 	let apiKeyReads = 0;
 	const env = {
 		get OPENAI_API_KEY() {
@@ -70,8 +70,8 @@ it('does not expose stack traces from unexpected errors', async () => {
 });
 
 it('does not expose stack traces from failed test handlers', async () => {
-	const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-	const fetch = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('sensitive stack trace'));
+	const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+	const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('sensitive stack trace'));
 
 	try {
 		const response = await worker.fetch(

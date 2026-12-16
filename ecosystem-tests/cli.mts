@@ -448,9 +448,7 @@ const projectRunners = {
   'vercel-edge': async () => {
     await installPackage();
 
-    if (state.live) {
-      await run('npm', ['run', 'test:ci:dev'], { allowApiKey: true });
-    }
+    await run('npm', ['run', state.live ? 'test:ci:dev' : 'test:unit'], { allowApiKey: state.live });
     await run('npm', ['run', 'build']);
 
     if (state.live) {

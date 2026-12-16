@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`.stream() reasoning works 1`] = `
+exports[`.stream() > reasoning works > API response 1`] = `
 "data: {"response":{"id":"resp_reason_1","object":"response","created_at":1723031666,"model":"o3","output":[],"output_text":"","error":null,"incomplete_details":null,"instructions":null,"metadata":null,"parallel_tool_calls":false,"temperature":null,"tools":[],"top_p":null,"status":"in_progress","usage":{"input_tokens":0,"input_tokens_details":{"cached_tokens":0},"output_tokens":0,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":0}},"sequence_number":0,"type":"response.created"}
 
 data: {"item":{"id":"r1","type":"reasoning","summary":[],"status":"in_progress"},"output_index":0,"sequence_number":1,"type":"response.output_item.added"}
@@ -28,7 +28,7 @@ data: [DONE]
 "
 `;
 
-exports[`.stream() standard text works 1`] = `
+exports[`.stream() > standard text works > API response 1`] = `
 "data: {"response":{"id":"resp_test_1","object":"response","created_at":1723031665,"model":"gpt-4o-2024-08-06","output":[],"error":null,"incomplete_details":null,"instructions":null,"metadata":null,"parallel_tool_calls":false,"temperature":null,"tools":[],"top_p":null,"status":"in_progress","usage":{"input_tokens":0,"input_tokens_details":{"cached_tokens":0},"output_tokens":0,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":0}},"sequence_number":0,"type":"response.created"}
 
 data: {"item":{"id":"msg_1","type":"message","role":"assistant","status":"in_progress","content":[]},"output_index":0,"sequence_number":1,"type":"response.output_item.added"}

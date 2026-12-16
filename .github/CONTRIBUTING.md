@@ -198,13 +198,13 @@ the command exits, including running Windows executables. The current pins are
 retained; changing the manifest makes the previous entries eligible for expiry.
 Cleanup runs on the next install or launch, without background work.
 
-The test suite is split between handwritten unit tests, which run with Vitest,
-and generated API-resource tests, which remain on Jest. Generated tests have a
-generator comment at the top of the file and primarily
-live in `tests/api-resources/`; a few generated client tests also live directly
-under `tests/`. Handwritten tests live in `tests/lib/`, `tests/helpers/`,
-`tests/auth/`, and the remaining unmarked test files. The existing Jest-based
-live and ecosystem fixtures also retain their own runners.
+Vitest runs the handwritten, generated, and live SDK tests in separate suites.
+The regular test command runs the handwritten tests first, then the generated
+tests listed by path in `scripts/generated-test-patterns.json`. Only the
+generated suite uses the Steady mock server. Live Bedrock tests require
+explicit opt-in and run separately with `pnpm test:live:bedrock`.
+The Node consumer fixtures under `ecosystem-tests/` still use Jest to check
+compatibility with applications that use Jest.
 
 ```sh
 $ ./scripts/test       # Complete regular test suite; canonical repository entrypoint
@@ -213,9 +213,10 @@ $ pnpm test:unit       # Handwritten, isolated SDK behavior; no mock server
 $ pnpm test:generated  # Generated API-resource and client tests
 ```
 
-Pass a handwritten or generated test path to the full-suite command to run only
-its corresponding runner, for example `./scripts/test tests/lib/parser.test.ts`
-or `./scripts/test tests/api-resources/models.test.ts`.
+Pass one or more test paths to select files from either suite. For example,
+`./scripts/test tests/lib/parser.test.ts tests/api-resources/models.test.ts`
+runs one handwritten file and one generated file. Both suites accept Vitest
+options such as `-t` and `--maxWorkers`.
 
 The generated portion of the full and generated suites automatically
 starts a [Steady mock server](https://github.com/openai-oss-forks/steady) against the

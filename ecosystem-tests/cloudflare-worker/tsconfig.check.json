@@ -1,7 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "include": ["src"],
-  "exclude": ["tests", "jest.config.json"],
+  "exclude": ["tests"],
   "compilerOptions": {
     "skipLibCheck": true
   }

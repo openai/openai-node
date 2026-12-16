@@ -35,7 +35,6 @@ const MODEL_ENV = 'BEDROCK_MODEL';
 const MODEL_LIST_ENV = 'BEDROCK_LIVE_MODELS';
 const RESPONSES_ENV = 'BEDROCK_LIVE_RESPONSES';
 const STREAM_ENV = 'BEDROCK_LIVE_STREAM';
-const LIVE_TEST_TIMEOUT = 180_000;
 const DEFAULT_RUNTIME_MODELS = [
   'us.openai.gpt-5.6-sol',
   'us.openai.gpt-5.6-terra',
@@ -186,8 +185,6 @@ const selectedAuthModes = readAuthModes();
 const baseURL = process.env['AWS_BEDROCK_BASE_URL']?.trim();
 const runResponsesTest = endpointMode === 'mantle' || process.env[RESPONSES_ENV] === '1';
 const runStreamingTest = process.env[STREAM_ENV] === '1';
-
-jest.setTimeout(LIVE_TEST_TIMEOUT);
 
 describe.each(selectedAuthModes)(`Amazon Bedrock ${endpointMode} live (%s)`, (authMode) => {
   let client: OpenAI;

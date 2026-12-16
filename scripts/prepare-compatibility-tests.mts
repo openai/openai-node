@@ -12,4 +12,6 @@ rewrite('tests/api-resources/embeddings.test.ts', (source) =>
     .replaceAll('response.data?.at(0)?.embedding.at(0)', 'response.data?.[0]?.embedding[0]')
     .replaceAll('response.data?.at(0)?.embedding', 'response.data?.[0]?.embedding'),
 );
-rewrite('tests/index.test.ts', (source) => source.replaceAll('.toThrowError(', '.toThrow('));
+for (const file of ['tests/index.test.ts', 'tests/api-resources/webhooks.test.ts']) {
+  rewrite(file, (source) => source.replaceAll('jest.', 'vi.').replaceAll('.toThrowError(', '.toThrow('));
+}

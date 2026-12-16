@@ -59,7 +59,7 @@ describeBash('scripts/test mock-server cleanup', () => {
       PAUSE_STARTUP: 'false',
       REUSE_HEALTHY: 'false',
       HEALTH_STATUS: '200',
-      JEST_EXIT: '0',
+      VITEST_EXIT: '0',
     };
     for (const directory of ['scripts', 'bin', 'node_modules/.bin']) {
       mkdirSync(path.join(fixture, directory), { recursive: true });
@@ -69,7 +69,11 @@ describeBash('scripts/test mock-server cleanup', () => {
     }
     writeExecutable('bin/curl', 'bash', '[ "$REUSE_HEALTHY" = true ] || [ -f "$FIXTURE_ROOT/mock.ready" ]');
     writeExecutable('bin/lsof', 'bash', 'touch "$FIXTURE_ROOT/lsof.called"\ncat "$FIXTURE_ROOT/server.pid"');
-    writeExecutable('node_modules/.bin/jest', 'bash', 'touch "$FIXTURE_ROOT/jest.called"\nexit "$JEST_EXIT"');
+    writeExecutable(
+      'node_modules/.bin/vitest',
+      'bash',
+      'touch "$FIXTURE_ROOT/vitest.called"\nexit "$VITEST_EXIT"',
+    );
     writeExecutable(
       'server.cjs',
       'node',
@@ -170,16 +174,16 @@ child.once('message', () => {
     runTests(23);
 
     expect(existsSync(path.join(fixture, 'mock.called'))).toBe(true);
-    expect(existsSync(path.join(fixture, 'jest.called'))).toBe(false);
+    expect(existsSync(path.join(fixture, 'vitest.called'))).toBe(false);
     expect(existsSync(path.join(fixture, 'lsof.called'))).toBe(false);
     expect(isRunning(fixturePid())).toBe(true);
   });
 
   test.each([
-    { status: 200, exitCode: 0, startsMock: false, runsJest: true },
-    { status: 404, exitCode: 23, startsMock: true, runsJest: false },
-    { status: 503, exitCode: 23, startsMock: true, runsJest: false },
-  ])('handles a real HTTP $status health response', async ({ status, exitCode, startsMock, runsJest }) => {
+    { status: 200, exitCode: 0, startsMock: false, runsVitest: true },
+    { status: 404, exitCode: 23, startsMock: true, runsVitest: false },
+    { status: 503, exitCode: 23, startsMock: true, runsVitest: false },
+  ])('handles a real HTTP $status health response', async ({ status, exitCode, startsMock, runsVitest }) => {
     env['HEALTH_STATUS'] = String(status);
     await startExistingProcess();
     useNativeHealthProbe();
@@ -189,32 +193,32 @@ child.once('message', () => {
 
     expect(readFileSync(path.join(fixture, 'health.requests'), 'utf-8')).toContain('/_x-steady/health\n');
     expect(existsSync(path.join(fixture, 'mock.called'))).toBe(startsMock);
-    expect(existsSync(path.join(fixture, 'jest.called'))).toBe(runsJest);
+    expect(existsSync(path.join(fixture, 'vitest.called'))).toBe(runsVitest);
     expect(existsSync(path.join(fixture, 'lsof.called'))).toBe(false);
     expect(isRunning(fixturePid())).toBe(true);
   });
 
-  test.each([0, 17])('cleans up its started mock and preserves Jest exit %i', async (exitCode) => {
-    env['JEST_EXIT'] = String(exitCode);
+  test.each([0, 17])('cleans up its started mock and preserves Vitest exit %i', async (exitCode) => {
+    env['VITEST_EXIT'] = String(exitCode);
 
     runTests(exitCode);
 
     expect(existsSync(path.join(fixture, 'mock.called'))).toBe(true);
-    expect(existsSync(path.join(fixture, 'jest.called'))).toBe(true);
+    expect(existsSync(path.join(fixture, 'vitest.called'))).toBe(true);
     expect(existsSync(path.join(fixture, 'lsof.called'))).toBe(true);
     await vi.waitFor(() => expect(isRunning(fixturePid())).toBe(false));
     expect(readFileSync(path.join(fixture, 'server.stopped'), 'utf-8')).toBe('SIGTERM');
   });
 
-  test.each([0, 17])('reuses a healthy mock after Jest exit %i', async (exitCode) => {
+  test.each([0, 17])('reuses a healthy mock after Vitest exit %i', async (exitCode) => {
     await startExistingProcess();
     env['REUSE_HEALTHY'] = 'true';
-    env['JEST_EXIT'] = String(exitCode);
+    env['VITEST_EXIT'] = String(exitCode);
 
     runTests(exitCode);
 
     expect(existsSync(path.join(fixture, 'mock.called'))).toBe(false);
-    expect(existsSync(path.join(fixture, 'jest.called'))).toBe(true);
+    expect(existsSync(path.join(fixture, 'vitest.called'))).toBe(true);
     expect(existsSync(path.join(fixture, 'lsof.called'))).toBe(false);
     expect(isRunning(fixturePid())).toBe(true);
   });
@@ -243,7 +247,7 @@ child.once('message', () => {
       expect(await closed).toEqual([status, target === 'wrapper' ? 'SIGTERM' : null]);
       await vi.waitFor(() => expect(isRunning(fixturePid())).toBe(false));
       expect(existsSync(path.join(fixture, 'lsof.called'))).toBe(true);
-      expect(existsSync(path.join(fixture, 'jest.called'))).toBe(false);
+      expect(existsSync(path.join(fixture, 'vitest.called'))).toBe(false);
     } finally {
       wrapper.kill('SIGTERM');
     }

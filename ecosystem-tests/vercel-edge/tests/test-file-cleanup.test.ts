@@ -1,3 +1,5 @@
+import type { Mock } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type OpenAI from 'openai';
 import { uploadWebApiTestCases } from '../src/uploadWebApiTestCases';
 
@@ -16,10 +18,10 @@ const uploadCases = [
 function registerUploadTests(
   runtime: 'node' | 'edge',
   {
-    create = jest.fn().mockResolvedValue({ filename: 'finetune.jsonl', id: 'file-test' }),
-    deleteFile = jest.fn().mockResolvedValue({ deleted: true }),
-    expectEqual = jest.fn(),
-  }: { create?: jest.Mock; deleteFile?: jest.Mock; expectEqual?: jest.Mock } = {},
+    create = vi.fn().mockResolvedValue({ filename: 'finetune.jsonl', id: 'file-test' }),
+    deleteFile = vi.fn().mockResolvedValue({ deleted: true }),
+    expectEqual = vi.fn(),
+  }: { create?: Mock; deleteFile?: Mock; expectEqual?: Mock } = {},
 ) {
   const tests = new Map<string, () => Promise<void>>();
 
@@ -29,7 +31,7 @@ function registerUploadTests(
     client: { files: { create, delete: deleteFile } } as unknown as OpenAI,
     it: (description, handler) => tests.set(description, handler),
     expectEqual,
-    expectSimilar: jest.fn(),
+    expectSimilar: vi.fn(),
     runtime,
   });
 
@@ -49,7 +51,7 @@ describe('uploaded test file cleanup', () => {
 
   it.each(uploadCases)('deletes the uploaded file after a failed %s %s assertion', async (runtime, description) => {
     const assertionError = new Error('filename assertion failed');
-    const expectEqual = jest.fn(() => {
+    const expectEqual = vi.fn(() => {
       throw assertionError;
     });
     const { deleteFile, tests } = registerUploadTests(runtime, { expectEqual });
@@ -61,7 +63,7 @@ describe('uploaded test file cleanup', () => {
 
   it.each(uploadCases)('does not delete a file after a failed %s %s upload', async (runtime, description) => {
     const uploadError = new Error('upload failed');
-    const create = jest.fn().mockRejectedValue(uploadError);
+    const create = vi.fn().mockRejectedValue(uploadError);
     const { deleteFile, expectEqual, tests } = registerUploadTests(runtime, { create });
 
     await expect(tests.get(description)?.()).rejects.toBe(uploadError);
@@ -72,7 +74,7 @@ describe('uploaded test file cleanup', () => {
 
   it.each(['node', 'edge'] as const)('surfaces failed %s file cleanup', async (runtime) => {
     const cleanupError = new Error('cleanup failed');
-    const deleteFile = jest.fn().mockRejectedValue(cleanupError);
+    const deleteFile = vi.fn().mockRejectedValue(cleanupError);
     const { tests } = registerUploadTests(runtime, { deleteFile });
 
     await expect(tests.get('toFile handles string')?.()).rejects.toBe(cleanupError);

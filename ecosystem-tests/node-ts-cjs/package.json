@@ -13,6 +13,7 @@
     "undici": "^7.29.0"
   },
   "devDependencies": {
+    "@types/jest": "29.5.14",
     "@types/node": "^20.19.43",
     "@types/ws": "^8.18.1",
     "fastest-levenshtein": "^1.0.16",
