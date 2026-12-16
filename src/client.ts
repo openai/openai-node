@@ -1901,18 +1901,24 @@ export class OpenAI {
         /timed? ?out/i.test(String(response) + ('cause' in response ? String(response.cause) : ''));
       const shouldRetry = !x509Authentication || isTransientX509ConnectionError(response);
       if (retriesRemaining && !hasStreamingBody && shouldRetry) {
-        loggerFor(this).info(
-          `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} - ${retryMessage}`,
-        );
-        loggerFor(this).debug(
-          `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} (${retryMessage})`,
-          formatRequestDetails({
-            retryOfRequestLogID,
-            url,
-            durationMs: headersTime - startTime,
-            message: x509Authentication ? 'X.509 workload identity API connection failed.' : response.message,
-          }),
-        );
+        if (this.logLevel === 'info' || this.logLevel === 'debug') {
+          loggerFor(this).info(
+            `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} - ${retryMessage}`,
+          );
+        }
+        if (this.logLevel === 'debug') {
+          loggerFor(this).debug(
+            `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} (${retryMessage})`,
+            formatRequestDetails({
+              retryOfRequestLogID,
+              url,
+              durationMs: headersTime - startTime,
+              message: x509Authentication
+                ? 'X.509 workload identity API connection failed.'
+                : response.message,
+            }),
+          );
+        }
         return this.retryRequest(
           options,
           retriesRemaining,
@@ -1935,18 +1941,22 @@ export class OpenAI {
         : hasStreamingBody
           ? 'error; streaming body cannot be retried'
           : 'error; no more retries left';
-      loggerFor(this).info(
-        `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} - ${terminalMessage}`,
-      );
-      loggerFor(this).debug(
-        `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} (${terminalMessage})`,
-        formatRequestDetails({
-          retryOfRequestLogID,
-          url,
-          durationMs: headersTime - startTime,
-          message: x509Authentication ? 'X.509 workload identity API connection failed.' : response.message,
-        }),
-      );
+      if (this.logLevel === 'info' || this.logLevel === 'debug') {
+        loggerFor(this).info(
+          `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} - ${terminalMessage}`,
+        );
+      }
+      if (this.logLevel === 'debug') {
+        loggerFor(this).debug(
+          `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} (${terminalMessage})`,
+          formatRequestDetails({
+            retryOfRequestLogID,
+            url,
+            durationMs: headersTime - startTime,
+            message: x509Authentication ? 'X.509 workload identity API connection failed.' : response.message,
+          }),
+        );
+      }
       if (response instanceof OAuthError || response instanceof SubjectTokenProviderError) {
         throw response;
       }
@@ -1979,15 +1989,17 @@ export class OpenAI {
     }
 
     observer?.received(response);
-    const specialHeaders = [...response.headers.entries()]
-      .filter(([name]) => name === 'x-request-id')
-      .map(([name, value]) => ', ' + name + ': ' + JSON.stringify(value))
-      .join('');
-    const responseInfo = `[${requestLogID}${retryLogStr}${specialHeaders}] ${req.method} ${redactURL(url)} ${
-      response.ok ? 'succeeded' : 'failed'
-    } with status ${response.status} in ${headersTime - startTime}ms`;
+    const formatResponseInfo = (received: Response, requestID = received.headers.get('x-request-id')) => {
+      const requestIDHeader = requestID == null ? '' : ', x-request-id: ' + JSON.stringify(requestID);
+      return `[${requestLogID}${retryLogStr}${requestIDHeader}] ${req.method} ${redactURL(url)} ${
+        received.ok ? 'succeeded' : 'failed'
+      } with status ${received.status} in ${headersTime - startTime}ms`;
+    };
 
     if (!response.ok) {
+      // A custom transport can change both the headers and log level during cancellation.
+      // Snapshot the original request ID before awaiting the retry decision.
+      const originalRequestID = response.headers.get('x-request-id');
       const rejectedX509Credential =
         response.status === 401 &&
         x509Authentication &&
@@ -2038,17 +2050,21 @@ export class OpenAI {
         } else {
           await Shims.CancelReadableStream(response.body);
         }
-        loggerFor(this).info(`${responseInfo} - ${retryMessage}`);
-        loggerFor(this).debug(
-          `[${requestLogID}] response error (${retryMessage})`,
-          formatRequestDetails({
-            retryOfRequestLogID,
-            url: response.url,
-            status: response.status,
-            headers: response.headers,
-            durationMs: headersTime - startTime,
-          }),
-        );
+        if (this.logLevel === 'info' || this.logLevel === 'debug') {
+          loggerFor(this).info(`${formatResponseInfo(response, originalRequestID)} - ${retryMessage}`);
+        }
+        if (this.logLevel === 'debug') {
+          loggerFor(this).debug(
+            `[${requestLogID}] response error (${retryMessage})`,
+            formatRequestDetails({
+              retryOfRequestLogID,
+              url: response.url,
+              status: response.status,
+              headers: response.headers,
+              durationMs: headersTime - startTime,
+            }),
+          );
+        }
         return this.retryRequest(
           options,
           retriesRemaining,
@@ -2075,7 +2091,9 @@ export class OpenAI {
           : `error; no more retries left`
         : `error; not retryable`;
 
-      loggerFor(this).info(`${responseInfo} - ${retryMessage}`);
+      if (this.logLevel === 'info' || this.logLevel === 'debug') {
+        loggerFor(this).info(`${formatResponseInfo(response, originalRequestID)} - ${retryMessage}`);
+      }
 
       const errText = x509Authentication
         ? await this.readX509ResponseError(response, options, timeout, controller, x509Authentication)
@@ -2083,33 +2101,39 @@ export class OpenAI {
       const errJSON = safeJSON(errText) as any;
       const errMessage = errJSON ? undefined : errText;
 
-      loggerFor(this).debug(
-        `[${requestLogID}] response error (${retryMessage})`,
-        formatRequestDetails({
-          retryOfRequestLogID,
-          url: response.url,
-          status: response.status,
-          headers: response.headers,
-          message: errMessage,
-          durationMs: Date.now() - startTime,
-        }),
-      );
+      if (this.logLevel === 'debug') {
+        loggerFor(this).debug(
+          `[${requestLogID}] response error (${retryMessage})`,
+          formatRequestDetails({
+            retryOfRequestLogID,
+            url: response.url,
+            status: response.status,
+            headers: response.headers,
+            message: errMessage,
+            durationMs: Date.now() - startTime,
+          }),
+        );
+      }
 
       const err = this.makeStatusError(response.status, errJSON, errMessage, response.headers);
       throw err;
     }
 
-    loggerFor(this).info(responseInfo);
-    loggerFor(this).debug(
-      `[${requestLogID}] response start`,
-      formatRequestDetails({
-        retryOfRequestLogID,
-        url: response.url,
-        status: response.status,
-        headers: response.headers,
-        durationMs: headersTime - startTime,
-      }),
-    );
+    if (this.logLevel === 'info' || this.logLevel === 'debug') {
+      loggerFor(this).info(formatResponseInfo(response));
+    }
+    if (this.logLevel === 'debug') {
+      loggerFor(this).debug(
+        `[${requestLogID}] response start`,
+        formatRequestDetails({
+          retryOfRequestLogID,
+          url: response.url,
+          status: response.status,
+          headers: response.headers,
+          durationMs: headersTime - startTime,
+        }),
+      );
+    }
 
     const continueRequest = x509Authentication?.continuation();
     x509Authentication?.releaseRequestCredentials();
