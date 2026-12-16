@@ -44,8 +44,7 @@ export class Runs extends APIResource {
    * model configuration to use to test. The datasource will be validated against the
    * schema specified in the config of the evaluation.
    *
-   * Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30,
-   * 2026.
+   * The Evals API shut down on November 30, 2026.
    * [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
    *
    * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
@@ -64,8 +63,7 @@ export class Runs extends APIResource {
   /**
    * Get an evaluation run by ID.
    *
-   * Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30,
-   * 2026.
+   * The Evals API shut down on November 30, 2026.
    * [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
    *
    * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
@@ -85,8 +83,7 @@ export class Runs extends APIResource {
   /**
    * Get a list of runs for an evaluation.
    *
-   * Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30,
-   * 2026.
+   * The Evals API shut down on November 30, 2026.
    * [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
    *
    * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
@@ -129,8 +126,7 @@ export class Runs extends APIResource {
   /**
    * Delete an eval run.
    *
-   * Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30,
-   * 2026.
+   * The Evals API shut down on November 30, 2026.
    * [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
    *
    * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
@@ -146,8 +142,7 @@ export class Runs extends APIResource {
   /**
    * Cancel an ongoing evaluation run.
    *
-   * Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30,
-   * 2026.
+   * The Evals API shut down on November 30, 2026.
    * [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
    *
    * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
@@ -892,8 +887,6 @@ export namespace RunCreateResponse {
          *
          * The default format is `{ "type": "text" }` with no additional options.
          *
-         * **Not recommended for gpt-4o and newer models:**
-         *
          * Setting to `{ "type": "json_object" }` enables the older JSON mode, which
          * ensures the message the model generates is valid JSON. Using `json_schema` is
          * preferred for models that support it.
@@ -1381,8 +1374,6 @@ export namespace RunRetrieveResponse {
          *
          * The default format is `{ "type": "text" }` with no additional options.
          *
-         * **Not recommended for gpt-4o and newer models:**
-         *
          * Setting to `{ "type": "json_object" }` enables the older JSON mode, which
          * ensures the message the model generates is valid JSON. Using `json_schema` is
          * preferred for models that support it.
@@ -1866,8 +1857,6 @@ export namespace RunListResponse {
          * [Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs).
          *
          * The default format is `{ "type": "text" }` with no additional options.
-         *
-         * **Not recommended for gpt-4o and newer models:**
          *
          * Setting to `{ "type": "json_object" }` enables the older JSON mode, which
          * ensures the message the model generates is valid JSON. Using `json_schema` is
@@ -2364,8 +2353,6 @@ export namespace RunCancelResponse {
          *
          * The default format is `{ "type": "text" }` with no additional options.
          *
-         * **Not recommended for gpt-4o and newer models:**
-         *
          * Setting to `{ "type": "json_object" }` enables the older JSON mode, which
          * ensures the message the model generates is valid JSON. Using `json_schema` is
          * preferred for models that support it.
@@ -2799,8 +2786,6 @@ export namespace RunCreateParams {
          * [Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs).
          *
          * The default format is `{ "type": "text" }` with no additional options.
-         *
-         * **Not recommended for gpt-4o and newer models:**
          *
          * Setting to `{ "type": "json_object" }` enables the older JSON mode, which
          * ensures the message the model generates is valid JSON. Using `json_schema` is

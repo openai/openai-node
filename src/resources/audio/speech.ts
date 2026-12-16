@@ -33,7 +33,7 @@ export class Speech extends APIResource {
    * ```ts
    * const speech = await client.audio.speech.create({
    *   input: 'input',
-   *   model: 'tts-1',
+   *   model: 'gpt-4o-mini-tts',
    *   voice: 'ash',
    * });
    *
@@ -72,9 +72,10 @@ export interface SpeechCreateParams {
   input: string;
 
   /**
-   * One of the available
-   * [TTS models](https://developers.openai.com/api/docs/guides/text-to-speech):
-   * `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`, or `gpt-4o-mini-tts-2025-12-15`.
+   * All Speech API models are deprecated and scheduled to shut down on January 6,
+   * 2027. Use `gpt-4o-mini-tts` only for existing integrations. For new
+   * integrations, use `gpt-realtime-2.1-mini` on the
+   * [Realtime API](https://developers.openai.com/api/docs/guides/realtime).
    */
   model: (string & {}) | SpeechModel;
 

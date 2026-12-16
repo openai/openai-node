@@ -27,9 +27,11 @@ function withBodyFinalization<T extends RequestOptions>(
  */
 export class Images extends APIResource {
   /**
-   * This endpoint is retired and no longer available. Use the image edits endpoint
-   * with a GPT Image model and a prompt to create a variation of an image. The
-   * request and response schemas below describe the legacy contract.
+   * Image variations retired on May 12, 2026. Requests return HTTP 410. Use
+   * [image edits](https://developers.openai.com/api/reference/resources/images/methods/edit)
+   * with `gpt-image-2.6-flare`, a source image and a prompt describing the
+   * variation. Decode `data[0].b64_json` to save the image. The schemas below
+   * describe the historical contract.
    *
    * @deprecated
    */
@@ -217,10 +219,8 @@ export interface ImageEditCompletedEvent {
   usage: ImageEditCompletedEvent.Usage;
 
   /**
-   * The image model ID for this request. For some model names, the API returns a
-   * dated version. For example, requesting `gpt-image-2` returns
-   * `gpt-image-2-2026-04-21`. Otherwise, the API returns the requested model ID or
-   * the endpoint’s default model ID.
+   * The model used to generate the image. The API may return a dated snapshot in
+   * place of the requested alias or the endpoint’s default model ID.
    */
   model?: string;
 
@@ -373,10 +373,8 @@ export interface ImageGenCompletedEvent {
   usage: ImageGenCompletedEvent.Usage;
 
   /**
-   * The image model ID for this request. For some model names, the API returns a
-   * dated version. For example, requesting `gpt-image-2` returns
-   * `gpt-image-2-2026-04-21`. Otherwise, the API returns the requested model ID or
-   * the endpoint’s default model ID.
+   * The model used to generate the image. The API may return a dated snapshot in
+   * place of the requested alias or the endpoint’s default model ID.
    */
   model?: string;
 
@@ -486,8 +484,15 @@ export type ImageGenStreamEvent = ImageGenPartialImageEvent | ImageGenCompletedE
 /**
  * Deprecated values:
  *
+ * - "gpt-image-1.5", "gpt-image-1-mini", "chatgpt-image-latest": Announced
+ *   shutdown date: 2026-12-01. See
+ *   https://developers.openai.com/api/docs/deprecations for details and
+ *   recommended replacements.
+ * - "gpt-image-2", "gpt-image-2-2026-04-21": Announced shutdown date: 2027-02-10.
+ *   See https://developers.openai.com/api/docs/deprecations for details and
+ *   recommended replacements.
  * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
- *   gpt-image-2.5-sunburst or gpt-image-2.5-flare instead.
+ *   gpt-image-2.6-sunburst or gpt-image-2.6-flare instead.
  * - "dall-e-2", "dall-e-3": This model was retired on May 12, 2026. Use a GPT
  *   image model instead.
  */
@@ -528,10 +533,8 @@ export interface ImagesResponse {
   data?: Array<Image>;
 
   /**
-   * The image model ID for this request. For some model names, the API returns a
-   * dated version. For example, requesting `gpt-image-2` returns
-   * `gpt-image-2-2026-04-21`. Otherwise, the API returns the requested model ID or
-   * the endpoint’s default model ID.
+   * The model used to generate the image. The API may return a dated snapshot in
+   * place of the requested alias or the endpoint’s default model ID.
    */
   model?: string;
 
@@ -691,14 +694,8 @@ export type ImageEditParams = ImageEditParamsNonStreaming | ImageEditParamsStrea
 
 export interface ImageEditParamsBase {
   /**
-   * The image(s) to edit. Must be a supported image file or an array of images.
-   *
-   * For the GPT image models (`gpt-image-1-mini`, `gpt-image-1.5`, `gpt-image-2`,
-   * `gpt-image-2-2026-04-21`, `gpt-image-2.5-sunburst`,
-   * `gpt-image-2.5-sunburst-2026-09-08`, `gpt-image-2.5-flare`, and
-   * `gpt-image-2.5-flare-2026-09-08`), each image should be a `png`, `webp`, or
-   * `jpg` file less than 50MB. You can provide up to 16 images.
-   * `chatgpt-image-latest` follows the same input constraints as GPT image models.
+   * Supply up to 16 input images. Each must be a PNG, WebP, or JPEG file smaller
+   * than 50 MB.
    */
   image: Uploadable | Array<Uploadable>;
 
@@ -745,17 +742,15 @@ export interface ImageEditParamsBase {
   frame_duration_ms?: number | null;
 
   /**
-   * Control how much effort the model will exert to match the style and features,
-   * especially facial features, of input images. Supports `high` and `low` on
-   * `gpt-image-1.5`; `gpt-image-1-mini` supports only `low`. For `gpt-image-2`, omit
-   * this parameter. Defaults to `low` on supported models.
+   * Legacy control for matching the style and features of input images. Omit this
+   * parameter for GPT Image 2 and later.
    */
   input_fidelity?: 'high' | 'low' | null;
 
   /**
    * A transparent PNG overlaid on the first image to guide the edit. Must match that
-   * image's dimensions after orientation and contain transparent pixels. Supports
-   * GPT Image 2.5. Cannot be combined with mask.
+   * image's dimensions after orientation and contain transparent pixels. Supported
+   * by GPT Image 2.5 and 2.6. Cannot be combined with `mask`.
    */
   markup?: Uploadable;
 
@@ -768,14 +763,8 @@ export interface ImageEditParamsBase {
   mask?: Uploadable;
 
   /**
-   * The GPT image model to use for image editing (`gpt-image-1-mini`,
-   * `gpt-image-1.5`, `gpt-image-2`, `gpt-image-2-2026-04-21`,
-   * `gpt-image-2.5-sunburst`, `gpt-image-2.5-sunburst-2026-09-08`,
-   * `gpt-image-2.5-flare`, `gpt-image-2.5-flare-2026-09-08`,
-   * `gpt-image-2.6-sunburst`, `gpt-image-2.6-flare`, or `chatgpt-image-latest`).
-   *
-   * `gpt-image-1` was shut down on October 23, 2026. Use `gpt-image-2.5-sunburst` or
-   * `gpt-image-2.5-flare` instead.
+   * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+   * fine detail. Specify the model explicitly.
    */
   model?: (string & {}) | ImageModel | null;
 
@@ -815,10 +804,8 @@ export interface ImageEditParamsBase {
   partial_images?: number | null;
 
   /**
-   * The quality of the image that will be generated for GPT image models. The GPT
-   * image models support `low`, `medium`, and `high`. `gpt-image-2.5-sunburst` and
-   * `gpt-image-2.5-flare`, including their `2026-09-08` snapshots, also support
-   * `xhigh` and `max`. Defaults to `auto`.
+   * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+   * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
    */
   quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto' | 'standard' | null;
 
@@ -839,17 +826,13 @@ export interface ImageEditParamsBase {
   safety_identifier?: string | null;
 
   /**
-   * The size of the generated images. Defaults to `auto`. For `gpt-image-2`,
-   * `gpt-image-2-2026-04-21`, `gpt-image-2.5-sunburst`,
-   * `gpt-image-2.5-sunburst-2026-09-08`, `gpt-image-2.5-flare`, and
-   * `gpt-image-2.5-flare-2026-09-08`, arbitrary resolutions are supported as
-   * `WIDTHxHEIGHT` strings, for example `1536x864`. Width and height must both be
-   * divisible by 16 and the requested aspect ratio must be between 1:3 and 3:1.
-   * Resolutions above `2560x1440` are experimental, and the maximum supported
-   * resolution is `3840x2160`. The requested size must also satisfy the model's
-   * current pixel and edge limits. The standard sizes `1024x1024`, `1536x1024`, and
-   * `1024x1536` are supported by the GPT image models; `auto` is supported for
-   * models that allow automatic sizing.
+   * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+   * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+   * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+   * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+   * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+   * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+   * 2.5, resolutions above `2560x1440` are experimental.
    */
   size?: (string & {}) | '1024x1024' | '1536x1024' | '1024x1536' | 'auto' | '256x256' | '512x512' | null;
 
@@ -975,15 +958,8 @@ export interface ImageGenerateParamsBase {
   frame_duration_ms?: number | null;
 
   /**
-   * The GPT image model to use for image generation. Specify a model explicitly.
-   * Supported models include `gpt-image-1-mini`, `gpt-image-1.5`, `gpt-image-2`,
-   * `gpt-image-2-2026-04-21`, `gpt-image-2.5-sunburst`,
-   * `gpt-image-2.5-sunburst-2026-09-08`, `gpt-image-2.5-flare`,
-   * `gpt-image-2.5-flare-2026-09-08`, `gpt-image-2.6-sunburst`,
-   * `gpt-image-2.6-flare`, and `chatgpt-image-latest`.
-   *
-   * `gpt-image-1` was shut down on October 23, 2026. Use `gpt-image-2.5-sunburst` or
-   * `gpt-image-2.5-flare` instead.
+   * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+   * fine detail. Specify the model explicitly.
    */
   model?: (string & {}) | ImageModel | null;
 
@@ -1023,13 +999,8 @@ export interface ImageGenerateParamsBase {
   partial_images?: number | null;
 
   /**
-   * The quality of the image that will be generated.
-   *
-   * - `auto` (default value) will automatically select the best quality for the
-   *   given model.
-   * - `high`, `medium` and `low` are supported for the GPT image models.
-   * - `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`, including their
-   *   `2026-09-08` snapshots, also support `xhigh` and `max`.
+   * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+   * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
    */
   quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto' | 'standard' | 'hd' | null;
 
@@ -1050,16 +1021,13 @@ export interface ImageGenerateParamsBase {
   safety_identifier?: string | null;
 
   /**
-   * The size of the generated images. For `gpt-image-2`, `gpt-image-2-2026-04-21`,
-   * `gpt-image-2.5-sunburst`, `gpt-image-2.5-sunburst-2026-09-08`,
-   * `gpt-image-2.5-flare`, and `gpt-image-2.5-flare-2026-09-08`, arbitrary
-   * resolutions are supported as `WIDTHxHEIGHT` strings, for example `1536x864`.
-   * Width and height must both be divisible by 16 and the requested aspect ratio
-   * must be between 1:3 and 3:1. Resolutions above `2560x1440` are experimental, and
-   * the maximum supported resolution is `3840x2160`. The requested size must also
-   * satisfy the model's current pixel and edge limits. The standard sizes
-   * `1024x1024`, `1536x1024`, and `1024x1536` are supported by the GPT image models;
-   * `auto` is supported for models that allow automatic sizing.
+   * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+   * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+   * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+   * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+   * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+   * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+   * 2.5, resolutions above `2560x1440` are experimental.
    */
   size?:
     | (string & {})

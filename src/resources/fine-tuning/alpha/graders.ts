@@ -17,24 +17,14 @@ function resolveResourceRequestOptions(
  */
 export class Graders extends APIResource {
   /**
-   * This endpoint shuts down on December 15, 2026. See the
-   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   * This operation shut down for self-serve fine-tuning on December 15, 2026.
+   * Existing fine-tuned models can serve requests until their base model shuts down.
+   * See the
+   * [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
    *
    * Run a grader.
    *
-   * @example
-   * ```ts
-   * const response = await client.fineTuning.alpha.graders.run({
-   *   grader: {
-   *     input: 'input',
-   *     name: 'name',
-   *     operation: 'eq',
-   *     reference: 'reference',
-   *     type: 'string_check',
-   *   },
-   *   model_sample: 'model_sample',
-   * });
-   * ```
+   * @deprecated
    */
   run(body: GraderRunParams, options?: RequestOptions): APIPromise<GraderRunResponse> {
     return this._client.post(
@@ -48,24 +38,14 @@ export class Graders extends APIResource {
   }
 
   /**
-   * This endpoint shuts down on December 15, 2026. See the
-   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   * This operation shut down for self-serve fine-tuning on December 15, 2026.
+   * Existing fine-tuned models can serve requests until their base model shuts down.
+   * See the
+   * [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
    *
    * Validate a grader.
    *
-   * @example
-   * ```ts
-   * const response =
-   *   await client.fineTuning.alpha.graders.validate({
-   *     grader: {
-   *       input: 'input',
-   *       name: 'name',
-   *       operation: 'eq',
-   *       reference: 'reference',
-   *       type: 'string_check',
-   *     },
-   *   });
-   * ```
+   * @deprecated
    */
   validate(body: GraderValidateParams, options?: RequestOptions): APIPromise<GraderValidateResponse> {
     return this._client.post(

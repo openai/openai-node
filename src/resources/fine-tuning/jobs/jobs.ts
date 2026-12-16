@@ -34,8 +34,10 @@ export class Jobs extends APIResource {
   checkpoints: CheckpointsAPI.Checkpoints = new CheckpointsAPI.Checkpoints(this._client);
 
   /**
-   * This endpoint shuts down on December 15, 2026. See the
-   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   * This operation shut down for self-serve fine-tuning on December 15, 2026.
+   * Existing fine-tuned models can serve requests until their base model shuts down.
+   * See the
+   * [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
    *
    * Creates a fine-tuning job which begins the process of creating a new model from
    * a given dataset.
@@ -45,13 +47,7 @@ export class Jobs extends APIResource {
    *
    * [Learn more about fine-tuning](https://developers.openai.com/api/docs/guides/model-optimization)
    *
-   * @example
-   * ```ts
-   * const fineTuningJob = await client.fineTuning.jobs.create({
-   *   model: 'gpt-4.1-mini-2025-04-14',
-   *   training_file: 'file-abc123',
-   * });
-   * ```
+   * @deprecated
    */
   create(body: JobCreateParams, options?: RequestOptions): APIPromise<FineTuningJob> {
     return this._client.post(
@@ -65,19 +61,16 @@ export class Jobs extends APIResource {
   }
 
   /**
-   * This endpoint shuts down on December 15, 2026. See the
-   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   * This operation shut down for self-serve fine-tuning on December 15, 2026.
+   * Existing fine-tuned models can serve requests until their base model shuts down.
+   * See the
+   * [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
    *
    * Get info about a fine-tuning job.
    *
    * [Learn more about fine-tuning](https://developers.openai.com/api/docs/guides/model-optimization)
    *
-   * @example
-   * ```ts
-   * const fineTuningJob = await client.fineTuning.jobs.retrieve(
-   *   'ft-AF1WoRqd3aJAHsqc9NY7iL8F',
-   * );
-   * ```
+   * @deprecated
    */
   retrieve(fineTuningJobID: string, options?: RequestOptions): APIPromise<FineTuningJob> {
     return this._client.get(
@@ -87,18 +80,14 @@ export class Jobs extends APIResource {
   }
 
   /**
-   * This endpoint shuts down on December 15, 2026. See the
-   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   * This operation shut down for self-serve fine-tuning on December 15, 2026.
+   * Existing fine-tuned models can serve requests until their base model shuts down.
+   * See the
+   * [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
    *
    * List your organization's fine-tuning jobs
    *
-   * @example
-   * ```ts
-   * // Automatically fetches more pages as needed.
-   * for await (const fineTuningJob of client.fineTuning.jobs.list()) {
-   *   // ...
-   * }
-   * ```
+   * @deprecated
    */
   list(
     query?: QueryParams<JobListParams> | null | undefined,
@@ -127,17 +116,14 @@ export class Jobs extends APIResource {
   }
 
   /**
-   * This endpoint shuts down on December 15, 2026. See the
-   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   * This operation shut down for self-serve fine-tuning on December 15, 2026.
+   * Existing fine-tuned models can serve requests until their base model shuts down.
+   * See the
+   * [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
    *
    * Immediately cancel a fine-tune job.
    *
-   * @example
-   * ```ts
-   * const fineTuningJob = await client.fineTuning.jobs.cancel(
-   *   'ft-AF1WoRqd3aJAHsqc9NY7iL8F',
-   * );
-   * ```
+   * @deprecated
    */
   cancel(fineTuningJobID: string, options?: RequestOptions): APIPromise<FineTuningJob> {
     return this._client.post(
@@ -147,20 +133,14 @@ export class Jobs extends APIResource {
   }
 
   /**
-   * This endpoint shuts down on December 15, 2026. See the
-   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   * This operation shut down for self-serve fine-tuning on December 15, 2026.
+   * Existing fine-tuned models can serve requests until their base model shuts down.
+   * See the
+   * [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
    *
    * Get status updates for a fine-tuning job.
    *
-   * @example
-   * ```ts
-   * // Automatically fetches more pages as needed.
-   * for await (const fineTuningJobEvent of client.fineTuning.jobs.listEvents(
-   *   'ft-AF1WoRqd3aJAHsqc9NY7iL8F',
-   * )) {
-   *   // ...
-   * }
-   * ```
+   * @deprecated
    */
   listEvents(
     fineTuningJobID: string,
@@ -194,17 +174,14 @@ export class Jobs extends APIResource {
   }
 
   /**
-   * This endpoint shuts down on December 15, 2026. See the
-   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   * This operation shut down for self-serve fine-tuning on December 15, 2026.
+   * Existing fine-tuned models can serve requests until their base model shuts down.
+   * See the
+   * [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
    *
    * Pause a fine-tune job.
    *
-   * @example
-   * ```ts
-   * const fineTuningJob = await client.fineTuning.jobs.pause(
-   *   'ft-AF1WoRqd3aJAHsqc9NY7iL8F',
-   * );
-   * ```
+   * @deprecated
    */
   pause(fineTuningJobID: string, options?: RequestOptions): APIPromise<FineTuningJob> {
     return this._client.post(
@@ -214,17 +191,14 @@ export class Jobs extends APIResource {
   }
 
   /**
-   * This endpoint shuts down on December 15, 2026. See the
-   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   * This operation shut down for self-serve fine-tuning on December 15, 2026.
+   * Existing fine-tuned models can serve requests until their base model shuts down.
+   * See the
+   * [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
    *
    * Resume a fine-tune job.
    *
-   * @example
-   * ```ts
-   * const fineTuningJob = await client.fineTuning.jobs.resume(
-   *   'ft-AF1WoRqd3aJAHsqc9NY7iL8F',
-   * );
-   * ```
+   * @deprecated
    */
   resume(fineTuningJobID: string, options?: RequestOptions): APIPromise<FineTuningJob> {
     return this._client.post(
@@ -520,8 +494,9 @@ export type FineTuningJobIntegration = FineTuningJobWandbIntegrationObject;
 
 export interface JobCreateParams {
   /**
-   * The name of the model to fine-tune. You can select one of the
-   * [supported models](https://developers.openai.com/api/docs/guides/model-optimization#fine-tuning-methods).
+   * The base model of a historical or restricted-access fine-tuning job. Self-serve
+   * training ended on December 15, 2026. See the
+   * [fine-tuning timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
    */
   model:
     | (string & {})

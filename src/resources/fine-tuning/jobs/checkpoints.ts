@@ -22,20 +22,14 @@ function resolveResourceRequestOptions(
  */
 export class Checkpoints extends APIResource {
   /**
-   * This endpoint shuts down on December 15, 2026. See the
-   * [fine-tuning shutdown timeline](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   * This operation shut down for self-serve fine-tuning on December 15, 2026.
+   * Existing fine-tuned models can serve requests until their base model shuts down.
+   * See the
+   * [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
    *
    * List checkpoints for a fine-tuning job.
    *
-   * @example
-   * ```ts
-   * // Automatically fetches more pages as needed.
-   * for await (const fineTuningJobCheckpoint of client.fineTuning.jobs.checkpoints.list(
-   *   'ft-AF1WoRqd3aJAHsqc9NY7iL8F',
-   * )) {
-   *   // ...
-   * }
-   * ```
+   * @deprecated
    */
   list(
     fineTuningJobID: string,

@@ -516,8 +516,8 @@ export namespace UsageAudioSpeechesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -557,8 +557,8 @@ export namespace UsageAudioSpeechesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -598,8 +598,8 @@ export namespace UsageAudioSpeechesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -651,8 +651,8 @@ export namespace UsageAudioSpeechesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -692,8 +692,8 @@ export namespace UsageAudioSpeechesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1118,8 +1118,8 @@ export namespace UsageAudioTranscriptionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1159,8 +1159,8 @@ export namespace UsageAudioTranscriptionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1200,8 +1200,8 @@ export namespace UsageAudioTranscriptionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1253,8 +1253,8 @@ export namespace UsageAudioTranscriptionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1294,8 +1294,8 @@ export namespace UsageAudioTranscriptionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1720,8 +1720,8 @@ export namespace UsageCodeInterpreterSessionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1761,8 +1761,8 @@ export namespace UsageCodeInterpreterSessionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1802,8 +1802,8 @@ export namespace UsageCodeInterpreterSessionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1855,8 +1855,8 @@ export namespace UsageCodeInterpreterSessionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1896,8 +1896,8 @@ export namespace UsageCodeInterpreterSessionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2322,8 +2322,8 @@ export namespace UsageCompletionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2363,8 +2363,8 @@ export namespace UsageCompletionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2404,8 +2404,8 @@ export namespace UsageCompletionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2457,8 +2457,8 @@ export namespace UsageCompletionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2498,8 +2498,8 @@ export namespace UsageCompletionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2924,8 +2924,8 @@ export namespace UsageCostsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2965,8 +2965,8 @@ export namespace UsageCostsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3006,8 +3006,8 @@ export namespace UsageCostsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3059,8 +3059,8 @@ export namespace UsageCostsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3100,8 +3100,8 @@ export namespace UsageCostsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3721,8 +3721,8 @@ export namespace UsageEmbeddingsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3762,8 +3762,8 @@ export namespace UsageEmbeddingsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3803,8 +3803,8 @@ export namespace UsageEmbeddingsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3856,8 +3856,8 @@ export namespace UsageEmbeddingsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3897,8 +3897,8 @@ export namespace UsageEmbeddingsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4323,8 +4323,8 @@ export namespace UsageFileSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4364,8 +4364,8 @@ export namespace UsageFileSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4405,8 +4405,8 @@ export namespace UsageFileSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4458,8 +4458,8 @@ export namespace UsageFileSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4499,8 +4499,8 @@ export namespace UsageFileSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4925,8 +4925,8 @@ export namespace UsageImagesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4966,8 +4966,8 @@ export namespace UsageImagesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5007,8 +5007,8 @@ export namespace UsageImagesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5060,8 +5060,8 @@ export namespace UsageImagesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5101,8 +5101,8 @@ export namespace UsageImagesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5527,8 +5527,8 @@ export namespace UsageModerationsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5568,8 +5568,8 @@ export namespace UsageModerationsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5609,8 +5609,8 @@ export namespace UsageModerationsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5662,8 +5662,8 @@ export namespace UsageModerationsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5703,8 +5703,8 @@ export namespace UsageModerationsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6129,8 +6129,8 @@ export namespace UsageVectorStoresResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6170,8 +6170,8 @@ export namespace UsageVectorStoresResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6211,8 +6211,8 @@ export namespace UsageVectorStoresResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6264,8 +6264,8 @@ export namespace UsageVectorStoresResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6305,8 +6305,8 @@ export namespace UsageVectorStoresResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6731,8 +6731,8 @@ export namespace UsageWebSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6772,8 +6772,8 @@ export namespace UsageWebSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6813,8 +6813,8 @@ export namespace UsageWebSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6866,8 +6866,8 @@ export namespace UsageWebSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6907,8 +6907,8 @@ export namespace UsageWebSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 

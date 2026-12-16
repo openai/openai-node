@@ -12,30 +12,15 @@ describe('resource calls', () => {
   // binary tests are currently broken
   test.skip('create: required and optional params', async () => {
     await client.realtime.calls.create({
-      sdp: 'sdp',
+      sdp: '<SDP offer from RTCPeerConnection.createOffer()>',
       session: {
         type: 'realtime',
         audio: {
           input: {
             format: { rate: 24000, type: 'audio/pcm' },
             noise_reduction: { strength: 0, type: 'near_field' },
-            transcription: {
-              delay: 'minimal',
-              keywords: ['string'],
-              language: 'language',
-              languages: ['string'],
-              model: 'whisper-1',
-              prompt: 'prompt',
-            },
-            turn_detection: {
-              type: 'server_vad',
-              create_response: true,
-              idle_timeout_ms: 5000,
-              interrupt_response: true,
-              prefix_padding_ms: 0,
-              silence_duration_ms: 0,
-              threshold: 0,
-            },
+            transcription: { languages: ['en'], model: 'gpt-live-transcribe' },
+            turn_detection: null,
           },
           output: {
             format: { rate: 24000, type: 'audio/pcm' },
@@ -43,7 +28,7 @@ describe('resource calls', () => {
             voice: 'alloy',
           },
         },
-        include: ['item.input_audio_transcription.logprobs'],
+        include: [],
         instructions: 'instructions',
         max_output_tokens: 'inf',
         model: 'gpt-realtime-2.1',
@@ -88,23 +73,8 @@ describe('resource calls', () => {
         input: {
           format: { rate: 24000, type: 'audio/pcm' },
           noise_reduction: { strength: 0, type: 'near_field' },
-          transcription: {
-            delay: 'minimal',
-            keywords: ['string'],
-            language: 'language',
-            languages: ['string'],
-            model: 'whisper-1',
-            prompt: 'prompt',
-          },
-          turn_detection: {
-            type: 'server_vad',
-            create_response: true,
-            idle_timeout_ms: 5000,
-            interrupt_response: true,
-            prefix_padding_ms: 0,
-            silence_duration_ms: 0,
-            threshold: 0,
-          },
+          transcription: { languages: ['en'], model: 'gpt-live-transcribe' },
+          turn_detection: null,
         },
         output: {
           format: { rate: 24000, type: 'audio/pcm' },
@@ -112,7 +82,7 @@ describe('resource calls', () => {
           voice: 'alloy',
         },
       },
-      include: ['item.input_audio_transcription.logprobs'],
+      include: [],
       instructions: 'instructions',
       max_output_tokens: 'inf',
       model: 'gpt-realtime-2.1',
