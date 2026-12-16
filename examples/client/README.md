@@ -17,12 +17,12 @@ For a repeatable 429 → 503 → 200 sequence without credentials, run `./script
 
 The server can receive a whole upload before the connection drops. By default, the SDK retry loop can send the same POST up to three times. If repeating the work is unsafe, set `maxRetries: 0` on each call to disable that loop. Check redirects, token refreshes, and any retries in your transport, gateway, or worker separately.
 
-For short clips from an existing HTTP speech integration, request WAV and read the whole response.
+For short clips from an existing HTTP speech integration, request WAV and read the whole response. These examples set `logLevel: 'off'` on the audio client because debug logs can include the full text of an error response.
 
 ```ts
 import OpenAI from 'openai';
 
-const client = new OpenAI();
+const client = new OpenAI({ logLevel: 'off' });
 
 async function downloadSpeech(params: OpenAI.Audio.SpeechCreateParams) {
   const response = await client.audio.speech.create(
