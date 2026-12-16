@@ -1183,6 +1183,11 @@ export interface AgentSession {
   expires_after?: AgentSessionExpiration | null;
 
   /**
+   * The outcome configured by input events, if any.
+   */
+  outcome?: AgentSession.Outcome | null;
+
+  /**
    * Default prompt cache lifetime for turns in this session, when configured.
    */
   prompt_cache_options?: AgentSession.PromptCacheOptions | null;
@@ -1525,6 +1530,24 @@ export namespace AgentSession {
      * The cyber access program explicitly selected for this session.
      */
     cyber: 'standard' | 'daybreak_blue' | 'daybreak_red';
+  }
+
+  /**
+   * The outcome configured by input events, if any.
+   */
+  export interface Outcome {
+    id: string;
+
+    /**
+     * The evaluation criteria, optionally accompanied by reference images.
+     */
+    input: string | Array<AgentsAPI.InputContent>;
+
+    max_iterations: number;
+
+    model: string;
+
+    remaining_iterations: number;
   }
 
   /**
