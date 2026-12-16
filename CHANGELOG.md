@@ -1,5 +1,28 @@
 # Changelog
 
+## [7.77.0](https://github.com/openai/openai-node/compare/v7.76.0...v7.77.0) (2026-12-16)
+
+
+### Features
+
+* **api:** expose agent session outcome status ([#3294](https://github.com/openai/openai-node/issues/3294)) ([56edfea](https://github.com/openai/openai-node/commit/56edfea895f36de245448172474cc977379999ea))
+* **api:** support agent session outcome commands and events ([#3309](https://github.com/openai/openai-node/issues/3309)) ([e6df88f](https://github.com/openai/openai-node/commit/e6df88fa55c5e9f4e9c6de5ec700cd1f0d3eccf2))
+
+
+### Bug Fixes
+
+* **api:** skip formatting disabled response logs ([#3310](https://github.com/openai/openai-node/issues/3310)) ([65beb16](https://github.com/openai/openai-node/commit/65beb16886b8be88a6bffd1849a1bd15dcbc974f))
+
+
+### Performance Improvements
+
+* reduce memory use for embeddings and streaming responses ([#3308](https://github.com/openai/openai-node/issues/3308)) ([e7518f1](https://github.com/openai/openai-node/commit/e7518f1c658ef8380a280f7f357ac0343fc36e7c))
+
+
+### Chores
+
+* **api:** inline request option resolution in resource methods ([#3306](https://github.com/openai/openai-node/issues/3306)) ([03add76](https://github.com/openai/openai-node/commit/03add76c15e07ad1a31d0a7271aa296fdaaf9bf9))
+
 ## [7.76.0](https://github.com/openai/openai-node/compare/v7.75.0...v7.76.0) (2026-12-16)
 
 
