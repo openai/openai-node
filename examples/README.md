@@ -14,6 +14,8 @@ pnpm --dir examples/chat-completions run demo
 
 Set credentials in your environment, never in source or command arguments. Most programs need `OPENAI_API_KEY`; provider, browser, audio, and desktop requirements are documented in their directories. Examples use billable APIs.
 
+See [Check job inputs without sending requests](client/job-inputs.md) for optional local settings, image URL and schema diagnostics. Its demo runs offline.
+
 ## Shared checks
 
 ```sh
