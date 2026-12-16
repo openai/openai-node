@@ -72,13 +72,6 @@ import { RequestOptions } from '../../../internal/request-options';
 import { path } from '../../../internal/utils/path';
 import { AssistantStream, ThreadCreateAndRunParamsBaseStream } from '../../../lib/AssistantStream';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
@@ -106,7 +99,7 @@ export class Threads extends APIResource {
   create(body: ThreadCreateParams | null | undefined = {}, options?: RequestOptions): APIPromise<Thread> {
     return this._client.post(
       '/threads',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -126,7 +119,7 @@ export class Threads extends APIResource {
   retrieve(threadID: string, options?: RequestOptions): APIPromise<Thread> {
     return this._client.get(
       path`/threads/${threadID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -145,7 +138,7 @@ export class Threads extends APIResource {
   update(threadID: string, body: ThreadUpdateParams, options?: RequestOptions): APIPromise<Thread> {
     return this._client.post(
       path`/threads/${threadID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -165,7 +158,7 @@ export class Threads extends APIResource {
   delete(threadID: string, options?: RequestOptions): APIPromise<ThreadDeleted> {
     return this._client.delete(
       path`/threads/${threadID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -196,7 +189,7 @@ export class Threads extends APIResource {
   ): APIPromise<RunsAPI.Run> | APIPromise<Stream<AssistantsAPI.AssistantStreamEvent>> {
     return this._client.post(
       '/threads/runs',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         withBodyFinalization(
           {
             body,

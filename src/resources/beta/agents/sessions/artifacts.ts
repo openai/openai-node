@@ -15,13 +15,6 @@ import {
 import { AgentResultArtifacts } from '../../../../lib/beta/agents/result-artifacts';
 import type { AgentTurnResult } from '../../../../lib/beta/agents/agent-turn-result';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Artifacts extends APIResource {
   /**
    * Retrieves immutable metadata for one durable session artifact. See
@@ -44,7 +37,7 @@ export class Artifacts extends APIResource {
     const { session_id } = params;
     return this._client.get(
       path`/agents/sessions/${session_id}/artifacts/${artifactID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -93,7 +86,7 @@ export class Artifacts extends APIResource {
     return this._client.getAPIList(
       path`/agents/sessions/${sessionID}/artifacts`,
       CursorPage<SessionArtifact>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -124,7 +117,7 @@ export class Artifacts extends APIResource {
     const { session_id } = params;
     return this._client.delete(
       path`/agents/sessions/${session_id}/artifacts/${artifactID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -153,7 +146,7 @@ export class Artifacts extends APIResource {
     const { session_id } = params;
     return this._client.get(
       path`/agents/sessions/${session_id}/artifacts/${artifactID}/content`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([
           { 'OpenAI-Beta': 'agents=v1', Accept: 'application/octet-stream' },

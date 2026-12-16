@@ -7,13 +7,6 @@ import { CursorPage, type CursorPageParams, PagePromise } from '../../../core/pa
 import { RequestOptions } from '../../../internal/request-options';
 import { path } from '../../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Manage and run evals in the OpenAI platform.
  *
@@ -36,7 +29,10 @@ export class OutputItems extends APIResource {
     const { eval_id, run_id } = params;
     return this._client.get(
       path`/evals/${eval_id}/runs/${run_id}/output_items/${outputItemID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -57,7 +53,7 @@ export class OutputItems extends APIResource {
     return this._client.getAPIList(
       path`/evals/${eval_id}/runs/${runID}/output_items`,
       CursorPage<OutputItemListResponse>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },

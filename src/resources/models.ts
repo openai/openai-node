@@ -6,13 +6,6 @@ import { Page, PagePromise } from '../core/pagination';
 import { RequestOptions } from '../internal/request-options';
 import { path } from '../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * List and describe the various models available in the API.
  */
@@ -24,7 +17,10 @@ export class Models extends APIResource {
   retrieve(model: string, options?: RequestOptions): APIPromise<Model> {
     return this._client.get(
       path`/models/${model}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -36,7 +32,10 @@ export class Models extends APIResource {
     return this._client.getAPIList(
       '/models',
       Page<Model>,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -47,7 +46,10 @@ export class Models extends APIResource {
   delete(model: string, options?: RequestOptions): APIPromise<ModelDeleted> {
     return this._client.delete(
       path`/models/${model}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 }

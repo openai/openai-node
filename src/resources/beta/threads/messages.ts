@@ -14,13 +14,6 @@ import {
   type QueryRequestOptions,
 } from '../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Build Assistants that can call models and use tools.
  *
@@ -38,7 +31,7 @@ export class Messages extends APIResource {
   create(threadID: string, body: MessageCreateParams, options?: RequestOptions): APIPromise<Message> {
     return this._client.post(
       path`/threads/${threadID}/messages`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -59,7 +52,7 @@ export class Messages extends APIResource {
     const { thread_id } = params;
     return this._client.get(
       path`/threads/${thread_id}/messages/${messageID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -79,7 +72,7 @@ export class Messages extends APIResource {
     const { thread_id, ...body } = params;
     return this._client.post(
       path`/threads/${thread_id}/messages/${messageID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -123,7 +116,7 @@ export class Messages extends APIResource {
     return this._client.getAPIList(
       path`/threads/${threadID}/messages`,
       CursorPage<Message>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -148,7 +141,7 @@ export class Messages extends APIResource {
     const { thread_id } = params;
     return this._client.delete(
       path`/threads/${thread_id}/messages/${messageID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
         __security: { bearerAuth: true },

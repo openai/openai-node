@@ -37,13 +37,6 @@ import {
   type ChatCompletionWireChunk,
 } from '../../../lib/chat-completions/streaming';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
@@ -110,7 +103,7 @@ export class Completions extends APIResource {
     return this._client
       .post<ChatCompletion | Stream<ChatCompletionWireChunk>>(
         '/chat/completions',
-        resolveResourceRequestOptions(options, (options) =>
+        Promise.resolve(options).then<RequestOptions>((options) =>
           withBodyFinalization(
             { body, ...options, stream: body.stream ?? false, __security: { bearerAuth: true } },
             { streamFromBody: true },
@@ -138,7 +131,10 @@ export class Completions extends APIResource {
   retrieve(completionID: string, options?: RequestOptions): APIPromise<ChatCompletion> {
     return this._client.get(
       path`/chat/completions/${completionID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -161,7 +157,7 @@ export class Completions extends APIResource {
   ): APIPromise<ChatCompletion> {
     return this._client.post(
       path`/chat/completions/${completionID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -206,7 +202,7 @@ export class Completions extends APIResource {
     return this._client.getAPIList(
       '/chat/completions',
       CursorPage<ChatCompletion>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -226,7 +222,10 @@ export class Completions extends APIResource {
   delete(completionID: string, options?: RequestOptions): APIPromise<ChatCompletionDeleted> {
     return this._client.delete(
       path`/chat/completions/${completionID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 

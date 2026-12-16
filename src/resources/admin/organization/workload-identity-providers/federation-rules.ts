@@ -11,13 +11,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class FederationRules extends APIResource {
   /**
    * Bind verified token attributes to an existing project service account.
@@ -42,7 +35,7 @@ export class FederationRules extends APIResource {
   ): APIPromise<FederationRule> {
     return this._client.post(
       path`/organization/workload_identity_providers/${workloadIdentityProviderID}/federation_rules`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -70,7 +63,7 @@ export class FederationRules extends APIResource {
     const { workload_identity_provider_id } = params;
     return this._client.get(
       path`/organization/workload_identity_providers/${workload_identity_provider_id}/federation_rules/${workloadIdentityFederationRuleID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -97,7 +90,7 @@ export class FederationRules extends APIResource {
     const { workload_identity_provider_id, ...body } = params;
     return this._client.post(
       path`/organization/workload_identity_providers/${workload_identity_provider_id}/federation_rules/${workloadIdentityFederationRuleID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -145,7 +138,7 @@ export class FederationRules extends APIResource {
     return this._client.getAPIList(
       path`/organization/workload_identity_providers/${workloadIdentityProviderID}/federation_rules`,
       CursorPage<FederationRule>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -173,7 +166,7 @@ export class FederationRules extends APIResource {
     const { workload_identity_provider_id } = params;
     return this._client.delete(
       path`/organization/workload_identity_providers/${workload_identity_provider_id}/federation_rules/${workloadIdentityFederationRuleID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),

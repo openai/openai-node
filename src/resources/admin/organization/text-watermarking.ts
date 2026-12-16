@@ -4,13 +4,6 @@ import { APIResource } from '../../../core/resource';
 import { APIPromise } from '../../../core/api-promise';
 import { RequestOptions } from '../../../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class TextWatermarking extends APIResource {
   /**
    * Get the organization's default text watermarking model selection. Available only
@@ -26,7 +19,7 @@ export class TextWatermarking extends APIResource {
   retrieve(options?: RequestOptions): APIPromise<OrganizationTextWatermarking> {
     return this._client.get(
       '/organization/text_watermarking',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -56,7 +49,7 @@ export class TextWatermarking extends APIResource {
   ): APIPromise<OrganizationTextWatermarking> {
     return this._client.post(
       '/organization/text_watermarking',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },

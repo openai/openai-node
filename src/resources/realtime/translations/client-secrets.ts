@@ -5,13 +5,6 @@ import * as RealtimeAPI from '../realtime';
 import { APIPromise } from '../../../core/api-promise';
 import { RequestOptions } from '../../../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class ClientSecrets extends APIResource {
   /**
    * Create a Realtime translation client secret with an associated translation
@@ -39,7 +32,7 @@ export class ClientSecrets extends APIResource {
   ): APIPromise<RealtimeAPI.RealtimeTranslationClientSecretCreateResponse> {
     return this._client.post(
       '/realtime/translations/client_secrets',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },

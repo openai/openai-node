@@ -17,13 +17,6 @@ import {
   type QueryRequestOptions,
 } from '../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Threads extends APIResource {
   /**
    * Retrieve a ChatKit thread by its identifier.
@@ -37,7 +30,7 @@ export class Threads extends APIResource {
   retrieve(threadID: string, options?: RequestOptions): APIPromise<ChatKitThread> {
     return this._client.get(
       path`/chatkit/threads/${threadID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'chatkit_beta=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -78,7 +71,7 @@ export class Threads extends APIResource {
     return this._client.getAPIList(
       '/chatkit/threads',
       ConversationCursorPage<ChatKitThread>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'chatkit_beta=v1' }, options?.headers]),
@@ -100,7 +93,7 @@ export class Threads extends APIResource {
   delete(threadID: string, options?: RequestOptions): APIPromise<ThreadDeleteResponse> {
     return this._client.delete(
       path`/chatkit/threads/${threadID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'chatkit_beta=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -179,7 +172,7 @@ export class Threads extends APIResource {
         | ChatKitThreadItemList.ChatKitTask
         | ChatKitThreadItemList.ChatKitTaskGroup
       >,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'chatkit_beta=v1' }, options?.headers]),

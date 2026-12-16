@@ -15,13 +15,6 @@ import {
   type QueryRequestOptions,
 } from '../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Files extends APIResource {
   /**
    * Create a vector store file by attaching a
@@ -35,7 +28,7 @@ export class Files extends APIResource {
   ): APIPromise<VectorStoreFile> {
     return this._client.post(
       path`/vector_stores/${vectorStoreID}/files`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -55,7 +48,7 @@ export class Files extends APIResource {
     const { vector_store_id } = params;
     return this._client.get(
       path`/vector_stores/${vector_store_id}/files/${fileID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -70,7 +63,7 @@ export class Files extends APIResource {
     const { vector_store_id, ...body } = params;
     return this._client.post(
       path`/vector_stores/${vector_store_id}/files/${fileID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -109,7 +102,7 @@ export class Files extends APIResource {
     return this._client.getAPIList(
       path`/vector_stores/${vectorStoreID}/files`,
       CursorPage<VectorStoreFile>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -132,7 +125,7 @@ export class Files extends APIResource {
     const { vector_store_id } = params;
     return this._client.delete(
       path`/vector_stores/${vector_store_id}/files/${fileID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -201,7 +194,7 @@ export class Files extends APIResource {
     return this._client.getAPIList(
       path`/vector_stores/${vector_store_id}/files/${fileID}/content`,
       Page<FileContentResponse>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
         __security: { bearerAuth: true },

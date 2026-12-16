@@ -6,13 +6,6 @@ import { APIPromise } from '../../../../../core/api-promise';
 import { RequestOptions } from '../../../../../internal/request-options';
 import { path } from '../../../../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Alerts extends APIResource {
   /**
    * Retrieve a retained notification owned by this project using an organization
@@ -35,7 +28,7 @@ export class Alerts extends APIResource {
     const { project_id } = params;
     return this._client.get(
       path`/organization/projects/${project_id}/health/alerts/${alertID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),

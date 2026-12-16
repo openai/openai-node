@@ -6,13 +6,6 @@ import * as Shared from './shared';
 import { APIPromise } from '../core/api-promise';
 import { RequestOptions } from '../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Decisions extends APIResource {
   /**
    * Use this endpoint to quickly answer classification or scoring questions about
@@ -21,7 +14,7 @@ export class Decisions extends APIResource {
   create(body: DecisionCreateParams, options?: RequestOptions): APIPromise<Decision> {
     return this._client.post(
       '/decisions',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },

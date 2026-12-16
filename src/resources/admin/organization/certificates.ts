@@ -16,13 +16,6 @@ import {
   type QueryRequestOptions,
 } from '../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Certificates extends APIResource {
   /**
    * Upload a certificate to the organization. This does **not** automatically
@@ -41,7 +34,7 @@ export class Certificates extends APIResource {
   create(body: CertificateCreateParams, options?: RequestOptions): APIPromise<Certificate> {
     return this._client.post(
       '/organization/certificates',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -84,7 +77,7 @@ export class Certificates extends APIResource {
     query = query as CertificateRetrieveParams | null | undefined;
     return this._client.get(
       path`/organization/certificates/${certificateID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -110,7 +103,7 @@ export class Certificates extends APIResource {
   ): APIPromise<Certificate> {
     return this._client.post(
       path`/organization/certificates/${certificateID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -149,7 +142,7 @@ export class Certificates extends APIResource {
     return this._client.getAPIList(
       '/organization/certificates',
       ConversationCursorPage<CertificateListResponse>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -173,7 +166,7 @@ export class Certificates extends APIResource {
   delete(certificateID: string, options?: RequestOptions): APIPromise<CertificateDeleteResponse> {
     return this._client.delete(
       path`/organization/certificates/${certificateID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -202,7 +195,7 @@ export class Certificates extends APIResource {
     return this._client.getAPIList(
       '/organization/certificates/activate',
       Page<CertificateActivateResponse>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         method: 'post',
         ...options,
@@ -233,7 +226,7 @@ export class Certificates extends APIResource {
     return this._client.getAPIList(
       '/organization/certificates/deactivate',
       Page<CertificateDeactivateResponse>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         method: 'post',
         ...options,
