@@ -1,12 +1,6 @@
+import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { createUIMessageStream, createUIMessageStreamResponse } from 'ai';
 import handler from '../src/pages/api/vercel-ai-streaming';
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- The CJS Jest fixture cannot load the ESM-only AI SDK; this adapter keeps request-boundary coverage on the real OpenAI client.
-jest.mock('ai', () => ({
-  createUIMessageStream: jest.fn(),
-  createUIMessageStreamResponse: jest.fn(),
-}));
 
 const apiKey = process.env.OPENAI_API_KEY;
 const adminKey = process.env.OPENAI_ADMIN_KEY;
@@ -46,7 +40,7 @@ function requestWithMessages(messages: unknown): NextRequest {
 function requestWithBodyChunks(
   chunks: string[],
   headers: Record<string, string> = {},
-  cancel = jest.fn(),
+  cancel = vi.fn(),
 ) {
   let index = 0;
   const body = new ReadableStream<Uint8Array>({
@@ -89,7 +83,7 @@ it.each(streamingBodyHeaderCases)('rejects an oversized streamed body with $name
 });
 
 it('does not let stream cancellation failures mask the oversized-body response', async () => {
-  const cancel = jest.fn().mockRejectedValue(new Error('stream cancellation failed'));
+  const cancel = vi.fn().mockRejectedValue(new Error('stream cancellation failed'));
   const body = JSON.stringify({ messages: null, padding: 'a'.repeat(maximumRequestBodyBytes) });
   const { request } = requestWithBodyChunks([body, ' '], {}, cancel);
 
@@ -127,20 +121,20 @@ it('accepts a streamed body exactly at the 64 KiB boundary', async () => {
 
 it('preserves valid message streaming after consuming the body once', async () => {
   process.env.OPENAI_API_KEY = 'safe-synthetic-key';
-  const expected = new Response('stream response');
-  const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response('data: [DONE]\n\n', {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response('data: {"choices":[{"delta":{"content":"hello"}}]}\n\ndata: [DONE]\n\n', {
       headers: { 'content-type': 'text/event-stream' },
     }),
   );
-  jest.mocked(createUIMessageStream).mockReturnValue(new ReadableStream());
-  jest.mocked(createUIMessageStreamResponse).mockReturnValue(expected);
   const request = requestWithMessages([
     { id: 'message', role: 'user', parts: [{ type: 'text', text: 'safe message' }] },
   ]);
 
   try {
-    expect(await handler(request)).toBe(expected);
+    const response = await handler(request);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/event-stream');
+    expect(await response.text()).toContain('"delta":"hello"');
     expect(request.bodyUsed).toBe(true);
     expect(fetch).toHaveBeenCalledTimes(1);
   } finally {

@@ -1,3 +1,5 @@
+import { expect, it } from 'vitest';
+
 const baseUrl = process.env.TEST_BASE_URL || 'http://localhost:3000';
 const token = process.env.VERCEL_EDGE_TEST_TOKEN;
 
@@ -40,7 +42,3 @@ it(
   },
   3 * 60_000,
 );
-
-// make isolatedModules happy
-// oxlint-disable-next-line unicorn/require-module-specifiers -- keep this test file a module
-export {};

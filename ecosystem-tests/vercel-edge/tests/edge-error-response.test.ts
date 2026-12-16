@@ -1,10 +1,11 @@
+import { expect, it, vi } from 'vitest';
 import type { NextRequest } from 'next/server';
 import handler from '../src/pages/api/edge-test';
 
 it('does not expose stack traces from unexpected edge runtime errors', async () => {
   const apiKey = process.env.OPENAI_API_KEY;
   const adminKey = process.env.OPENAI_ADMIN_KEY;
-  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
   delete process.env.OPENAI_API_KEY;
   delete process.env.OPENAI_ADMIN_KEY;
 
@@ -31,8 +32,8 @@ it('does not expose stack traces from unexpected edge runtime errors', async () 
 
 it('does not expose stack traces from failed edge test handlers', async () => {
   const apiKey = process.env.OPENAI_API_KEY;
-  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-  const fetch = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('sensitive stack trace'));
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('sensitive stack trace'));
   process.env.OPENAI_API_KEY = 'test-key';
 
   try {
