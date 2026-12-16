@@ -56,13 +56,13 @@ export interface AudioTranscription {
   /**
    * Use `gpt-live-transcribe` for
    * [live transcription](https://developers.openai.com/api/docs/guides/realtime-transcription).
-   * This model does not support voice activity detection (VAD). When switching an
-   * existing session to this model, set `audio.input.turn_detection` to `null` in
-   * `session.update`. Omitting the field leaves the previous setting in place. In
-   * the legacy `transcription_session.update` event, set `session.turn_detection` to
-   * `null`. Use `gpt-transcribe` for committed audio over WebSocket. The legacy
-   * Whisper 1 and GPT-4o transcription models are scheduled to shut down on February
-   * 26, 2027.
+   * This model does not support voice activity detection (VAD). To update a
+   * transcription session over WebSocket, send `session.update` with `session.type`
+   * set to `transcription`. Set `session.audio.input.transcription` to the model and
+   * language configuration and `session.audio.input.turn_detection` to `null`.
+   * Omitting `turn_detection` leaves the previous setting in place. Use
+   * `gpt-transcribe` for committed audio over WebSocket. The legacy Whisper 1 and
+   * GPT-4o transcription models are scheduled to shut down on February 26, 2027.
    *
    * Deprecated values:
    *
@@ -5684,6 +5684,24 @@ export interface SessionCreatedEvent {
  * For a transcription session, use `"type":"transcription"` inside `session`.
  * Omitting `audio.input.noise_reduction` from an update leaves its current setting
  * unchanged.
+ *
+ * This event sets an English language hint for live transcription and disables
+ * voice activity detection.
+ *
+ * ```json
+ * {
+ *   "type": "session.update",
+ *   "session": {
+ *     "type": "transcription",
+ *     "audio": {
+ *       "input": {
+ *         "transcription": { "model": "gpt-live-transcribe", "languages": ["en"] },
+ *         "turn_detection": null
+ *       }
+ *     }
+ *   }
+ * }
+ * ```
  */
 export interface SessionUpdateEvent {
   /**
@@ -5728,11 +5746,11 @@ export interface SessionUpdatedEvent {
 }
 
 /**
- * Send this event to update a transcription session. The example sets a language
- * hint in a live transcription session with voice activity detection (VAD) already
- * disabled. Omitting `turn_detection` keeps that setting. If VAD is enabled,
- * explicitly set `session.turn_detection` to `null` when switching to
- * `gpt-live-transcribe` over the WebSocket.
+ * The flat event below is shown for historical reference. The current Realtime
+ * WebSocket API rejects `transcription_session.update`. Send `session.update` with
+ * `session.type` set to `transcription`. Place `transcription` and
+ * `turn_detection` under `session.audio.input`. For live transcription with
+ * `gpt-live-transcribe`, set `turn_detection` to `null`.
  */
 export interface TranscriptionSessionUpdate {
   /**
