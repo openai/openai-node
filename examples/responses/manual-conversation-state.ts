@@ -2,66 +2,11 @@
 
 import OpenAI from 'openai';
 import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems';
-import type {
-  Response,
-  ResponseInputItem,
-  ResponseOutputText,
-  ResponseReasoningItem,
-} from 'openai/resources/responses/responses';
+import type { Response, ResponseInputItem } from 'openai/resources/responses/responses';
 
 // A disconnect can leave the outcome unknown. Check it before repeating a turn.
 // Debug logs can include private error bodies, even when a response isn't JSON.
 const client = new OpenAI({ maxRetries: 0, logLevel: 'off' });
-
-function validCitationIndex(index: number) {
-  return Number.isInteger(index) && index >= -(2 ** 31) && index < 2 ** 31;
-}
-
-function validAnnotation(annotation: ResponseOutputText['annotations'][number]) {
-  if (typeof annotation?.type !== 'string' || !annotation.type.trim()) {
-    return false;
-  }
-  if (annotation.type === 'file_path') {
-    return typeof annotation.file_id === 'string' && Number.isInteger(annotation.index);
-  }
-  if (annotation.type === 'file_citation') {
-    return (
-      typeof annotation.file_id === 'string' &&
-      typeof annotation.filename === 'string' &&
-      validCitationIndex(annotation.index)
-    );
-  }
-  if (annotation.type === 'url_citation' || annotation.type === 'container_file_citation') {
-    if (!validCitationIndex(annotation.start_index) || !validCitationIndex(annotation.end_index)) {
-      return false;
-    }
-    if (annotation.type === 'url_citation') {
-      return typeof annotation.url === 'string' && typeof annotation.title === 'string';
-    }
-    return (
-      typeof annotation.container_id === 'string' &&
-      typeof annotation.file_id === 'string' &&
-      typeof annotation.filename === 'string'
-    );
-  }
-  // Preserve future annotation types without interpreting them.
-  return true;
-}
-
-function validReasoningContent(content: ResponseReasoningItem['content']) {
-  if (content === undefined) {
-    return true;
-  }
-  return (
-    Array.isArray(content) &&
-    content.every(
-      (part) =>
-        typeof part?.type === 'string' &&
-        part.type.trim().length > 0 &&
-        (part.type !== 'reasoning_text' || typeof part.text === 'string'),
-    )
-  );
-}
 
 // Prefer explicit answers. Older models can omit the phase.
 function answers(response: Response) {
@@ -87,9 +32,8 @@ function completed(response: Response) {
       return (
         (item.status === undefined || item.status === 'completed') &&
         typeof item.id === 'string' &&
-        validReasoningContent(item.content) &&
-        Array.isArray(item.summary) &&
-        item.summary.every((part) => part?.type === 'summary_text' && typeof part.text === 'string')
+        (item.content === undefined || Array.isArray(item.content)) &&
+        Array.isArray(item.summary)
       );
     }
     // This example requests text without tools.
@@ -106,8 +50,7 @@ function completed(response: Response) {
         (part) =>
           (part?.type === 'output_text' &&
             typeof part.text === 'string' &&
-            Array.isArray(part.annotations) &&
-            part.annotations.every(validAnnotation)) ||
+            Array.isArray(part.annotations)) ||
           (part?.type === 'refusal' && typeof part.refusal === 'string'),
       )
     );

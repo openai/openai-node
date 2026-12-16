@@ -32,8 +32,8 @@ async function downloadSpeech(params: OpenAI.Audio.SpeechCreateParams) {
   return response.arrayBuffer();
 }
 
-function transcribe(file: File) {
-  return client.audio.transcriptions.create({ model: 'gpt-transcribe', file }, { maxRetries: 0 });
+function transcribe(file: File, model: OpenAI.Audio.TranscriptionCreateParams['model']) {
+  return client.audio.transcriptions.create({ model, file }, { maxRetries: 0 });
 }
 ```
 

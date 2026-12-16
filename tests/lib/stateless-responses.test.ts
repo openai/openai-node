@@ -11,8 +11,14 @@ test.each(['synthetic-v1+/=', 'synthetic-v2:☃'])(
       {
         type: 'reasoning',
         id: 'rs_test',
-        summary: [{ type: 'summary_text', text: 'Synthetic summary' }],
-        content: [{ type: 'reasoning_text', text: 'Synthetic reasoning' }],
+        summary: [
+          { type: 'summary_text', text: 'Synthetic summary' },
+          { type: 'future_summary', data: opaque },
+        ],
+        content: [
+          { type: 'reasoning_text', text: 'Synthetic reasoning' },
+          { type: 'future_content', data: opaque },
+        ],
         encrypted_content: opaque,
         future_crypto: { version: 2, opaque },
       },
@@ -34,7 +40,10 @@ test.each(['synthetic-v1+/=', 'synthetic-v2:☃'])(
           {
             type: 'output_text',
             text: 'Remembered.',
-            annotations: [{ type: 'file_citation', file_id: 'file_test', filename: 'test.txt', index: 0 }],
+            annotations: [
+              { type: 'file_citation', file_id: 'file_test', filename: 'test.txt', index: 0 },
+              { type: 'future_annotation', data: opaque },
+            ],
           },
         ],
       },

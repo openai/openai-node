@@ -18,6 +18,8 @@ This example requests text without tools. Each turn must finish without errors o
 - Each `message` must have a string ID, the `assistant` role, a `completed` status, and at least one part. Every part must be `output_text` with a text string and an annotations array, or `refusal` with a refusal string. A reply can have `phase: 'final_answer'` or a missing or null phase.
 - Each `reasoning` item must have a string ID and a summary array. It can omit `status` and `content`. If present, the example requires `status` to be `completed` and `content` to be an array. It stops on `null` in either field. Every reasoning item from the first turn needs its original, nonempty `encrypted_content` for replay.
 
+The example preserves annotations, reasoning content, and summaries without interpreting their entries. The API can reject malformed entries on the next request.
+
 Keep every assistant message in order, including `commentary`, with its original phase. Never add a phase to a user message. The example stops before replaying an unknown phase. To check the answer, it reads only final messages, or messages without a phase if none has `final_answer`. The combined `output_text` can also contain commentary.
 
 The example stops on function calls or any other item type. It skips the follow-up if the first check fails or the helper omits an item. Do not drop items to force a second turn.
