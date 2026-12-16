@@ -21,7 +21,7 @@ function withFormatFixture(run: (root: string) => void): void {
 
   try {
     mkdirSync(path.join(root, 'scripts'));
-    for (const script of ['fast-format', 'lint-generated.cjs', 'generated-files.cjs']) {
+    for (const script of ['fast-format', 'lint-generated.mts', 'generated-files.mts']) {
       copyFileSync(path.join(repoRoot, 'scripts', script), path.join(root, 'scripts', script));
     }
     symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root, 'node_modules'), 'dir');

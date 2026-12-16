@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const browserSuites = [
-  ['browser-direct-import', 'src/test.ts', 'public/index.js', 'http://localhost:8081'],
-  ['ts-browser-webpack', 'src/test.ts', 'src/index.ts', 'http://localhost:8080'],
+  ['browser-direct-import', 'src/test.mts', 'public/index.js', 'http://localhost:8081'],
+  ['ts-browser-webpack', 'src/test.mts', 'src/index.ts', 'http://localhost:8080'],
 ] as const;
 
 describe.each(browserSuites)('%s browser credential security', (suite, driver, fixture, origin) => {

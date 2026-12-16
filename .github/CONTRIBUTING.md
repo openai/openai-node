@@ -74,6 +74,12 @@ $ pnpm build
 
 This will install all the required dependencies and build output files to `dist/`.
 
+Run one-off TypeScript tools directly with the Node.js version in `.nvmrc`. Use
+`.mts` for ES modules, `.cts` for CommonJS, and explicit extensions for local imports.
+Node strips types without checking them. After building, run
+`pnpm exec tsc -p tsconfig.scripts.json` to check the tools and packed SDK fixtures.
+Run `pnpm exec tsc -p tsconfig.git-install.json` to check the build path for Git installs on older Node 22 releases.
+
 ## Modifying/Adding code
 
 Look up the repository-relative path in the [Castiron generated-file inventory](../scripts/castiron/generated-files.json). To [report a bug](#contribution-policy), include the SDK version, affected call, and a small, sanitized reproduction.
@@ -176,13 +182,13 @@ active transfer.
 `./scripts/run-steady` verifies the local source and runtime, then runs without
 downloading dependencies. Pass a local OpenAPI specification path. To update
 Steady, review the fork commit and run
-`node scripts/steady/update.cjs <full-commit-sha>`. This updates the manifest
+`node scripts/steady/update.mts <full-commit-sha>`. This updates the manifest
 with the commit and its source digest; no launcher or test edits are needed.
 Then run `./scripts/steady/install`. Review the release checksums when changing Deno.
-Run `node scripts/steady/test.cjs` to check the download retries,
+Run `node scripts/steady/test.mts` to check the download retries,
 installation, integrity checks, and mock-server lifecycle. These tests require
 OpenSSL to create temporary certificates for their local HTTPS download fixtures.
-Run just the download regressions with `node scripts/steady/download.test.cjs`.
+Run just the download regressions with `node scripts/steady/download.test.mts`.
 
 This checkout owns `scripts/steady/.cache`. Source and dependency entries are
 keyed by the Steady revision; the runtime and dependencies also include the Deno

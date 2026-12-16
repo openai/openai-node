@@ -14,7 +14,7 @@ export default defineConfig({
     globalSetup: ['./scripts/setup-test-fixtures.ts'],
     globals: true,
     testTimeout: 30_000,
-    include: ['tests/**/*.test.ts'],
+    include: ['tests/**/*.test.{ts,mts}'],
     exclude: [
       ...generatedTestPatterns.map((pattern) => (pattern.endsWith('.test.ts') ? pattern : `${pattern}/**`)),
       'tests/live/**',

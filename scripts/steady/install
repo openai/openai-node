@@ -5,7 +5,7 @@ STEADY_ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 source "$STEADY_ROOT/scripts/steady/settings"
 
 if [[ "${STEADY_CACHE_LEASE:-}" != 1 ]]; then
-  exec node "$STEADY_ROOT/scripts/steady/cache.cjs" "$STEADY_CACHE" "$STEADY_SOURCE" "$DENO_DIRECTORY" "$DENO_DIR" bash "$0" "$@"
+  exec node "$STEADY_ROOT/scripts/steady/cache.mts" "$STEADY_CACHE" "$STEADY_SOURCE" "$DENO_DIRECTORY" "$DENO_DIR" bash "$0" "$@"
 fi
 
 mkdir -p "$STEADY_CACHE"
@@ -14,7 +14,7 @@ temporary="$(mktemp -d "$STEADY_CACHE/install.XXXXXXXX")"
 trap 'rm -rf "$temporary"' EXIT
 
 publish_directory() {
-  node "$STEADY_ROOT/scripts/steady/publish.cjs" "$1" "$2"
+  node "$STEADY_ROOT/scripts/steady/publish.mts" "$1" "$2"
 }
 
 if [[ ! -e "$STEADY_SOURCE" ]]; then

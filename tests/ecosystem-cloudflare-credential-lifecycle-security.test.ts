@@ -1,4 +1,3 @@
-import { compiledFixture } from './utils/compiled-fixtures';
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
@@ -225,7 +224,7 @@ function runCloudflare(
   const result = spawnSync(
     process.execPath,
     [
-      compiledFixture('ecosystem-tests/cli.ts'),
+      path.join(repositoryRoot, 'ecosystem-tests/cli.mts'),
       'cloudflare-worker',
       '--fromNpm=openai',
       '--skipPack',
@@ -243,8 +242,6 @@ function runCloudflare(
         CLOUDFLARE_OBSERVATIONS: fixture.observations,
         CLOUDFLARE_ATTEMPTS: fixture.attempts,
         DISABLE_V8_COMPILE_CACHE: '1',
-        TS_NODE_PROJECT: path.join(repositoryRoot, 'tsconfig.json'),
-        TS_NODE_TRANSPILE_ONLY: 'true',
         ...environment,
       },
       timeout,

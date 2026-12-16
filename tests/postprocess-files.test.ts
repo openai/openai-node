@@ -5,7 +5,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
-const sourceScript = path.resolve('scripts/utils/postprocess-files.cjs');
+const sourceScript = path.resolve('scripts/utils/postprocess-files.mts');
 
 test.each([
   'absolute override',
@@ -21,7 +21,7 @@ test.each([
   const cwd = canonical ? project : path.join(directory, 'caller space');
   const override = scenario !== 'script-relative default' && !canonical;
   const dist = path.join(project, override ? 'alternate dist' : 'dist');
-  const script = path.join(project, 'scripts/utils/postprocess-files.cjs');
+  const script = path.join(project, 'scripts/utils/postprocess-files.mts');
   const unrelatedPackage = path.join(cwd, 'dist/package.json');
   const unrelatedBytes = '{"name":"unrelated-package","exports":{"./untouched":"./untouched.js"}}\n';
   const hasUnrelatedPackage = !canonical && scenario !== 'missing cwd dist';
@@ -96,6 +96,7 @@ test.each([
       types: './index.d.mts',
       default: './index.mjs',
     });
+    expect(Object.keys(manifest.exports['./index'])).toEqual(['import', 'require']);
     expect(manifest.exports['./index']).toEqual({ import: './index.mjs', require: './index.js' });
     expect(manifest.exports['./stale']).toBeUndefined();
     expect(manifest.exports['./internal/*']).toBeUndefined();

@@ -1,22 +1,31 @@
-import type { Dirent } from 'node:fs';
+import type Assert from 'node:assert/strict';
+import type ChildProcess from 'node:child_process';
+import type FileSystem from 'node:fs';
+import type OS from 'node:os';
+import type Path from 'node:path';
 import type { promisify } from 'node:util';
 import type pAll from 'p-all';
+import type { createX509ClientFixture } from '../tests/utils/x509-certificates.mjs';
+
+const certificates: {
+  createX509ClientFixture: typeof createX509ClientFixture;
+} = require('../tests/utils/x509-certificates.mts');
 
 const packedPackageAcorn: {
   parse: (source: string, options: { ecmaVersion: 2020; sourceType: 'module' }) => void;
 } = require(require.resolve('acorn', { paths: [require.resolve('ts-node/package.json')] }));
-const packedPackageAssert = require('node:assert/strict');
-const packedPackageChildProcess = require('node:child_process');
+const packedPackageAssert: typeof Assert = require('node:assert/strict');
+const packedPackageChildProcess: typeof ChildProcess = require('node:child_process');
 const { promisify: packedPackagePromisify }: { promisify: typeof promisify } = require('node:util');
 
 const packedPackageExecFile = packedPackagePromisify(packedPackageChildProcess.execFile);
 const packedPackageAll: typeof pAll = require('p-all');
-const packedPackageFs = require('node:fs');
-const packedPackageOs = require('node:os');
-const packedPackagePath = require('node:path');
+const packedPackageFs: typeof FileSystem = require('node:fs');
+const packedPackageOs: typeof OS = require('node:os');
+const packedPackagePath: typeof Path = require('node:path');
 
 (async () => {
-  const assert = packedPackageAssert;
+  const assert: typeof Assert = packedPackageAssert;
   const childProcess = packedPackageChildProcess;
   const fs = packedPackageFs;
   const os = packedPackageOs;
@@ -81,8 +90,7 @@ const packedPackagePath = require('node:path');
   };
   const findSourceMaps = (directory: string): string[] => {
     const maps: string[] = [];
-    // SAFETY: withFileTypes requests native Dirent entries; the dynamically required fs module does not retain that overload in its inferred type.
-    const entries = fs.readdirSync(directory, { withFileTypes: true }) as Dirent[];
+    const entries = fs.readdirSync(directory, { withFileTypes: true });
     for (const entry of entries) {
       const resolved = path.join(directory, entry.name);
       if (entry.isDirectory() && entry.name !== 'node_modules') {
@@ -138,7 +146,7 @@ const packedPackagePath = require('node:path');
         "const pagination = require('openai/core/pagination');",
         "const { bedrock } = require('openai/providers/bedrock');",
         "const { vertex } = require('openai/providers/vertex');",
-        "const checkVertex = require('./vertex-packed-consumer.cjs');",
+        "const checkVertex = require('./vertex-packed-consumer.cts');",
         "const auth = require('openai/auth');",
         "if (typeof OpenAI !== 'function') throw new Error('CommonJS default export is not constructable');",
         "if (typeof bedrock !== 'function') throw new Error('CommonJS Bedrock export is unavailable');",
@@ -161,7 +169,7 @@ const packedPackagePath = require('node:path');
         "import * as pagination from 'openai/core/pagination';",
         "import { bedrock } from 'openai/providers/bedrock';",
         "import { vertex } from 'openai/providers/vertex';",
-        "import checkVertex from './vertex-packed-consumer.cjs';",
+        "import checkVertex from './vertex-packed-consumer.cts';",
         `import { ${authExportNames.join(', ')} } from 'openai/auth';`,
         "if (typeof OpenAI !== 'function') throw new Error('ESM default export is not constructable');",
         "if (typeof bedrock !== 'function') throw new Error('ESM Bedrock export is unavailable');",
@@ -440,23 +448,7 @@ const packedPackagePath = require('node:path');
       'assert.doesNotThrow(direct); assert.throws(httpConnect, /CONNECT.*Undici 5\\.5\\.1 or later/u); assert.throws(httpsConnect, /CONNECT.*Undici 5\\.5\\.1 or later/u);';
     const supportedTransports =
       'assert.doesNotThrow(direct); assert.doesNotThrow(httpConnect); assert.doesNotThrow(httpsConnect);';
-    // SAFETY: The controlled certificate-fixture subprocess serializes exactly certificateChain and privateKey for this local packing test.
-    const certificateFixture = JSON.parse(
-      run(
-        process.execPath,
-        [
-          '-r',
-          path.join(root, 'node_modules/ts-node/register/transpile-only'),
-          '-e',
-          [
-            `const { createX509TestLab } = require(${JSON.stringify(path.join(root, 'tests/utils/x509-test-lab.ts'))});`,
-            'const { firstClient } = createX509TestLab();',
-            'process.stdout.write(JSON.stringify({ certificateChain: firstClient.certificate.toString(), privateKey: firstClient.privateKey.toString() }));',
-          ].join(' '),
-        ],
-        { cwd: root },
-      ),
-    ) as { certificateChain: string; privateKey: string };
+    const certificateFixture = certificates.createX509ClientFixture();
 
     const legacyConsumers = await packedPackageAll(
       (
@@ -677,8 +669,8 @@ const packedPackagePath = require('node:path');
     );
 
     fs.copyFileSync(
-      path.join(root, 'scripts/fixtures/vertex-packed-consumer.cjs'),
-      path.join(temporaryDirectory, 'vertex-packed-consumer.cjs'),
+      path.join(root, 'scripts/fixtures/vertex-packed-consumer.cts'),
+      path.join(temporaryDirectory, 'vertex-packed-consumer.cts'),
     );
     run(process.execPath, ['consumer.cjs'], { env: isolatedEnvironment });
     run(process.execPath, ['consumer.mjs'], { env: isolatedEnvironment });
@@ -687,14 +679,14 @@ const packedPackagePath = require('node:path');
       [
         '--input-type=module',
         '--eval',
-        "import OpenAI, { vertex } from './dist/browser-bundle.mjs'; import checkVertex from './vertex-packed-consumer.cjs'; await checkVertex(OpenAI, vertex);",
+        "import OpenAI, { vertex } from './dist/browser-bundle.mjs'; import checkVertex from './vertex-packed-consumer.cts'; await checkVertex(OpenAI, vertex);",
       ],
       { env: isolatedEnvironment },
     );
 
     fs.copyFileSync(
-      path.join(root, 'scripts/fixtures/vertex-packed-timeout.cjs'),
-      path.join(temporaryDirectory, 'vertex-packed-timeout.cjs'),
+      path.join(root, 'scripts/fixtures/vertex-packed-timeout.cts'),
+      path.join(temporaryDirectory, 'vertex-packed-timeout.cts'),
     );
     run(
       process.execPath,
@@ -705,7 +697,7 @@ const packedPackagePath = require('node:path');
           "import OpenAI from 'openai';",
           "import { vertex } from 'openai/providers/vertex';",
           "import { createRequire } from 'node:module';",
-          "import checkVertexTimeout from './vertex-packed-timeout.cjs';",
+          "import checkVertexTimeout from './vertex-packed-timeout.cts';",
           'const require = createRequire(import.meta.url);',
           "await checkVertexTimeout(require('openai'), vertex);",
           "await checkVertexTimeout(OpenAI, require('openai/providers/vertex').vertex);",
@@ -735,7 +727,7 @@ const packedPackagePath = require('node:path');
           ],
           { cwd: consumer, env: isolatedEnvironment },
         );
-        for (const fixture of ['vertex-packed-adc.cjs', 'vertex-packed-types.ts']) {
+        for (const fixture of ['vertex-packed-adc.cts', 'vertex-packed-types.ts']) {
           fs.copyFileSync(path.join(root, 'scripts/fixtures', fixture), path.join(consumer, fixture));
         }
         fs.copyFileSync(
@@ -752,7 +744,7 @@ const packedPackagePath = require('node:path');
               "import { createRequire } from 'node:module';",
               "import OpenAI from 'openai';",
               "import { vertex } from 'openai/providers/vertex';",
-              "import checkVertexADC from './vertex-packed-adc.cjs';",
+              "import checkVertexADC from './vertex-packed-adc.cts';",
               'const require = createRequire(import.meta.url);',
               `assert.equal(require('google-auth-library/package.json').version, '${version}');`,
               "await checkVertexADC(require('openai'), require('openai/providers/vertex').vertex);",
@@ -791,8 +783,8 @@ const packedPackagePath = require('node:path');
       'junction',
     );
     fs.copyFileSync(
-      path.join(root, 'scripts/fixtures/vertex-packed-adc.cjs'),
-      path.join(temporaryDirectory, 'vertex-packed-adc.cjs'),
+      path.join(root, 'scripts/fixtures/vertex-packed-adc.cts'),
+      path.join(temporaryDirectory, 'vertex-packed-adc.cts'),
     );
     run(
       process.execPath,
@@ -803,7 +795,7 @@ const packedPackagePath = require('node:path');
           "import OpenAI from 'openai';",
           "import { vertex } from 'openai/providers/vertex';",
           "import BundledOpenAI, { vertex as bundledVertex } from './dist/browser-bundle.mjs';",
-          "import checkVertexADC from './vertex-packed-adc.cjs';",
+          "import checkVertexADC from './vertex-packed-adc.cts';",
           "import { createRequire } from 'node:module';",
           'const require = createRequire(import.meta.url);',
           "await checkVertexADC(require('openai'), require('openai/providers/vertex').vertex);",
@@ -847,21 +839,21 @@ const packedPackagePath = require('node:path');
       'dir',
     );
     fs.copyFileSync(
-      path.join(root, 'scripts/fixtures/responses-ws-module-formats.cjs'),
-      path.join(temporaryDirectory, 'responses-ws-module-formats.cjs'),
+      path.join(root, 'scripts/fixtures/responses-ws-module-formats.cts'),
+      path.join(temporaryDirectory, 'responses-ws-module-formats.cts'),
     );
-    run(process.execPath, ['--test', 'responses-ws-module-formats.cjs']);
+    run(process.execPath, ['--test', 'responses-ws-module-formats.cts']);
     fs.copyFileSync(
-      path.join(root, 'scripts/fixtures/computer-use-smoke.mjs'),
-      path.join(temporaryDirectory, 'computer-use-smoke.mjs'),
+      path.join(root, 'scripts/fixtures/computer-use-smoke.mts'),
+      path.join(temporaryDirectory, 'computer-use-smoke.mts'),
     );
-    run(process.execPath, ['computer-use-smoke.mjs', 'cjs']);
-    run(process.execPath, ['computer-use-smoke.mjs', 'esm']);
+    run(process.execPath, ['computer-use-smoke.mts', 'cjs']);
+    run(process.execPath, ['computer-use-smoke.mts', 'esm']);
     fs.copyFileSync(
-      path.join(root, 'scripts/fixtures/agent-turn-usage-smoke.mjs'),
-      path.join(temporaryDirectory, 'agent-turn-usage-smoke.mjs'),
+      path.join(root, 'scripts/fixtures/agent-turn-usage-smoke.mts'),
+      path.join(temporaryDirectory, 'agent-turn-usage-smoke.mts'),
     );
-    run(process.execPath, ['agent-turn-usage-smoke.mjs']);
+    run(process.execPath, ['agent-turn-usage-smoke.mts']);
     fs.symlinkSync(path.join(root, 'node_modules/undici'), optionalUndici, 'dir');
     for (const [inputType, consumer] of [
       [

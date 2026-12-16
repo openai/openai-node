@@ -1,0 +1,26 @@
+{
+  "extensionsToTreatAsEsm": [
+    ".ts"
+  ],
+  "moduleNameMapper": {
+    "^(\\.{1,2}/.*)\\.js$": "$1"
+  },
+  "transform": {
+    "^.+\\.tsx?$": [
+      "ts-jest",
+      {
+        "useESM": true,
+        "diagnostics": false
+      }
+    ]
+  },
+  "testEnvironment": "node",
+  "testMatch": [
+    "<rootDir>/tests/*.ts"
+  ],
+  "watchPathIgnorePatterns": [
+    "<rootDir>/node_modules/"
+  ],
+  "verbose": false,
+  "testTimeout": 60000
+}

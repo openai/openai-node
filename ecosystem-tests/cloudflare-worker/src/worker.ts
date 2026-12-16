@@ -80,7 +80,7 @@ async function authenticateTestRequest(request: Request, apiKey: string): Promis
 }
 
 export default {
-	async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
 		// start-server-and-test polls / to see if the server is up and running
 		if (url.pathname === '/') {return new Response();}
@@ -122,7 +122,7 @@ export default {
 			const it = (description: string, handler: () => Promise<void>) => {
 				tests.push({ description, handler });
 			};
-			const expectEqual = (a: any, b: any) => {
+			const expectEqual = (a: unknown, b: unknown) => {
 				if (!Object.is(a, b)) {
 					throw new Error(`expected values to be equal: ${JSON.stringify({ a, b })}`);
 				}
@@ -144,8 +144,7 @@ export default {
 			};
 
 			uploadWebApiTestCases({
-				// SAFETY: The ecosystem client exposes the same files API, but the shared test helper resolves a separately installed copy of the SDK types.
-				client: client as any,
+				client,
 				it,
 				expectEqual,
 				expectSimilar,

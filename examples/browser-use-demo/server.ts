@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { readFile, open } from 'node:fs/promises';
 import { constants } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -54,9 +55,12 @@ function boundPort(server: Server) {
   }
   return address.port;
 }
-const templates = await Promise.all(
-  ['index.html', 'fixture.html'].map((name) => readFile(new URL(name, import.meta.url), 'utf-8')),
-);
+const [template, fixture, dashboard] = await Promise.all([
+  readFile(new URL('index.html', import.meta.url), 'utf-8'),
+  readFile(new URL('fixture.html', import.meta.url), 'utf-8'),
+  readFile(new URL('dashboard.ts', import.meta.url), 'utf-8'),
+]);
+const dashboardPage = template.replace('/*__DASHBOARD__*/', () => stripTypeScriptTypes(dashboard));
 
 async function readKey(path: string | undefined) {
   if (!path) {
@@ -192,6 +196,11 @@ function snapshot(run: Run | undefined) {
   };
 }
 
+export interface DashboardState {
+  liveAvailable: Record<StartBody['api'], boolean>;
+  run: ReturnType<typeof snapshot>;
+}
+
 async function readBody(request: IncomingMessage): Promise<ControlBody> {
   request.setEncoding('utf-8');
   let body = '';
@@ -216,7 +225,7 @@ function servePage(pathname: string, response: ServerResponse) {
       'Content-Security-Policy':
         "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'",
     });
-    response.end(templates[1]?.replace('__TASK__', JSON.stringify(tasks.reservation)));
+    response.end(fixture.replace('__TASK__', JSON.stringify(tasks.reservation)));
     return true;
   }
   if (pathname === '/') {
@@ -227,7 +236,7 @@ function servePage(pathname: string, response: ServerResponse) {
       'Referrer-Policy': 'no-referrer',
       'Content-Security-Policy': `default-src 'self'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'`,
     });
-    response.end(templates[0]?.replace('__NONCE__', nonce));
+    response.end(dashboardPage.replace('__NONCE__', nonce));
     return true;
   }
   return false;
@@ -841,7 +850,7 @@ export async function createDemoServer({
           decisions: Boolean(apiKey && models.decisions),
         },
         run: snapshot(current),
-      });
+      } satisfies DashboardState);
       return;
     }
     if (url.pathname === '/api/view') {

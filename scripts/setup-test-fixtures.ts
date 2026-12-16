@@ -5,7 +5,7 @@ import glob from 'fast-glob';
 import { create } from 'ts-node';
 import type { TestProject } from 'vitest/node';
 
-/** Prepare one transpiled source snapshot for fresh-process SDK and CLI tests. */
+/** Prepare one transpiled source snapshot for fresh-process SDK tests. */
 export default function setup(project: TestProject) {
   const root = process.cwd();
   // The location retains normal resolution of this checkout's installed dependencies.
@@ -13,7 +13,7 @@ export default function setup(project: TestProject) {
   const cleanup = () => rmSync(directory, { recursive: true, force: true });
   try {
     const compiler = create({ project: path.join(root, 'tsconfig.json'), swc: true });
-    const sources = glob.sync(['src/**/*.ts', 'src/**/*.cts', 'ecosystem-tests/cli.ts'], {
+    const sources = glob.sync(['src/**/*.ts', 'src/**/*.cts'], {
       cwd: root,
       ignore: ['**/node_modules/**', '**/*.d.ts'],
     });
@@ -26,7 +26,7 @@ export default function setup(project: TestProject) {
     // Preserve private package-import routing using the same metadata projection as the SDK build.
     writeFileSync(
       path.join(directory, 'src/package.json'),
-      execFileSync(process.execPath, ['scripts/utils/make-dist-package-json.cjs'], {
+      execFileSync(process.execPath, ['scripts/utils/make-dist-package-json.mts'], {
         cwd: root,
         env: { ...process.env, PKG_JSON_PATH: path.join(root, 'package.json') },
       }),

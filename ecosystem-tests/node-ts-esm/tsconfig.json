@@ -1,5 +1,5 @@
 {
-  "include": ["tests/*.ts"],
+  "include": ["tests/*.ts", "iitm.mts"],
 
   "compilerOptions": {
     /* Visit https://aka.ms/tsconfig.json to read more about this file */

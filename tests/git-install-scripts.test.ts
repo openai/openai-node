@@ -2,15 +2,18 @@ import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { expect } from 'vitest';
 
 const repoRoot = process.cwd();
 const {
@@ -81,6 +84,50 @@ describeBash('Git install prepare scripts', () => {
     );
     return cwd;
   }
+
+  test.each([
+    { layout: 'node_modules/openai', nodeOptions: '' },
+    { layout: 'tmp/git-cloneABC123', nodeOptions: '--no-experimental-strip-types' },
+  ])('builds a Git dependency in $layout with NODE_OPTIONS="$nodeOptions"', ({ layout, nodeOptions }) => {
+    const cwd = path.join(root, layout);
+    for (const file of [
+      'scripts/build',
+      'scripts/utils',
+      'scripts/_vendor',
+      'package.json',
+      'README.md',
+      'tsconfig.json',
+      'tsconfig.build.json',
+      'tsconfig.git-install.json',
+      'tsconfig.dist-src.json',
+      'tsconfig.dist-src.d.ts',
+      'tsconfig.dist-src-node.d.ts',
+      'tsc-multi.json',
+    ]) {
+      cpSync(path.join(repoRoot, file), path.join(cwd, file), { recursive: true });
+    }
+    symlinkSync(path.join(repoRoot, 'node_modules'), path.join(cwd, 'node_modules'), 'dir');
+    // Keep the real dual-format build and package smoke checks, with just their required entrypoints.
+    mkdirSync(path.join(cwd, 'src/providers'), { recursive: true });
+    mkdirSync(path.join(cwd, 'src/internal/auth'), { recursive: true });
+    writeFileSync(path.join(cwd, 'src/index.ts'), 'export default class OpenAI {}');
+    writeFileSync(path.join(cwd, 'src/version.ts'), "export const VERSION = 'placeholder';");
+    writeFileSync(path.join(cwd, 'src/providers/bedrock.ts'), 'export const provider = true;');
+    writeFileSync(path.join(cwd, 'src/internal/auth/x509-transport-state.cts'), 'export const state = {};');
+
+    const result = spawnSync('bash', ['-c', prepare], {
+      cwd,
+      env: { ...process.env, NODE_OPTIONS: nodeOptions },
+      encoding: 'utf-8',
+      timeout: 25_000,
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.status, result.stderr).toBe(0);
+    const { version } = JSON.parse(readFileSync(path.join(cwd, 'package.json'), 'utf-8'));
+    expect(readFileSync(path.join(cwd, 'src/version.ts'), 'utf-8')).toContain(`VERSION = '${version}'`);
+    expect(existsSync(path.join(cwd, 'index.mjs'))).toBe(true);
+    expect(existsSync(path.join(cwd, 'index.js'))).toBe(true);
+  });
 
   test.each([
     'work/openai',

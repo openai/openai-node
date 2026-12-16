@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "ox*.config.ts",
+    "ecosystem-tests/*.mts",
+    "scripts/*.mts",
+    "scripts/fixtures/*.mts",
+    "scripts/fixtures/*.cts",
+    "scripts/steady/*.mts",
+    "scripts/utils/*.mts",
+    "tests/**/*.mts"
+  ],
+  "exclude": ["scripts/check-examples.mts", "scripts/example-process.mts", "scripts/test-examples.mts"],
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "es2024",
+    "lib": ["es2024"],
+    "types": ["node"],
+    "paths": {},
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true
+  }
+}

@@ -30,8 +30,8 @@ function checkBoundaryRule(rule: string, source: string): void {
     copyFileSync(path.join(repoRoot, 'oxlint.config.ts'), path.join(fixtureRoot, 'oxlint.config.ts'));
     mkdirSync(path.join(fixtureRoot, 'scripts'));
     copyFileSync(
-      path.join(repoRoot, 'scripts/generated-files.cjs'),
-      path.join(fixtureRoot, 'scripts/generated-files.cjs'),
+      path.join(repoRoot, 'scripts/generated-files.mts'),
+      path.join(fixtureRoot, 'scripts/generated-files.mts'),
     );
     symlinkSync(path.join(repoRoot, 'node_modules'), path.join(fixtureRoot, 'node_modules'), 'junction');
     for (const file of files) {
@@ -226,8 +226,8 @@ test('recognizes generated SDK files and explicitly listed legacy files', () => 
   try {
     const scriptsDirectory = path.join(fixtureRoot, 'scripts');
     mkdirSync(scriptsDirectory);
-    const generatedFilesScript = path.join(scriptsDirectory, 'generated-files.cjs');
-    copyFileSync(path.join(repoRoot, 'scripts/generated-files.cjs'), generatedFilesScript);
+    const generatedFilesScript = path.join(scriptsDirectory, 'generated-files.mts');
+    copyFileSync(path.join(repoRoot, 'scripts/generated-files.mts'), generatedFilesScript);
 
     for (const generator of ['Castiron']) {
       writeFileSync(
@@ -242,7 +242,7 @@ test('recognizes generated SDK files and explicitly listed legacy files', () => 
 
     // SAFETY: This value comes from the controlled oxlint/config invocation above; the following assertions verify the documented output fields.
     // oxlint-disable-next-line node/global-require -- The fixture module path is created dynamically for this test.
-    const generatedFiles = require(generatedFilesScript) as string[];
+    const generatedFiles = require(generatedFilesScript).default as string[];
     expect(generatedFiles).toEqual(['castiron.ts', 'src/internal/utils/env.ts']);
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true });
@@ -297,7 +297,7 @@ test('keeps explicitly listed legacy SDK files under the generated lint profile'
 
   const generatedLinted = spawnSync(
     process.execPath,
-    [path.join(repoRoot, 'scripts/lint-generated.cjs'), '--check', legacyPath],
+    [path.join(repoRoot, 'scripts/lint-generated.mts'), '--check', legacyPath],
     { cwd: repoRoot, encoding: 'utf-8' },
   );
 
@@ -335,7 +335,7 @@ test('removes adjacent unused imports from generated files until fixes stabilize
 
       const fixed = spawnSync(
         process.execPath,
-        [path.join(repoRoot, 'scripts/lint-generated.cjs'), '--fix', generatedPath, handwrittenPath],
+        [path.join(repoRoot, 'scripts/lint-generated.mts'), '--fix', generatedPath, handwrittenPath],
         { cwd: repoRoot, encoding: 'utf-8' },
       );
 
@@ -370,7 +370,7 @@ test('limits generated import cleanup to paths supplied through a fast-format fi
 
     const fixed = spawnSync(
       process.execPath,
-      [path.join(repoRoot, 'scripts/lint-generated.cjs'), '--fix', '--file-list', fileList],
+      [path.join(repoRoot, 'scripts/lint-generated.mts'), '--fix', '--file-list', fileList],
       { cwd: repoRoot, encoding: 'utf-8' },
     );
 
@@ -398,7 +398,7 @@ test('checks unused generated imports without rejecting intentionally unused var
 
     const checked = spawnSync(
       process.execPath,
-      [path.join(repoRoot, 'scripts/lint-generated.cjs'), '--check', generatedPath],
+      [path.join(repoRoot, 'scripts/lint-generated.mts'), '--check', generatedPath],
       { cwd: repoRoot, encoding: 'utf-8' },
     );
 
@@ -410,7 +410,7 @@ test('checks unused generated imports without rejecting intentionally unused var
 
     const fixed = spawnSync(
       process.execPath,
-      [path.join(repoRoot, 'scripts/lint-generated.cjs'), '--fix', generatedPath],
+      [path.join(repoRoot, 'scripts/lint-generated.mts'), '--fix', generatedPath],
       { cwd: repoRoot, encoding: 'utf-8' },
     );
 
@@ -419,7 +419,7 @@ test('checks unused generated imports without rejecting intentionally unused var
 
     const rechecked = spawnSync(
       process.execPath,
-      [path.join(repoRoot, 'scripts/lint-generated.cjs'), '--check', generatedPath],
+      [path.join(repoRoot, 'scripts/lint-generated.mts'), '--check', generatedPath],
       { cwd: repoRoot, encoding: 'utf-8' },
     );
 
@@ -444,7 +444,7 @@ test('rejects SDK package imports in generated source but allows them in generat
 
     const checkedSource = spawnSync(
       process.execPath,
-      [path.join(repoRoot, 'scripts/lint-generated.cjs'), '--check', sourcePath],
+      [path.join(repoRoot, 'scripts/lint-generated.mts'), '--check', sourcePath],
       { cwd: repoRoot, encoding: 'utf-8' },
     );
 
@@ -454,7 +454,7 @@ test('rejects SDK package imports in generated source but allows them in generat
 
     const fixedSource = spawnSync(
       process.execPath,
-      [path.join(repoRoot, 'scripts/lint-generated.cjs'), '--fix', sourcePath],
+      [path.join(repoRoot, 'scripts/lint-generated.mts'), '--fix', sourcePath],
       { cwd: repoRoot, encoding: 'utf-8' },
     );
 
@@ -464,7 +464,7 @@ test('rejects SDK package imports in generated source but allows them in generat
     for (const mode of ['--check', '--fix']) {
       const generatedTest = spawnSync(
         process.execPath,
-        [path.join(repoRoot, 'scripts/lint-generated.cjs'), mode, testPath],
+        [path.join(repoRoot, 'scripts/lint-generated.mts'), mode, testPath],
         { cwd: repoRoot, encoding: 'utf-8' },
       );
 
@@ -486,8 +486,8 @@ test('checks and fixes generated imports through the public package commands', (
     for (const file of [
       'scripts/lint',
       'scripts/format',
-      'scripts/lint-generated.cjs',
-      'scripts/generated-files.cjs',
+      'scripts/lint-generated.mts',
+      'scripts/generated-files.mts',
       'oxlint.config.ts',
       'oxlint.generated.config.json',
       'oxfmt.config.ts',
