@@ -4,12 +4,13 @@ const incompleteVectors = [1, 2, 3, 5, 6, 7].map((byteLength) => ({
   byteLength,
   encoded: Buffer.alloc(byteLength).toString('base64'),
 }));
+const largeValues = Array.from({ length: 3072 }, (_, i) => i / 8 - 1);
+const largeEncoded = Buffer.from(new Float32Array(largeValues).buffer).toString('base64');
 const alignedVectors = [
   [],
   [1.25],
   [1.25, -2.5],
   [0, -0, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 2 ** -149],
-  Array.from({ length: 3072 }, (_, i) => i / 8 - 1),
 ].map((values) => ({
   byteLength: values.length * Float32Array.BYTES_PER_ELEMENT,
   encoded: Buffer.from(new Float32Array(values).buffer).toString('base64'),
@@ -38,6 +39,26 @@ describe.each(['Buffer', 'atob'])('with %s', (mode) => {
     const result = toFloat32Array(encoded);
     expect(Array.isArray(result)).toBe(true);
     expect(result).toStrictEqual(values);
+  });
+
+  test('decoded floats remain own values in the presence of an inherited array index', () => {
+    const index = 1535;
+    const previous = Object.getOwnPropertyDescriptor(Array.prototype, index);
+    let result: number[];
+    try {
+      // oxlint-disable-next-line no-extend-native -- Simulate an inherited read-only index and restore it synchronously.
+      Object.defineProperty(Array.prototype, index, { configurable: true, value: -1, writable: false });
+      result = toFloat32Array(largeEncoded);
+    } finally {
+      if (previous) {
+        // oxlint-disable-next-line no-extend-native -- Restore the exact descriptor from before this test.
+        Object.defineProperty(Array.prototype, index, previous);
+      } else {
+        Reflect.deleteProperty(Array.prototype, index);
+      }
+    }
+    expect(result).toStrictEqual(largeValues);
+    expect(toFloat32Array(largeEncoded)).toStrictEqual(largeValues);
   });
 
   test('toBase64', () => {

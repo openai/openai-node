@@ -41,6 +41,11 @@ export const fromBase64 = (str: string): Uint8Array => {
 function copyFloats(values: Float32Array): number[] {
   const result = new Array<number>(values.length);
   for (let i = 0; i < values.length; i++) {
+    // Array.from creates own properties even if a prototype defines a
+    // read-only index or a setter. Preserve that behavior on unusual hosts.
+    if (i in Array.prototype) {
+      return Array.from(values);
+    }
     result[i] = values[i]!;
   }
   return result;
