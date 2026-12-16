@@ -1,5 +1,18 @@
 # Changelog
 
+## [7.76.0](https://github.com/openai/openai-node/compare/v7.75.0...v7.76.0) (2026-12-16)
+
+
+### Features
+
+* **api:** manage organization webhook endpoints ([#3304](https://github.com/openai/openai-node/issues/3304)) ([ead9626](https://github.com/openai/openai-node/commit/ead9626a6b10164d5cc11fd81ba3845345e9b092))
+
+
+### Chores
+
+* **api:** clarify when a transcription update disables turn detection ([#3303](https://github.com/openai/openai-node/issues/3303)) ([b025eda](https://github.com/openai/openai-node/commit/b025eda733681ab2259f93f30ecbacbf764e226a))
+* **api:** document the current Realtime transcription update event ([#3301](https://github.com/openai/openai-node/issues/3301)) ([2d66cac](https://github.com/openai/openai-node/commit/2d66cac723518bfb2e18d63ccdfeeb407ff7bc92))
+
 ## [7.75.0](https://github.com/openai/openai-node/compare/v7.74.1...v7.75.0) (2026-12-16)
 
 
