@@ -8,6 +8,7 @@ import type {
 import type { RequestOptions } from '../../internal/request-options';
 import type { ReadableStream } from '../../internal/shim-types';
 import { CancelReadableStream } from '../../internal/shims';
+import { jsonStreams } from '../../internal/stream-utils';
 import { APIPromise } from '../../core/api-promise';
 import { APIError, OpenAIError } from '../../error';
 import type OpenAI from '../../index';
@@ -32,6 +33,9 @@ import type {
 } from '../ResponsesParser';
 import { addOutputText, maybeParseResponse, resolveResponseParseOptions } from '../ResponsesParser';
 import { Stream } from '../../streaming';
+
+const emit = EventStream.prototype._emit;
+const iterate = Stream.prototype[Symbol.asyncIterator];
 
 type EventField<Event> = Event extends unknown ? keyof Event : never;
 
@@ -474,7 +478,12 @@ export class ResponseStream<ParsedT = null>
   }
 
   // oxlint-disable-next-line complexity -- Accumulate one native event, preserve admitted routing fields, then dispatch its matching enriched event.
-  #addEvent(this: ResponseStream<ParsedT>, event: ResponseStreamEvent, starting_after: number | null) {
+  #addEvent(
+    this: ResponseStream<ParsedT>,
+    event: ResponseStreamEvent,
+    starting_after: number | null,
+    json: boolean,
+  ) {
     if (this.ended) {
       return;
     }
@@ -545,18 +554,25 @@ export class ResponseStream<ParsedT = null>
       return;
     }
     const wireSnapshot = { ...dispatchEvent };
-    for (const key of Object.keys(nativeEventFields)) {
-      const descriptor = Object.getOwnPropertyDescriptor(dispatchEvent, key);
-      if (descriptor && !descriptor.enumerable) {
-        Object.defineProperty(wireSnapshot, key, {
-          // oxlint-disable-next-line anti-slop/no-reflect-get -- Read accepted non-enumerable fields from the sanitized Proxy, never the original transport.
-          value: Reflect.get(dispatchEvent, key, dispatchEvent),
-          enumerable: true,
-        });
+    // Custom streams can have non-enumerable fields, getters and uncloneable
+    // data. Preserve their snapshot and error behavior even without listeners.
+    if (!json) {
+      for (const key of Object.keys(nativeEventFields)) {
+        const descriptor = Object.getOwnPropertyDescriptor(dispatchEvent, key);
+        if (descriptor && !descriptor.enumerable) {
+          Object.defineProperty(wireSnapshot, key, {
+            // oxlint-disable-next-line anti-slop/no-reflect-get -- Read accepted non-enumerable fields from the sanitized Proxy, never the original transport.
+            value: Reflect.get(dispatchEvent, key, dispatchEvent),
+            enumerable: true,
+          });
+        }
       }
     }
-    const eventSnapshot = structuredClone(wireSnapshot);
-    maybeEmit('event', eventSnapshot);
+    const observed = (name: keyof ResponseEvents) => !json || this._emit !== emit || this._hasListeners(name);
+    const eventSnapshot = observed('event') ? structuredClone(wireSnapshot) : undefined;
+    if (eventSnapshot) {
+      maybeEmit('event', eventSnapshot);
+    }
 
     switch (wireSnapshot.type) {
       case 'response.output_text.delta': {
@@ -573,10 +589,13 @@ export class ResponseStream<ParsedT = null>
             throw new OpenAIError(`expected content to be 'output_text', got ${content.type}`);
           }
 
-          maybeEmit('response.output_text.delta', {
-            ...structuredClone(wireSnapshot),
-            snapshot: content.text,
-          });
+          // A generic listener can register or remove a typed listener synchronously.
+          if (observed(wireSnapshot.type)) {
+            maybeEmit('response.output_text.delta', {
+              ...structuredClone(wireSnapshot),
+              snapshot: content.text,
+            });
+          }
         }
         break;
       }
@@ -585,7 +604,7 @@ export class ResponseStream<ParsedT = null>
         if (!output) {
           throw new OpenAIError(`missing output at index ${wireSnapshot.output_index}`);
         }
-        if (output.type === 'function_call') {
+        if (output.type === 'function_call' && observed(wireSnapshot.type)) {
           maybeEmit('response.function_call_arguments.delta', {
             ...structuredClone(wireSnapshot),
             snapshot: output.arguments,
@@ -594,7 +613,9 @@ export class ResponseStream<ParsedT = null>
         break;
       }
       default: {
-        maybeEmit(wireSnapshot.type, eventSnapshot);
+        if (eventSnapshot || observed(wireSnapshot.type)) {
+          maybeEmit(wireSnapshot.type, eventSnapshot ?? structuredClone(wireSnapshot));
+        }
         break;
       }
     }
@@ -671,8 +692,9 @@ export class ResponseStream<ParsedT = null>
     }
 
     this._connected();
+    const json = jsonStreams.has(stream) && stream[Symbol.asyncIterator] === iterate;
     for await (const event of stream) {
-      this.#addEvent(event, starting_after);
+      this.#addEvent(event, starting_after, json);
     }
     if (stream.controller.signal?.aborted) {
       throw this._userAbortError();
@@ -689,7 +711,7 @@ export class ResponseStream<ParsedT = null>
     this._connected();
     const stream = Stream.fromReadableStream<ResponseStreamEvent>(readableStream, this.controller);
     for await (const event of stream) {
-      this.#addEvent(event, null);
+      this.#addEvent(event, null, true);
     }
     if (stream.controller.signal?.aborted) {
       throw this._userAbortError();

@@ -1078,6 +1078,77 @@ describe('.stream()', () => {
     expect(final.id).toBe('resp_123');
   });
 
+  it.each(['none', 'raw', 'typed', 'both', 'reentrant'] as const)(
+    'clones only observable JSON deltas with %s listeners',
+    async (listeners) => {
+      const events: ResponseStreamEvent[] = [
+        {
+          type: 'response.created',
+          sequence_number: 0,
+          response: makeResponse({
+            output: [
+              {
+                id: 'msg_1',
+                type: 'message',
+                role: 'assistant',
+                status: 'in_progress',
+                content: [{ type: 'output_text', text: '', annotations: [] }],
+              },
+            ],
+          }),
+        },
+        {
+          type: 'response.output_text.delta',
+          sequence_number: 1,
+          item_id: 'msg_1',
+          output_index: 0,
+          content_index: 0,
+          delta: 'abc',
+          logprobs: [],
+        },
+      ];
+      const stream = ResponseStream.fromReadableStream(readableStreamFromEvents(events));
+      const typed = vi.fn();
+      const raw = vi.fn();
+      if (listeners === 'both' || listeners === 'typed') {
+        stream.on('response.output_text.delta', typed);
+      }
+      if (listeners === 'both' || listeners === 'raw' || listeners === 'reentrant') {
+        stream.on('event', (event) => {
+          if (event.type === 'response.output_text.delta') {
+            raw(event);
+            event.delta = 'modified';
+            if (listeners === 'reentrant') {
+              stream.once('response.output_text.delta', typed);
+            }
+          }
+        });
+      }
+      const clone = vi.spyOn(globalThis, 'structuredClone');
+      try {
+        const final = await stream.finalResponse();
+        expect(final.output_text).toBe('abc');
+        const wantsTyped = listeners !== 'none' && listeners !== 'raw';
+        const wantsRaw = listeners !== 'none' && listeners !== 'typed';
+        expect(typed).toHaveBeenCalledTimes(Number(wantsTyped));
+        expect(raw).toHaveBeenCalledTimes(Number(wantsRaw));
+        if (wantsTyped) {
+          expect(typed).toHaveBeenCalledWith(expect.objectContaining({ delta: 'abc', snapshot: 'abc' }));
+        }
+        const deltas = clone.mock.calls.filter(
+          ([value]) =>
+            value !== null &&
+            typeof value === 'object' &&
+            'type' in value &&
+            value.type === 'response.output_text.delta',
+        );
+        expect(deltas).toHaveLength(Number(wantsTyped) + Number(wantsRaw));
+      } finally {
+        clone.mockRestore();
+      }
+    },
+  );
+
   it('creates a response stream from a readable stream', async () => {
     const events: ResponseStreamEvent[] = [
       {

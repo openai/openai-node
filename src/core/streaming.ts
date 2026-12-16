@@ -2,6 +2,7 @@ import { OpenAIError, APIError } from './error';
 import type { ReadableStream } from '../internal/shim-types';
 import { makeReadableStream, ReadableStreamToAsyncIterable } from '../internal/shims';
 import { findDoubleNewlineIndex, LineDecoder } from '../internal/decoders/line';
+import { jsonStreams } from '../internal/stream-utils';
 import { isAbortError } from '../internal/errors';
 import { encodeUTF8 } from '../internal/utils/bytes';
 import { loggerFor } from '../internal/utils/log';
@@ -184,7 +185,9 @@ export class Stream<Item> implements AsyncIterable<Item> {
       }
     }
 
-    return new Stream(iterator, controller, client);
+    const stream = new Stream(iterator, controller, client);
+    jsonStreams.add(stream);
+    return stream;
   }
 
   /**
@@ -290,7 +293,9 @@ export class Stream<Item> implements AsyncIterable<Item> {
       }
     }
 
-    return new Stream(iterator, controller, client);
+    const stream = new Stream(iterator, controller, client);
+    jsonStreams.add(stream);
+    return stream;
   }
 
   /** Starts consuming this stream; attempting to consume it again throws. */
@@ -305,6 +310,7 @@ export class Stream<Item> implements AsyncIterable<Item> {
     transform: (iterator: () => AsyncIterator<Item>) => () => AsyncIterator<Item>,
   ): void {
     this.iterator = transform(this.iterator.bind(this));
+    jsonStreams.delete(this);
   }
 
   /**

@@ -1,3 +1,6 @@
+/** Only undecorated SDK JSON decoders produce exclusively enumerable, cloneable wire data. */
+export const jsonStreams = new WeakSet<AsyncIterable<unknown>>();
+
 /**
  * Exposes a readable stream as an async iterator across runtimes with different
  * built-in stream iteration support.
