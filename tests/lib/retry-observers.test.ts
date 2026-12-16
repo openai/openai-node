@@ -127,6 +127,54 @@ test('a long server hint falls back to jitter without changing the delay or the 
   );
 });
 
+test.each([
+  ['-1', '2', 'retry-after', 2000],
+  ['7junk', 'Thu, 01 Jan 2026 00:00:02 GMT', 'retry-after', 2000],
+  ['Infinity', '10', 'retry-after', 10_000],
+  ['1e309', 'Thursday, 01-Jan-26 00:00:02 GMT', 'retry-after', 2000],
+  ['-Infinity', 'Thu Jan  1 00:00:02 2026', 'retry-after', 2000],
+  ['0', '2', 'retry-after-ms', 0],
+  ['-1', '2junk', 'backoff', -1],
+  ['7junk', 'Fri, 01 Jan 2026 00:00:02 GMT', 'backoff', null],
+] as const)(
+  'retry-after-ms %s and retry-after %s use %s',
+  async (milliseconds, after, delaySource, serverDelayMs) => {
+    const start = Date.UTC(2026, 0, 1);
+    vi.useFakeTimers({ now: start });
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const sends: number[] = [];
+      const onRetry = vi.fn();
+      const client = new OpenAI({
+        ...defaults,
+        maxRetries: 1,
+        onRetry,
+        fetch: async () => {
+          sends.push(Date.now() - start);
+          return sends.length === 1
+            ? new Response(null, {
+                status: 429,
+                headers: { 'retry-after-ms': milliseconds, 'retry-after': after },
+              })
+            : Response.json({ ok: true });
+        },
+      });
+      const request = client.get('/test');
+      await vi.runAllTimersAsync();
+      await expect(request).resolves.toEqual({ ok: true });
+      const plannedDelayMs = delaySource === 'backoff' ? 500 : serverDelayMs;
+      expect(sends).toEqual([0, plannedDelayMs]);
+      expect(onRetry).toHaveBeenCalledTimes(1);
+      expect(onRetry).toHaveBeenCalledWith(
+        expect.objectContaining({ delaySource, serverDelayMs, plannedDelayMs }),
+      );
+    } finally {
+      random.mockRestore();
+      vi.useRealTimers();
+    }
+  },
+);
+
 test('aborting during backoff reports a partial wait without counting another send', async () => {
   const controller = new AbortController();
   const fetch = vi.fn(async () => new Response(null, { status: 429, headers: { 'retry-after': '10' } }));
