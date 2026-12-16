@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { vi } from 'vitest';
 
-const wrapperPath = path.join(process.cwd(), 'scripts/steady/cache.cjs');
+const wrapperPath = path.join(process.cwd(), 'scripts/steady/cache.mts');
 
 describe('Steady cache lock clock corrections', () => {
   let fixture: string;

@@ -22,7 +22,7 @@ const clean = `${header}\nexport const value = 1;\n`;
 function lintGenerated(root: string, mode: string, files: string[]) {
   const result = spawnSync(
     process.execPath,
-    [path.join(root, 'scripts/lint-generated.cjs'), mode, ...files],
+    [path.join(root, 'scripts/lint-generated.mts'), mode, ...files],
     {
       cwd: root,
       encoding: 'utf-8',
@@ -42,8 +42,8 @@ describe('generated lint literal paths', () => {
     root = mkdtempSync(path.join(tmpdir(), 'openai-node-generated-lint-paths-'));
     mkdirSync(path.join(root, 'scripts'));
     for (const file of [
-      'scripts/lint-generated.cjs',
-      'scripts/generated-files.cjs',
+      'scripts/lint-generated.mts',
+      'scripts/generated-files.mts',
       'oxlint.generated.config.json',
     ]) {
       copyFileSync(path.join(repoRoot, file), path.join(root, file));

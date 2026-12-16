@@ -47,7 +47,7 @@ steady_verify() {
   [[ -d "$STEADY_CACHE" && "$(cd "$STEADY_CACHE" && pwd -P)" == "$STEADY_CACHE" ]] || steady_fail 'Missing or linked Steady cache.'
   [[ -d "$STEADY_SOURCE" && ! -L "$STEADY_SOURCE" ]] || steady_fail 'Missing local Steady source.'
   # Hash bytes directly; cached Git metadata must never execute hooks or filters.
-  [[ "$(node "$STEADY_ROOT/scripts/steady/source-sha256.cjs" "$STEADY_SOURCE")" == "$STEADY_SOURCE_SHA256" ]] || steady_fail 'Steady source has local changes; remove its cache directory before reinstalling.'
+  [[ "$(node "$STEADY_ROOT/scripts/steady/source-sha256.mts" "$STEADY_SOURCE")" == "$STEADY_SOURCE_SHA256" ]] || steady_fail 'Steady source has local changes; remove its cache directory before reinstalling.'
   [[ -f "$DENO_DIRECTORY/deno.zip" && -x "$DENO_DIRECTORY/$DENO_BINARY" && ! -L "$DENO_DIRECTORY" && ! -L "$DENO_DIRECTORY/$DENO_BINARY" ]] || steady_runtime_fail 'Missing or invalid local Deno runtime.'
   [[ "$(steady_sha256 < "$DENO_DIRECTORY/deno.zip")" == "$DENO_SHA256" ]] || steady_runtime_fail 'Deno archive checksum mismatch.'
   local archive_binary_sha256

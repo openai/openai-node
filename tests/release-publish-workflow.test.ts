@@ -10,11 +10,13 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { expect } from 'vitest';
 
 const root = process.cwd();
 const workflow = readFileSync(path.join(root, '.github/workflows/create-releases.yml'), 'utf-8')
   .split('\r\n')
   .join('\n');
+const browserJob = workflow.split('\n  browser-compatibility:\n')[1]?.split(/\n {2}[\w-]+:\n/u)[0] ?? '';
 const publishJob = workflow.split('\n  publish:\n')[1] ?? '';
 const releaseCIJob = workflow.split('\n  release-ci:\n')[1]?.split(/\n {2}[\w-]+:\n/u)[0] ?? '';
 const ciWorkflow = readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf-8')
@@ -225,6 +227,51 @@ if (args[0] === 'api') {
       rmSync(fixture, { recursive: true, force: true });
     }
   });
+});
+
+test('checks browser imports on release retries that predate the workflow helper', () => {
+  const workflowCheckout = browserJob.search(/ref: \$\{\{ github\.sha \}\}/u);
+  const preserve = browserJob.indexOf('Preserve workflow-version browser check');
+  const releaseCheckout = browserJob.search(
+    /ref: \$\{\{ needs\.publication-check\.outputs\.release_sha \}\}/u,
+  );
+  expect(workflowCheckout).toBeGreaterThan(-1);
+  expect(preserve).toBeGreaterThan(workflowCheckout);
+  expect(releaseCheckout).toBeGreaterThan(preserve);
+
+  const temporary = mkdtempSync(path.join(tmpdir(), 'browser release retry '));
+  const release = path.join(temporary, 'older checkout');
+  const artifact = path.join(temporary, 'package');
+  const env = { ...process.env, RUNNER_TEMP: temporary, BROWSER_PACKAGE_ROOT: artifact };
+  function runStep(name: string, cwd: string) {
+    return spawnSync('bash', ['-euo', 'pipefail', '-c', workflowRunStep(name, browserJob)], {
+      cwd,
+      env,
+      encoding: 'utf-8',
+    });
+  }
+
+  try {
+    mkdirSync(release);
+    mkdirSync(artifact);
+    const copy = runStep('Preserve workflow-version browser check', root);
+    expect(copy.status, copy.stderr).toBe(0);
+
+    const check = 'Check native-browser imports from the packed artifact';
+    const entrypoint = path.join(artifact, 'index.mjs');
+    writeFileSync(entrypoint, "import './module.mjs';");
+    writeFileSync(path.join(artifact, 'module.mjs'), 'export const value = 1;');
+    const valid = runStep(check, release);
+    expect(valid.status, valid.stderr).toBe(0);
+    expect(valid.stdout).toContain('linked 2 packed modules');
+
+    writeFileSync(entrypoint, "import 'node:fs';");
+    const invalid = runStep(check, release);
+    expect(invalid.status).toBe(1);
+    expect(invalid.stderr).toContain('Native browsers cannot resolve module specifier');
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
 });
 
 describe('trusted npm release publication', () => {

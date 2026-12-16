@@ -1,0 +1,26 @@
+{
+	"transform": {
+		"^.+\\.ts$": [
+			"ts-jest",
+			{
+				"tsconfig": "<rootDir>/tsconfig.tests.json",
+				"useESM": true
+			}
+		]
+	},
+	"extensionsToTreatAsEsm": [
+		".ts"
+	],
+	"moduleNameMapper": {
+		"^(\\.{1,2}/.*)\\.js$": "$1"
+	},
+	"testEnvironment": "node",
+	"testMatch": [
+		"<rootDir>/tests/*.ts"
+	],
+	"watchPathIgnorePatterns": [
+		"<rootDir>/node_modules/"
+	],
+	"verbose": false,
+	"testTimeout": 60000
+}

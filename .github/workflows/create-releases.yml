@@ -219,7 +219,18 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - name: Check out trusted workflow commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Preserve workflow-version browser check
+        run: |
+          cp ./scripts/check-browser-imports.mts "${RUNNER_TEMP}/check-browser-imports.mts"
+
+      - name: Check out release commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           ref: ${{ needs.publication-check.outputs.release_sha }}
           persist-credentials: false
@@ -251,38 +262,7 @@ jobs:
 
       - name: Check native-browser imports from the packed artifact
         run: |
-          node --experimental-vm-modules --input-type=module <<'NODE'
-          import assert from 'node:assert/strict';
-          import { readFile, realpath } from 'node:fs/promises';
-          import { join, sep } from 'node:path';
-          import { fileURLToPath, pathToFileURL } from 'node:url';
-          import { SourceTextModule } from 'node:vm';
-
-          const packageRoot = await realpath(process.env.BROWSER_PACKAGE_ROOT);
-          const modules = new Map();
-
-          async function load(url) {
-            let module = modules.get(url.href);
-            if (!module) {
-              const path = await realpath(fileURLToPath(url));
-              assert(path.startsWith(`${packageRoot}${sep}`), `Module escapes packed artifact: ${path}`);
-              module = new SourceTextModule(await readFile(path, 'utf8'), { identifier: url.href });
-              modules.set(url.href, module);
-            }
-            return module;
-          }
-
-          const entrypoint = await load(pathToFileURL(join(packageRoot, 'index.mjs')));
-          await entrypoint.link((specifier, parent) => {
-            assert(
-              specifier.startsWith('./') || specifier.startsWith('../') || specifier.startsWith('/'),
-              `Native browsers cannot resolve module specifier ${JSON.stringify(specifier)} from ${parent.identifier}`,
-            );
-            return load(new URL(specifier, parent.identifier));
-          });
-
-          console.log(`Native-browser entrypoint linked ${modules.size} packed modules.`);
-          NODE
+          node --experimental-vm-modules "${RUNNER_TEMP}/check-browser-imports.mts"
 
   build-package:
     name: build release package

@@ -18,6 +18,6 @@
       "*": ["types/*"]
     }
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "webpack.config.ts"],
   "exclude": ["node_modules/*"]
 }

@@ -3,7 +3,6 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, test } from 'vitest';
-import { compiledFixture } from './utils/compiled-fixtures';
 
 test.each(['upstream-error', 'downstream-error', 'downstream-close', 'relay'])(
   'ecosystem proxy handles %s without terminating the runner',
@@ -102,7 +101,7 @@ http.createServer = (...args) => {
         [
           '--require',
           preload,
-          compiledFixture('ecosystem-tests/cli.ts'),
+          path.join(process.cwd(), 'ecosystem-tests/cli.mts'),
           'node-ts-cjs',
           '--fromNpm=openai',
           '--skipPack',

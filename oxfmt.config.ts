@@ -1,7 +1,10 @@
-const requireConfig = require('node:module').createRequire(__filename);
+import type * as Oxfmt from 'oxfmt';
+import type preset from 'ultracite/oxfmt';
 
-const { defineConfig } = requireConfig('oxfmt');
-const ultracite = requireConfig('ultracite/oxfmt').default;
+const requireConfig: NodeJS.Require = require('node:module').createRequire(__filename);
+
+const { defineConfig }: typeof Oxfmt = requireConfig('oxfmt');
+const ultracite: typeof preset = requireConfig('ultracite/oxfmt').default;
 
 module.exports = defineConfig({
   ...ultracite,

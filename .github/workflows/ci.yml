@@ -99,8 +99,13 @@ jobs:
       - name: Check published source types with TypeScript 6
         run: ./node_modules/typescript/bin/tsc --project dist/src/tsconfig.json --noEmit
 
+      - name: Type-check native scripts and fixtures against the built SDK
+        run: |
+          pnpm exec tsc -p tsconfig.scripts.json
+          pnpm exec tsc -p tsconfig.git-install.json
+
       - name: Check package types
-        run: node scripts/utils/attw-report.mjs
+        run: node scripts/utils/attw-report.mts
 
       - name: Check published package
         run: pnpm exec publint dist
@@ -200,9 +205,9 @@ jobs:
 
       - name: Check Steady downloads and cache lifecycle
         run: |
-          node scripts/steady/download.test.cjs
-          node scripts/steady/publication.test.cjs
-          node scripts/steady/cache.test.cjs
+          node scripts/steady/download.test.mts
+          node scripts/steady/publication.test.mts
+          node scripts/steady/cache.test.mts
 
       - name: Run tests
         # Reuse V8 compilation within this job only; never restore it across runs.
@@ -223,13 +228,7 @@ jobs:
         run: |
           package_tarball="$(npm pack "$GITHUB_WORKSPACE/dist" --ignore-scripts --silent --pack-destination "$RUNNER_TEMP")"
           echo "X509_FLOOR_PACKAGE=${RUNNER_TEMP}/${package_tarball}" >> "$GITHUB_ENV"
-          node -r ts-node/register/transpile-only --eval '
-            const { writeFileSync } = require("node:fs");
-            const { join } = require("node:path");
-            const { createX509TestLab } = require("./tests/utils/x509-test-lab.ts");
-            const { firstClient } = createX509TestLab();
-            writeFileSync(join(process.env.RUNNER_TEMP, "openai-x509-minimum-fixture.json"), JSON.stringify({ certificateChain: firstClient.certificate.toString(), privateKey: firstClient.privateKey.toString() }));
-          '
+          node scripts/fixtures/write-x509-fixture.mts "$RUNNER_TEMP/openai-x509-minimum-fixture.json"
 
       - name: Set up exact minimum supported Node.js runtime
         if: matrix.node-version == 22
@@ -260,6 +259,24 @@ jobs:
               await dispatcher.close();
             }
           '
+
+      # Node 24.0 strips types but predates import.meta.main. Verify the tools actually run.
+      - name: Set up the earliest Node 24 release
+        if: matrix.node-version == 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.0.0'
+
+      - name: Check native TypeScript entry points on Node 24.0
+        if: matrix.node-version == 24
+        shell: bash
+        run: |
+          ./scripts/run-steady --version | grep -Ex 'steady [0-9]+\.[0-9]+\.[0-9]+'
+          node ecosystem-tests/cli.mts --version | grep -E '^[0-9]+\.'
+          OPENAI_VERTEX_LIVE=0 node tests/lib/vertex-acceptance.mts | grep -F 'Vertex live acceptance skipped'
+          staged="$(mktemp -d)"
+          node scripts/steady/publish.mts "$staged" "$staged-published"
+          test -d "$staged-published"
 
   test_matrix:
     name: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.fork || github.event.action == 'ready_for_review') && 'test matrix' || 'test matrix (not run)' }}
@@ -398,7 +415,7 @@ jobs:
           export OPENAI_EXAMPLE_AUDIO_WAV="$RUNNER_TEMP/example-speech.wav"
           export OPENAI_EXAMPLE_AUDIO_PCM="$RUNNER_TEMP/example-translation.pcm"
           pnpm examples:test --exclude-deferred-providers
-          pnpm tsn ecosystem-tests/cli.ts --live --verbose --parallel --jobs=4 --retry=3
+          node ecosystem-tests/cli.mts --live --verbose --parallel --jobs=4 --retry=3
         env:
           DISABLE_V8_COMPILE_CACHE: '1'
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -443,7 +460,7 @@ jobs:
 
       - name: Run ecosystem tests without live credentials
         run: |
-          pnpm tsn ecosystem-tests/cli.ts --verbose --parallel --jobs=4 --retry=3
+          node ecosystem-tests/cli.mts --verbose --parallel --jobs=4 --retry=3
         env:
           DISABLE_V8_COMPILE_CACHE: '1'
           PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
