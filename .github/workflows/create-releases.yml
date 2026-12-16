@@ -219,7 +219,18 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - name: Check out trusted workflow commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Preserve workflow-version browser check
+        run: |
+          cp ./scripts/check-browser-imports.mts "${RUNNER_TEMP}/check-browser-imports.mts"
+
+      - name: Check out release commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           ref: ${{ needs.publication-check.outputs.release_sha }}
           persist-credentials: false
@@ -250,7 +261,8 @@ jobs:
           echo "BROWSER_PACKAGE_ROOT=${package_root}/package" >> "${GITHUB_ENV}"
 
       - name: Check native-browser imports from the packed artifact
-        run: node --experimental-vm-modules scripts/check-browser-imports.mts
+        run: |
+          node --experimental-vm-modules "${RUNNER_TEMP}/check-browser-imports.mts"
 
   build-package:
     name: build release package
