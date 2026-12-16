@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 // The caller must authenticate the published directory before using it.
 export function publish(source: string, destination: string) {
@@ -23,7 +24,7 @@ export function publish(source: string, destination: string) {
   }
 }
 
-if (import.meta.main) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [source, destination] = process.argv.slice(2);
   if (!source || !destination) {
     throw new Error('Expected source and destination');

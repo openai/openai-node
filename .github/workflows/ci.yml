@@ -260,6 +260,24 @@ jobs:
             }
           '
 
+      # Node 24.0 strips types but predates import.meta.main. Verify the tools actually run.
+      - name: Set up the earliest Node 24 release
+        if: matrix.node-version == 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.0.0'
+
+      - name: Check native TypeScript entry points on Node 24.0
+        if: matrix.node-version == 24
+        shell: bash
+        run: |
+          ./scripts/run-steady --version | grep -Ex 'steady [0-9]+\.[0-9]+\.[0-9]+'
+          node ecosystem-tests/cli.mts --version | grep -E '^[0-9]+\.'
+          OPENAI_VERTEX_LIVE=0 node tests/lib/vertex-acceptance.mts | grep -F 'Vertex live acceptance skipped'
+          staged="$(mktemp -d)"
+          node scripts/steady/publish.mts "$staged" "$staged-published"
+          test -d "$staged-published"
+
   test_matrix:
     name: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.fork || github.event.action == 'ready_for_review') && 'test matrix' || 'test matrix (not run)' }}
     if: ${{ always() && (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.fork || github.event.action == 'ready_for_review') }}

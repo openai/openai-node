@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
 import { writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems';
@@ -147,7 +148,7 @@ export async function runVertexAcceptance() {
   );
 }
 
-if (import.meta.main) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.env['OPENAI_VERTEX_LIVE'] === '1') {
     try {
       await runVertexAcceptance();
