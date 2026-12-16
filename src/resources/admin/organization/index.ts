@@ -165,6 +165,20 @@ export {
   type OrganizationUsersPage,
 } from './users/index';
 export {
+  Webhooks,
+  type OrganizationWebhookDeletion,
+  type OrganizationWebhookEndpoint,
+  type OrganizationWebhookEndpointWithSecret,
+  type OrganizationWebhookEventTypeList,
+  type OrganizationWebhookTestResult,
+  type WebhookCreateParams,
+  type WebhookUpdateParams,
+  type WebhookListParams,
+  type WebhookRotateSecretParams,
+  type WebhookTestParams,
+  type OrganizationWebhookEndpointsPage,
+} from './webhooks/index';
+export {
   WorkloadIdentityProviders,
   type WorkloadIdentityProvider,
   type WorkloadIdentityProviderDeleted,

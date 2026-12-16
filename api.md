@@ -1935,6 +1935,32 @@ Methods:
 - <code title="get /organization/text_watermarking">client.admin.organization.textWatermarking.<a href="./src/resources/admin/organization/text-watermarking.ts">retrieve</a>() -> OrganizationTextWatermarking</code>
 - <code title="post /organization/text_watermarking">client.admin.organization.textWatermarking.<a href="./src/resources/admin/organization/text-watermarking.ts">update</a>({ ...params }) -> OrganizationTextWatermarking</code>
 
+### Webhooks
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/webhooks/webhooks.ts">OrganizationWebhookDeletion</a></code>
+- <code><a href="./src/resources/admin/organization/webhooks/webhooks.ts">OrganizationWebhookEndpoint</a></code>
+- <code><a href="./src/resources/admin/organization/webhooks/webhooks.ts">OrganizationWebhookEndpointWithSecret</a></code>
+- <code><a href="./src/resources/admin/organization/webhooks/webhooks.ts">OrganizationWebhookEventTypeList</a></code>
+- <code><a href="./src/resources/admin/organization/webhooks/webhooks.ts">OrganizationWebhookTestResult</a></code>
+
+Methods:
+
+- <code title="post /organization/webhook_endpoints">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">create</a>({ ...params }) -> OrganizationWebhookEndpointWithSecret</code>
+- <code title="get /organization/webhook_endpoints/{webhook_endpoint_id}">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">retrieve</a>(webhookEndpointID) -> OrganizationWebhookEndpoint</code>
+- <code title="post /organization/webhook_endpoints/{webhook_endpoint_id}">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">update</a>(webhookEndpointID, { ...params }) -> OrganizationWebhookEndpoint</code>
+- <code title="get /organization/webhook_endpoints">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">list</a>({ ...params }) -> OrganizationWebhookEndpointsPage</code>
+- <code title="delete /organization/webhook_endpoints/{webhook_endpoint_id}">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">delete</a>(webhookEndpointID) -> OrganizationWebhookDeletion</code>
+- <code title="post /organization/webhook_endpoints/{webhook_endpoint_id}/rotate_secret">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">rotateSecret</a>(webhookEndpointID, { ...params }) -> OrganizationWebhookEndpointWithSecret</code>
+- <code title="post /organization/webhook_endpoints/{webhook_endpoint_id}/test">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">test</a>(webhookEndpointID, { ...params }) -> OrganizationWebhookTestResult</code>
+
+#### EventTypes
+
+Methods:
+
+- <code title="get /organization/webhook_event_types">client.admin.organization.webhooks.eventTypes.<a href="./src/resources/admin/organization/webhooks/event-types.ts">list</a>() -> OrganizationWebhookEventTypeList</code>
+
 # [Responses](src/resources/responses/api.md)
 
 # [Live](src/resources/live/api.md)

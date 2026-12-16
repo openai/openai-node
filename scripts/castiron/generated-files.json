@@ -3,7 +3,7 @@
   "files": {
     "api.md": {
       "mode": "100644",
-      "sha256": "3e7e1ec52bae04be4429e54355463d6b2ead395c82db70df2c62973c8d0b0038"
+      "sha256": "61314329d9cfa2a53e561958e551fde793f9eefdc5f10356ed487fc9d230bcf2"
     },
     "src/client.ts": {
       "mode": "100644",
@@ -111,7 +111,7 @@
     },
     "src/resources/admin/organization/index.ts": {
       "mode": "100644",
-      "sha256": "21276b2c4d4c7e2055c4e204067d12e06917e53c5fc73a668445a693d97cd108"
+      "sha256": "a64a01ace156eae51efbe7e48e7edebfda281cbd4f6e0859b147422b2e7c669c"
     },
     "src/resources/admin/organization/invites.ts": {
       "mode": "100644",
@@ -119,7 +119,7 @@
     },
     "src/resources/admin/organization/organization.ts": {
       "mode": "100644",
-      "sha256": "0dd7876a1b3958f32178115242a63a6ae64e5d15115b12c5c194f0001e9386f8"
+      "sha256": "78571e17393ef6041296279fd02f3671cfd6f4a6e4c8762b39bf9900e18d4064"
     },
     "src/resources/admin/organization/projects.ts": {
       "mode": "100644",
@@ -284,6 +284,22 @@
     "src/resources/admin/organization/users/users.ts": {
       "mode": "100644",
       "sha256": "f1c4651b5d8f24d652614a4b9c0530edbfac621348bc109652150341f83a27a8"
+    },
+    "src/resources/admin/organization/webhooks.ts": {
+      "mode": "100644",
+      "sha256": "492420a8f2605722103da8fbdb858bb50f5bde36a13d6d3c0f1dbc4cee5c8d19"
+    },
+    "src/resources/admin/organization/webhooks/event-types.ts": {
+      "mode": "100644",
+      "sha256": "2f6daea792bc0102263a45494e1f72df32b92456af82ae78aadb46e9d545f1e7"
+    },
+    "src/resources/admin/organization/webhooks/index.ts": {
+      "mode": "100644",
+      "sha256": "5e1e9358b19e5f2d329f11a03a1b7d451c8a11a5cb52d079e42f5c69786fb080"
+    },
+    "src/resources/admin/organization/webhooks/webhooks.ts": {
+      "mode": "100644",
+      "sha256": "2ee52434b7402df22af208e9a17ae6ced1e91191aeec15081e20cbd3f8c3a7e6"
     },
     "src/resources/admin/organization/workload-identity-providers.ts": {
       "mode": "100644",
@@ -1272,6 +1288,14 @@
     "tests/api-resources/admin/organization/users/users.test.ts": {
       "mode": "100644",
       "sha256": "bc327c04303832c377f8cd8df73c02455014f22ce37b64215e9e68bfe1e7cf6c"
+    },
+    "tests/api-resources/admin/organization/webhooks/event-types.test.ts": {
+      "mode": "100644",
+      "sha256": "103cc1574810ceae28cce92252dbfd822008b2e2bc4e9bff0594373f9b5fdde5"
+    },
+    "tests/api-resources/admin/organization/webhooks/webhooks.test.ts": {
+      "mode": "100644",
+      "sha256": "1f605012fe2bba0cd86d5c2aaa6b9080c66bed4a41633bc2c20c61aa9b5e27d7"
     },
     "tests/api-resources/admin/organization/workload-identity-providers/federation-rules.test.ts": {
       "mode": "100644",
