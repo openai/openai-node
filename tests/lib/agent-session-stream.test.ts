@@ -252,6 +252,7 @@ describe('agents sessions.stream public transport', () => {
     for (const { request } of requests) {
       expect(request.headers.get('x-test')).toBe('retained');
       expect(request.headers.get('openai-beta')).toBe('agents=v1');
+      expect(request.headers.get('openai-agents-event-version')).toBeNull();
       expect(new URL(request.url).searchParams.get('trace')).toBe('yes');
       expect(request.cache).toBe('no-store');
     }

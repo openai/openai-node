@@ -9,7 +9,7 @@ import { z as z3 } from 'zod/v3';
 import { z as z4 } from 'zod/v4';
 import { zodAgentTextFormat } from 'openai/helpers/beta/agents/zod';
 import { AgentOutputParseError, agentOutputFormat } from 'openai/lib/beta/agents/output-format';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 import OpenAI, { APIError, BadRequestError } from 'openai';
 import type { JSONSchema } from 'openai/lib/jsonschema';
 import { AgentTurnResultError } from 'openai/lib/beta/agents/agent-turn-result-error';
@@ -17,7 +17,10 @@ import { AgentToolDispatcher } from 'openai/lib/beta/agents/tool-dispatcher';
 import { Stream } from 'openai/core/streaming';
 import { AgentSessionStream } from 'openai/lib/agents/agent-session-stream';
 import type { AgentSessionStreamParams } from 'openai/lib/agents/agent-session-stream';
-import type { AgentSessionEvent } from 'openai/resources/beta/agents/agents';
+import type {
+  AgentSessionBudgetConsumedPercentageEvent,
+  AgentSessionEvent,
+} from 'openai/resources/beta/agents';
 import type { Turn } from 'openai/resources/beta/agents/sessions/turns';
 
 const turn: Turn = {
@@ -77,7 +80,10 @@ function message(
     },
   });
 }
-function setup(events: ReturnType<typeof event>[], { followup = false, eof = false } = {}) {
+function setup(
+  events: (ReturnType<typeof event> | AgentSessionBudgetConsumedPercentageEvent)[],
+  { followup = false, eof = false } = {},
+) {
   const requests: Request[] = [];
   const cancel = vi.fn();
   const body = new ReadableStream<Uint8Array>({
@@ -222,6 +228,42 @@ describe('beta Agents finalResult', () => {
     expect(await stream.finalResult()).toBe(result);
     expect(cancel).toHaveBeenCalledOnce();
     expect(body.locked).toBe(false);
+  });
+
+  test('budget percentage warning is nonterminal and retry-stable for finalResult', async () => {
+    const warning: AgentSessionBudgetConsumedPercentageEvent = {
+      type: 'agent.session.budget_consumed_percentage',
+      event_id: 'event_budget_83',
+      session_id: turn.session_id,
+      threshold_percentage: 83,
+      spend_control: { currency: 'usd', limit: 4321 },
+    };
+    const turnCreated = created();
+    const finalMessage = message();
+    const turnCompleted = completed();
+    const sessionIdle = idle();
+    const { client } = setup(
+      [turnCreated, warning, { ...warning }, finalMessage, turnCompleted, sessionIdle],
+      { followup: true },
+    );
+    const stream = client.beta.agents.sessions
+      .stream(turn.session_id, { input: 'Question' })
+      .withResultCollection();
+
+    const seen: AgentSessionEvent[] = [];
+    const warnings: AgentSessionBudgetConsumedPercentageEvent[] = [];
+    for await (const item of stream) {
+      seen.push(item);
+      if (item.type === 'agent.session.budget_consumed_percentage') {
+        expectTypeOf(item).toEqualTypeOf<AgentSessionBudgetConsumedPercentageEvent>();
+        warnings.push(item);
+      }
+    }
+    expect(seen).toEqual([turnCreated, warning, finalMessage, turnCompleted, sessionIdle]);
+    expect(warnings).toEqual([warning]);
+    const result = await stream.finalResult();
+    expect(result.output_text).toBe('Final answer');
+    expect(result.turn.status).toBe('completed');
   });
 
   test('creation collects its answer without waiting for the still-live stream to close', async () => {
