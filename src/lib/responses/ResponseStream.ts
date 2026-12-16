@@ -37,6 +37,16 @@ import { Stream } from '../../streaming';
 const emit = EventStream.prototype._emit;
 const iterate = Stream.prototype[Symbol.asyncIterator];
 
+// Reading a custom iterator getter here would invoke it twice.
+function isJSONStream(stream: Stream<ResponseStreamEvent>): boolean {
+  return (
+    jsonStreams.has(stream) &&
+    !hasOwn(stream, Symbol.asyncIterator) &&
+    Object.getPrototypeOf(stream) === Stream.prototype &&
+    Object.getOwnPropertyDescriptor(Stream.prototype, Symbol.asyncIterator)?.value === iterate
+  );
+}
+
 type EventField<Event> = Event extends unknown ? keyof Event : never;
 
 // Require every generated native event field here. Unknown hidden transport members remain private.
@@ -513,7 +523,7 @@ export class ResponseStream<ParsedT = null>
       true,
       (sanitizedEvent) => {
         dispatchEvent = sanitizedEvent;
-        if (event.type === 'response.output_text.delta') {
+        if (sanitizedEvent.type === 'response.output_text.delta') {
           this.#accumulatorContext.deferOutputText = true;
         }
 
@@ -692,7 +702,7 @@ export class ResponseStream<ParsedT = null>
     }
 
     this._connected();
-    const json = jsonStreams.has(stream) && stream[Symbol.asyncIterator] === iterate;
+    const json = isJSONStream(stream);
     for await (const event of stream) {
       this.#addEvent(event, starting_after, json);
     }
@@ -710,8 +720,9 @@ export class ResponseStream<ParsedT = null>
     this.#beginRequest();
     this._connected();
     const stream = Stream.fromReadableStream<ResponseStreamEvent>(readableStream, this.controller);
+    const json = isJSONStream(stream);
     for await (const event of stream) {
-      this.#addEvent(event, null, true);
+      this.#addEvent(event, null, json);
     }
     if (stream.controller.signal?.aborted) {
       throw this._userAbortError();

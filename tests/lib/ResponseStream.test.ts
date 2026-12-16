@@ -1390,13 +1390,22 @@ describe('.stream()', () => {
         output_index: { configurable: true, enumerable, get: readIndex },
         hiddenTransportCallback: { value: () => 'implementation detail' },
       });
+      const readType = vi.fn();
       const events: ResponseStreamEvent[] = [
         {
           type: 'response.created',
           sequence_number: 0,
           response: makeResponse({ output, output_text: 'firstforeign' }),
         },
-        delta,
+        new Proxy(delta, {
+          get(target, key, receiver) {
+            if (key === 'type') {
+              readType();
+            }
+            // oxlint-disable-next-line anti-slop/no-reflect-get -- Preserve the original transport accessor receiver.
+            return Reflect.get(target, key, receiver);
+          },
+        }),
       ];
       const transport = {
         controller: new AbortController(),
@@ -1415,6 +1424,7 @@ describe('.stream()', () => {
       await expect(stream.finalResponse()).resolves.toBeDefined();
 
       expect(readIndex).toHaveBeenCalledTimes(1);
+      expect(readType).toHaveBeenCalledTimes(1);
       expect(raw).toHaveBeenCalledWith(
         expect.objectContaining({
           type: 'response.output_text.delta',
