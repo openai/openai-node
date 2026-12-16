@@ -311,6 +311,10 @@ function checkEffort(
   return result;
 }
 
+/**
+ * Compare only the exact model and endpoint pairs in the shared example snapshot.
+ * An unknown pair has no advice here. Only the API can determine support.
+ */
 export function checkSettings(model: unknown, settings: unknown): Diagnostic[] {
   const rule =
     typeof model === 'string' && Object.hasOwn(data.settings, model) ? data.settings[model] : undefined;
@@ -521,7 +525,7 @@ function lintObject(
   const issue = (code: string, field: string, allowed: unknown[]) =>
     result.push(diagnostic(code, `${path}/${field}`, allowed, data.schema_source));
   const additional = schemaField(s, 'additionalProperties');
-  if (additional !== false && !isRecord(additional)) {
+  if (additional !== false) {
     issue('schema_additional_properties', 'additionalProperties', [false]);
   }
   const props = schemaField(s, 'properties');

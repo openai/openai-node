@@ -6,7 +6,7 @@ From the repository root, with the Node version in `.nvmrc`, run `node examples/
 
 ## Check your own inputs
 
-To check several inputs without sending them to the API, pass one JSON array on standard input. For example, compare a Responses body that uses a retired prompt with one that supplies the input directly:
+Pass one JSON array on standard input. To compare a Responses body that uses a retired prompt with one that supplies the input directly, run the following command from the repository root.
 
 ```sh
 pnpm --dir examples/client --silent run check-job-inputs --stdin <<'JSON'
@@ -29,7 +29,19 @@ Import `checkSettings`, `checkResponsesRequest`, `checkImageUrl`, `checkImageCon
 
 Pass `reasoning_effort` for Chat Completions or `reasoning.effort` for Responses. The demo flags `temperature` with high effort. For that model, omit `temperature` or set `reasoning_effort` to `"none"` in Chat Completions. If you supply both `reasoning_effort` and `reasoning`, the check warns instead of choosing one.
 
-`checkSettings` covers only the exact model IDs in `job_input_rules.json`. Only rules marked `chat_effort` cover Chat Completions. A missing rule or an unlisted effort produces a warning. Check the linked guide before changing your request. The example ignores unknown fields.
+## Compare model settings offline
+
+The TypeScript and Python examples use the same [versioned sample](./job_input_rules.json) to check model settings offline. Version 4 covers five exact model IDs for Responses. Four entries also cover Chat Completions, marked by `chat_effort`. The examples need an exact match because two models can accept different effort levels or sampling options on the same endpoint.
+
+`unknown_model_settings` means the sample has no advice for that model and endpoint. A similar name, snapshot or fine-tune does not inherit a rule. The example ignores unknown fields. It never blocks a request or determines whether your project has access.
+
+Run this [Chat Completions example](./job-input-settings.json) from the repository root to see how one change affects the advice.
+
+```sh
+pnpm --dir examples/client --silent run check-job-inputs --stdin < examples/client/job-input-settings.json
+```
+
+The first entry triggers `requires_none_effort` at `/temperature`. The second keeps the temperature and sets `reasoning_effort` to `"none"`. It produces no warnings. Check the linked guide before applying a suggestion. Changing effort can change the answer.
 
 If you omit the effort setting, include `messages` for Chat Completions or `input` for Responses. Null and undefined values do not identify the API. The check warns if you mix fields from both APIs. It skips API-specific advice when it cannot identify the API.
 
@@ -65,9 +77,11 @@ The check uses a default effort only if the rule lists one. Model defaults and a
 
 When reasoning prevents log probabilities, the check skips `include` arrays longer than 16,384 items and returns `include_budget`. Review those arrays separately.
 
+## Check retired prompts
+
 For Responses requests, call `checkResponsesRequest(body)` separately from model settings checks. A non-null top-level `prompt` field produces the fixed `saved_prompts_deprecated` advisory at `/prompt`, even for an unknown model. Omitted and nullish fields pass. Empty objects, empty strings, false and zero still warn. Only own properties count; nested prompt fields are ignored. Diagnostics never contain submitted values.
 
-Use the [prompt migration guide](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object) to recover the prompt's instructions and settings in application code. For example, check an explicitly corrected request without sending it:
+Use the [prompt migration guide](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object) to recover the prompt's instructions and settings in application code. The following example checks a corrected request without sending it.
 
 ```typescript
 import { checkResponsesRequest } from './job-inputs.ts';
@@ -83,6 +97,8 @@ console.assert(checkResponsesRequest(body).length === 0);
 
 Choose the model and copy the original instructions, variables and settings explicitly. The helper neither rewrites nor rejects requests. Call it only for Responses bodies, not Chat Completions or other endpoints.
 
+## Check image inputs
+
 `checkImageUrl` checks lowercase HTTP(S) prefixes and inline image Base64 syntax, including required padding and unused trailing bits. Use lowercase prefixes to match the API. The `image_url_prefix` warning flags other casing separately from malformed syntax. It never fetches images, decodes bytes, checks content or establishes reachability. A warning about credentials in a URL does not echo the URL.
 
 Pass one message's `content` array to `checkImageContent`. The demo reports `/content/1/image_url/url` for the second Chat Completions part. A Responses image URL at the same position uses `/content/1/image_url`. The check skips Responses images that use only a file ID.
@@ -91,7 +107,9 @@ In a Responses `input_image` part, supply exactly one non-null source, either `i
 
 The check examines up to 3,000 positions per call, enough for 1,500 images with one text part each. Text and empty slots count toward this limit. You can get one warning per position. If more parts remain, you also get `image_content_budget` at `/content`. Check the remaining parts separately. Positions start at zero for each call.
 
-`lintSchema` checks the root object, nested and nullable objects, required names, array items and root definitions. For a strict object, include `properties`, list each property once in `required` and set `additionalProperties` to `false`. The check also inspects schema-valued `additionalProperties`. It does not expand references or validate the full JSON Schema grammar. Prefer the SDK's `zodTextFormat` helper when constructing schemas from types.
+## Check strict schemas
+
+`lintSchema` checks the root object, nested and nullable objects, required names, array items and root definitions. For a strict object, include `properties`, list each property once in `required` and set `additionalProperties` to `false`. A schema in `additionalProperties` triggers `schema_additional_properties` at that field. The check also looks for issues inside the supplied schema. It does not expand references or validate the full JSON Schema grammar. Prefer the SDK's `zodTextFormat` helper when constructing schemas from types.
 
 If both root maps exist, the check uses `$defs`, even when a property refers to `#/definitions/item`. Keep one map and use matching references such as `#/$defs/item`. The `schema_missing_definition` warning means the active map lacks that name. This check covers simple names of up to 256 letters (ASCII), digits, dots, underscores or hyphens. It skips `anyOf` branches and incomplete maps.
 
@@ -109,8 +127,12 @@ Pass plain JSON data. The Node example does not run custom serializers. It inspe
 
 Schema paths use property positions such as `/schema/properties/@0/items/required`. Count from zero in JSON property order. Skip values that JSON omits, such as `undefined`, functions and symbols. JavaScript lists array index keys first, so positions can differ from Python's insertion order. Diagnostics never contain arbitrary property names or submitted values. The traversal schedules at most 1,000 entries, including primitives. A `schema_lint_budget` warning means the check is incomplete. Limit untrusted JSON input size before parsing it. The traversal budget does not bound parsing or caller-created objects.
 
-## Refresh the rules
+## Refresh the shared sample
 
-`job_input_rules.json` contains versioned rules shared with the Python example. Check the linked public guides for allowed effort values, defaults and sampling restrictions. Set `chat_effort` only when the guide confirms the rules for Chat Completions. Update the exact IDs and rules in this file. Increase `version` when rules change. Format the JSON with the repository formatter and copy it unchanged to the Python example. Update the shared cases in `tests/fixtures/job-inputs.json` in both repositories. Run both languages' shared fixtures, nullable and unknown-setting cases, redaction checks, schema-budget tests and offline demos before accepting the update. Keep uncertain combinations advisory. Never infer model access, retirement, endpoint support or billing readiness from these checks.
+Version 4 of [the rules file](./job_input_rules.json) was generated after checking the seven public guides it links to. Each settings entry records effort options and a source. It includes a default or a sampling restriction only when the guide documents one. The API decides which settings it accepts. This snapshot does not update automatically.
 
-The rules are a reviewed snapshot. They do not refresh automatically. Record the source revision and refresh evidence in the change that updates them.
+1. Check each entry against its linked guide. Include an endpoint only when the guide documents the combination. Leave uncertain pairs out of the sample.
+2. When the settings change, increment `version`. Keep the same JSON in both examples. Update the expected warnings and corrections in [the shared cases](../../tests/fixtures/job-inputs.json) in both repositories.
+3. Run `pnpm run test:unit tests/job-inputs.test.ts` from the repository root. Compare the results with the Python example for the same cases. Check unknown settings, omitted and null fields, nested schemas and diagnostics that must hide input values. Record the public sources and results with the update.
+
+These checks run offline. The separate `pnpm --dir examples/client test:live` suite uses an API key and makes billable requests. Its settings test sends only the corrected example.
