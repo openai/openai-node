@@ -1579,6 +1579,60 @@ export interface AgentSessionAssistantMessage {
 }
 
 /**
+ * Emitted when recorded spend crosses an OpenAI-defined percentage of the session
+ * limit. A jump across several thresholds emits only the highest newly crossed
+ * threshold.
+ */
+export interface AgentSessionBudgetConsumedPercentageEvent {
+  /**
+   * The unique event ID. Retries of this crossing retain the same ID.
+   */
+  event_id: string;
+
+  /**
+   * The session whose spending crossed the threshold.
+   */
+  session_id: string;
+
+  /**
+   * The limit used for this crossing, unaffected by later budget edits.
+   */
+  spend_control: AgentSessionBudgetConsumedPercentageEvent.SpendControl;
+
+  /**
+   * The highest newly crossed integer percentage. Additional values may be enabled.
+   */
+  threshold_percentage: number;
+
+  /**
+   * The type of the object. Always `agent.session.budget_consumed_percentage`.
+   */
+  type: 'agent.session.budget_consumed_percentage';
+
+  /**
+   * Random alphanumeric padding. Present when stream obfuscation is enabled.
+   */
+  obfuscation?: string;
+}
+
+export namespace AgentSessionBudgetConsumedPercentageEvent {
+  /**
+   * The limit used for this crossing, unaffected by later budget edits.
+   */
+  export interface SpendControl {
+    /**
+     * The currency of the limit, always USD.
+     */
+    currency: 'usd';
+
+    /**
+     * The positive limit in USD cents at the time of this event.
+     */
+    limit: number;
+  }
+}
+
+/**
  * Emitted when a session pauses because its spending limit was reached.
  */
 export interface AgentSessionBudgetReachedEvent {
@@ -2027,6 +2081,7 @@ export interface AgentSessionErrorEvent {
  */
 export type AgentSessionEvent =
   | AgentSessionErrorEvent
+  | AgentSessionBudgetConsumedPercentageEvent
   | AgentSessionEnvironmentReadyEvent
   | AgentSessionEnvironmentSuspendedEvent
   | AgentSessionEnvironmentExpiredEvent
@@ -6205,6 +6260,7 @@ export declare namespace Agents {
     type AgentSendSubagentInputCallItem as AgentSendSubagentInputCallItem,
     type AgentSession as AgentSession,
     type AgentSessionAssistantMessage as AgentSessionAssistantMessage,
+    type AgentSessionBudgetConsumedPercentageEvent as AgentSessionBudgetConsumedPercentageEvent,
     type AgentSessionBudgetReachedEvent as AgentSessionBudgetReachedEvent,
     type AgentSessionCreatedEvent as AgentSessionCreatedEvent,
     type AgentSessionDeleted as AgentSessionDeleted,

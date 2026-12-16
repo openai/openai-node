@@ -42,6 +42,48 @@ Keep the default if you are unsure of the session state. Sending input during an
 
 When you create a session with `stream: true` or subscribe with `client.beta.agents.sessions.events.stream()`, the default decoder yields server-sent error events instead of throwing `APIError`. Handle `type: 'error'` in your iteration loop to keep receiving later lifecycle events, such as `agent.session.idle`. HTTP errors, network failures, and malformed JSON still throw.
 
+## Monitor budget percentage warnings
+
+`agent.session.budget_consumed_percentage` is informational. It does not end the turn or pause the session, so continue consuming the stream and collect the final result normally.
+
+```ts
+const stream = client.beta.agents.sessions
+  .stream(session.id, { input: 'Summarize the report.' })
+  .withResultCollection();
+
+for await (const event of stream) {
+  if (event.type === 'agent.session.budget_consumed_percentage') {
+    console.warn(
+      `Crossed the ${event.threshold_percentage}% warning threshold for the $${(
+        event.spend_control.limit / 100
+      ).toFixed(2)} session limit.`,
+    );
+  }
+}
+
+console.log((await stream.finalResult()).output_text);
+```
+
+The server reports the highest newly crossed threshold from 1 through 100, which can change independently of SDK releases. The limit is in USD cents at the time of the crossing. Retries keep the same `event_id`. The stream helper filters recent duplicates. Use `event_id` to deduplicate notifications across reconnects. The separate `agent.session.budget_reached` event signals exhaustion.
+
+If you handle every event type in a switch, add a case for the warning and keep reading the stream.
+
+When you subscribe to raw events, the server can replay a warning. Track the IDs you have already reported for this session. Reuse the set if you reconnect.
+
+```ts
+const stream = await client.beta.agents.sessions.events.stream(session.id);
+const seenWarningIDs = new Set<string>();
+
+for await (const event of stream) {
+  if (event.type === 'agent.session.budget_consumed_percentage' && !seenWarningIDs.has(event.event_id)) {
+    seenWarningIDs.add(event.event_id);
+    console.warn(
+      `Crossed ${event.threshold_percentage}% of the $${(event.spend_control.limit / 100).toFixed(2)} limit`,
+    );
+  }
+}
+```
+
 ## Collect a final answer (beta)
 
 Call `finalResult()` on streamed creation with initial input or a follow-up to collect the completed turn's final answer. It rejects if the stream ends without a completed turn.

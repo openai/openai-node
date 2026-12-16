@@ -3,7 +3,7 @@
   "files": {
     "api.md": {
       "mode": "100644",
-      "sha256": "95749697eb938da115367bff50abd2bcd19e0fa3b3dae00c3b794dc25e7f0e1a"
+      "sha256": "3e7e1ec52bae04be4429e54355463d6b2ead395c82db70df2c62973c8d0b0038"
     },
     "src/client.ts": {
       "mode": "100644",
@@ -347,7 +347,7 @@
     },
     "src/resources/beta/agents/agents.ts": {
       "mode": "100644",
-      "sha256": "f7be4c847445e40168e68b4cc8787ddc535961dfd74afffc82bb303c4e157318"
+      "sha256": "03c591ff97c4b3808afa5b725e82440281d23bed20457dd0d88fcd2cb66a8dab"
     },
     "src/resources/beta/agents/automations.ts": {
       "mode": "100644",
@@ -403,7 +403,7 @@
     },
     "src/resources/beta/agents/index.ts": {
       "mode": "100644",
-      "sha256": "e8b2b890897476d7100c8c57c7090555031f9fbdc97c6356920f382e7347cc3e"
+      "sha256": "4d30cb917f85039d70d81b099d399a5081170803654b85c7e47973cb22263a34"
     },
     "src/resources/beta/agents/memory-stores.ts": {
       "mode": "100644",
@@ -519,7 +519,7 @@
     },
     "src/resources/beta/beta.ts": {
       "mode": "100644",
-      "sha256": "f638cd5795a8f001077cd80289fb4d22c1593958a0a2ded1a628aa5dc80e36f0"
+      "sha256": "d3ffb41deb4035e0b8fecfb6e8e2d5c7de0fec2ec8fffad1372a7b116758dc10"
     },
     "src/resources/beta/chatkit.ts": {
       "mode": "100644",
@@ -543,7 +543,7 @@
     },
     "src/resources/beta/index.ts": {
       "mode": "100644",
-      "sha256": "2365e5368b33dcf92bbd07f096fd82fcb2e7e1c780348c12fa911ee0eebed49a"
+      "sha256": "c9964bc3749e98d3653335ac435e51c8f5d6edb221ef94ec83c77538f0ee8855"
     },
     "src/resources/beta/responses.ts": {
       "mode": "100644",
