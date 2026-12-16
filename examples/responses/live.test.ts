@@ -25,7 +25,9 @@ test('stream_background produces its expected live result', async () => {
 });
 
 test('manual-conversation-state produces its expected live result', async () => {
-  await runExample(directory, 'manual-conversation-state', [/def /u, /prime/u]);
+  await runExample(directory, 'manual-conversation-state', [
+    /^Second turn returned Python code about primes\.\s*$/u,
+  ]);
 });
 
 test('websocket produces its expected live result', async () => {
