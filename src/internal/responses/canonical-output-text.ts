@@ -8,7 +8,7 @@ export interface ResponseAccumulatorContext {
   canonicalSnapshot: ResponseOutputSnapshot | undefined;
   outputTextLengths: WeakMap<ResponseOutput, number>;
   outputTextIndex: OutputTextIndex;
-  /** Only the caller-fed WebSocket helper can defer the aggregate until a snapshot is read. */
+  /** Stream helpers can defer the aggregate while the snapshot is private. */
   deferOutputText?: boolean;
   outputTextDirty?: boolean;
 }

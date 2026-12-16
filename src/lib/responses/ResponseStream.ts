@@ -207,6 +207,18 @@ export class ResponseStream<ParsedT = null>
     this.#unfinishedOutput.clear();
   }
 
+  // Delta listeners see the current content part. Only lifecycle transitions
+  // and finalization need the combined text across all parts in wire order.
+  #flushOutputText() {
+    const context = this.#accumulatorContext;
+    if (context.deferOutputText && this.#currentResponseSnapshot) {
+      context.deferOutputText = false;
+      // Even an empty delta makes the message content authoritative.
+      ensureCanonicalOutputText(context, this.#currentResponseSnapshot);
+      context.outputTextDirty = false;
+    }
+  }
+
   #prepareEvent(event: ResponseStreamEvent): ResponseStreamEvent | null {
     if (
       event.type === 'response.created' ||
@@ -216,6 +228,7 @@ export class ResponseStream<ParsedT = null>
       event.type === 'response.failed' ||
       event.type === 'response.incomplete'
     ) {
+      this.#flushOutputText();
       if (!hasOwn(event, 'response')) {
         throw new OpenAIError('Lifecycle events require their own response field.');
       }
@@ -491,6 +504,10 @@ export class ResponseStream<ParsedT = null>
       true,
       (sanitizedEvent) => {
         dispatchEvent = sanitizedEvent;
+        if (event.type === 'response.output_text.delta') {
+          this.#accumulatorContext.deferOutputText = true;
+        }
+
         const prepared = this.#prepareEvent(sanitizedEvent);
         if (prepared) {
           if (hasOwn(prepared, 'output_index') && 'output_index' in prepared) {
@@ -591,6 +608,7 @@ export class ResponseStream<ParsedT = null>
     if (!snapshot) {
       throw new OpenAIError(`request ended without sending any events`);
     }
+    this.#flushOutputText();
     this.#reorderInterimOutput(snapshot);
     this.#currentResponseSnapshot = undefined;
     this.#accumulatorContext = createResponseContext();

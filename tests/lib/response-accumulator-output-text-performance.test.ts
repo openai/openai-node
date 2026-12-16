@@ -9,6 +9,7 @@ import type {
   ResponseOutputText,
   ResponseStreamEvent,
 } from 'openai/resources/responses/responses';
+import { OutputTextIndex } from '../../src/internal/responses/output-text-index';
 import * as responseAccumulator from '../../src/internal/responses/response-accumulator';
 import * as responseParser from '../../src/lib/ResponsesParser';
 
@@ -296,6 +297,23 @@ describe('canonical streamed response output text', () => {
       }
     },
   );
+
+  test('defers private aggregate splices across interleaved earlier-output deltas until EOF', async () => {
+    const prefixSum = vi.spyOn(OutputTextIndex.prototype, 'prefixSum');
+    const events = [created([first(), second()], 'supplied')];
+    for (let i = 0; i < 128; i += 1) {
+      events.push(textFrame('delta', 0, 0, 'x'), textFrame('delta', 1, 0, 'y'));
+    }
+
+    const final = await stream(events);
+    expect(final.output_text).toBe(`A${'x'.repeat(128)}B${'y'.repeat(128)}`);
+    expect(prefixSum).not.toHaveBeenCalled();
+  });
+
+  test('an empty delta still canonicalizes supplied aggregate text at EOF', async () => {
+    const final = await stream([created([first()], 'supplied'), textFrame('delta', 0, 0, '')]);
+    expect(final.output_text).toBe('A');
+  });
 
   test('recounts long public snapshots without comparing the previous aggregate', () => {
     const count = 16_000;
