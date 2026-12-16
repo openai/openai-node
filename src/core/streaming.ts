@@ -672,11 +672,15 @@ async function* iterSSELines(
       if (signal.aborted) {
         return;
       }
-      const lines = decoder.decode(data.subarray(dataStart, patternIndex));
-      dataStart = patternIndex;
       // Leave room to grow and avoid repeatedly moving a large packed tail.
-      const remaining = dataEnd - dataStart;
-      if (data.length > SSE_BUFFER_BYTES * 2 && remaining <= data.length / 4) {
+      const remaining = dataEnd - patternIndex;
+      const shrink = data.length > SSE_BUFFER_BYTES * 2 && remaining <= data.length / 4;
+      // A view is safe only if we retire the buffer before any further writes.
+      const lines = decoder.decode(
+        shrink ? data.subarray(dataStart, patternIndex) : data.slice(dataStart, patternIndex),
+      );
+      dataStart = patternIndex;
+      if (shrink) {
         data = resizeSSEBuffer(data, dataStart, dataEnd, Math.max(SSE_BUFFER_BYTES, remaining * 2));
         dataStart = 0;
         dataEnd = remaining;
