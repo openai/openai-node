@@ -221,8 +221,8 @@ export class ResponseStream<ParsedT = null>
     this.#unfinishedOutput.clear();
   }
 
-  // Delta listeners see the current content part. Only output replacements,
-  // terminal events and finalization need the combined text in wire order.
+  // Delta listeners see the current content part. Matched interim updates
+  // can keep the combined text deferred until the stream ends.
   #flushOutputText() {
     const context = this.#accumulatorContext;
     if (context.deferOutputText && this.#currentResponseSnapshot) {
@@ -424,11 +424,15 @@ export class ResponseStream<ParsedT = null>
     // oxlint-disable-next-line unicorn/no-array-sort -- Sort the fresh map entries; the source supports ES2020.
     ordered.sort(([left], [right]) => left - right);
     if (ordered.some(([, oldPosition], newPosition) => oldPosition !== newPosition)) {
-      const derivedText = this.#accumulatorContext.canonicalSnapshot === response;
+      const previous = this.#accumulatorContext;
       response.output = ordered.map(([, oldPosition]) => response.output[oldPosition]!);
       this.#outputPositions = new Map(ordered.map(([wireIndex], newPosition) => [wireIndex, newPosition]));
       this.#accumulatorContext = createResponseContext();
-      if (derivedText) {
+      if (previous.deferOutputText) {
+        // The old offsets are invalid, but the pending text still belongs to this snapshot.
+        this.#accumulatorContext.deferOutputText = true;
+        this.#accumulatorContext.outputTextDirty = previous.outputTextDirty ?? false;
+      } else if (previous.canonicalSnapshot === response) {
         ensureCanonicalOutputText(this.#accumulatorContext, response);
       }
     }
@@ -440,11 +444,6 @@ export class ResponseStream<ParsedT = null>
       return false;
     }
     const suppliedText = hasOwn(incoming, 'output_text') ? incoming.output_text : undefined;
-    // Metadata-only updates retain the same private output. Keep any pending
-    // text deferred instead of rereading every part between successive deltas.
-    if (incoming.output.length !== 0 || suppliedText != null) {
-      this.#flushOutputText();
-    }
     if (incoming.output.length !== 0) {
       // The temporary response validates only the supplied items. Its derived
       // output_text is not the aggregate for the retained full response.
@@ -454,14 +453,15 @@ export class ResponseStream<ParsedT = null>
         const wire = this.#wireByIdentity.get(outputIdentity(item));
         const position = wire === undefined ? undefined : this.#outputPositions.get(wire);
         if (wire === undefined || position === undefined) {
+          this.#flushOutputText();
           return false;
         }
         replacements.push({ wire, position, item });
       }
-      const updateText = suppliedText == null;
+      // A deferred aggregate will be rebuilt from the updated items. Avoid
+      // scanning retained text or maintaining offsets that will be discarded.
+      const updateText = suppliedText == null && !this.#accumulatorContext.deferOutputText;
       if (!updateText) {
-        // Explicit interim text replaces the full aggregate after any required
-        // reorder; deriving text from retained messages here would be discarded.
         this.#accumulatorContext.canonicalSnapshot = undefined;
       }
       for (const { wire, position, item } of replacements) {
@@ -478,6 +478,9 @@ export class ResponseStream<ParsedT = null>
       ensureCanonicalOutputText(this.#accumulatorContext, snapshot);
       outputText = snapshot.output_text;
     } else {
+      // Supplied text, including an empty string, supersedes pending deltas.
+      this.#accumulatorContext.deferOutputText = false;
+      this.#accumulatorContext.outputTextDirty = false;
       this.#accumulatorContext.canonicalSnapshot = undefined;
     }
     for (const key of Object.keys(snapshot)) {

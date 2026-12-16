@@ -310,19 +310,21 @@ describe('canonical streamed response output text', () => {
     expect(prefixSum).not.toHaveBeenCalled();
   });
 
-  test.each([32, 256])(
-    'keeps text reads linear across metadata-only progress with %i parts',
-    async (count) => {
+  test.each([32, 256].flatMap((count) => [false, true].map((refreshCall) => ({ count, refreshCall }))))(
+    'keeps text reads linear across progress with $count parts and call refresh $refreshCall',
+    async ({ count, refreshCall }) => {
       const work = measureWork('text');
-      const events = [created(), outputFrame('added', 0, message(0))];
+      const index = refreshCall ? 1 : 0;
+      const events = [created(refreshCall ? [tool(0)] : []), outputFrame('added', index, message(index))];
       for (let i = 0; i < count; i += 1) {
-        events.push(contentFrame('added', 0, i, text('a')));
+        events.push(contentFrame('added', index, i, text('a')));
       }
       for (let i = 0; i < count; i += 1) {
+        const output = refreshCall ? [{ ...tool(0), arguments: JSON.stringify({ step: i }) }] : [];
         events.push(
-          textFrame('delta', 0, count - 1, 'x'),
+          textFrame('delta', index, count - 1, 'x'),
           frame('response.in_progress', {
-            response: { id: 'resp_123', output: [], metadata: { step: String(i) } },
+            response: { id: 'resp_123', output, metadata: { step: String(i) } },
           }),
         );
       }
@@ -330,10 +332,25 @@ describe('canonical streamed response output text', () => {
       const final = await stream(events);
       expect(final.output_text).toBe('a'.repeat(count) + 'x'.repeat(count));
       expect(final.metadata).toEqual({ step: String(count - 1) });
+      if (refreshCall) {
+        expect(final.output[0]).toMatchObject({ ...tool(0), arguments: JSON.stringify({ step: count - 1 }) });
+      }
       expect(work.count).toBeGreaterThanOrEqual(count);
       expect(work.count).toBeLessThanOrEqual(events.length * 8);
     },
   );
+
+  test('keeps deferred text in wire order across a matched partial replacement', async () => {
+    const final = await stream([
+      created(),
+      outputFrame('added', 1, second()),
+      outputFrame('added', 0, first()),
+      textFrame('delta', 1, 0, '!'),
+      frame('response.in_progress', { response: { id: 'resp_123', output: [message(0, [text('new')])] } }),
+    ]);
+    expect(final.output.map((item) => item.id)).toEqual(['msg_0', 'msg_1']);
+    expect(final.output_text).toBe('newB!');
+  });
 
   test.each(['', 'supplied'])('honors explicit progress text %j after a deferred delta', async (value) => {
     const final = await stream([
