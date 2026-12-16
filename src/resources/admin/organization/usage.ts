@@ -3293,6 +3293,13 @@ export namespace UsageCostsResponse {
       model?: string | null;
 
       /**
+       * Billing reporting-family label when grouped by model_family. Null for charges
+       * without a mapping, or when not grouped by family, even if filtered. New labels
+       * may be added, and some labels describe non-model charges.
+       */
+      model_family?: string | null;
+
+      /**
        * When `group_by=project_id`, this field provides the project ID of the grouped
        * costs result.
        */
@@ -7302,6 +7309,14 @@ export interface UsageCompletionsParams {
   api_key_ids?: Array<string>;
 
   /**
+   * Filter by product attribution. agents_api selects activity attributed to Agents;
+   * unlabeled selects all other activity this endpoint reports, including missing or
+   * unknown attribution. Unlabeled does not necessarily mean Direct API usage. Omit
+   * to include all eligible sources.
+   */
+  api_source?: 'agents_api' | 'unlabeled';
+
+  /**
    * If `true`, return batch jobs only. If `false`, return non-batch jobs only. By
    * default, return both.
    */
@@ -7386,6 +7401,14 @@ export interface UsageCostsParams {
   api_key_ids?: Array<string>;
 
   /**
+   * Filter by product attribution. agents_api selects activity attributed to Agents;
+   * unlabeled selects all other activity this endpoint reports, including missing or
+   * unknown attribution. Unlabeled does not necessarily mean Direct API usage. Omit
+   * to include all eligible sources.
+   */
+  api_source?: 'agents_api' | 'unlabeled';
+
+  /**
    * Width of each time bucket in response. Currently only `1d` is supported, default
    * to `1d`.
    */
@@ -7398,21 +7421,32 @@ export interface UsageCostsParams {
 
   /**
    * Group the costs by the specified fields. Supported fields include `project_id`,
-   * `user_id`, `line_item`, `api_key_id`, `api_source`, and `completion_window`.
-   * Support for combining `user_id` with `project_id` grouping or the `project_ids`
-   * filter depends on the organization and requested time range. Unsupported
-   * combinations return HTTP 400. When grouped by `api_source`, results use
-   * `agents_api` for attributed Agents API activity and `unlabeled` for all other
-   * activity. Without source grouping, `api_source` is null. When grouped by
-   * `completion_window`, results use `2h`, `8h`, or `unlabeled` when no known or
-   * applicable window is available. Without window grouping, `completion_window` is
-   * null. Unlabeled does not imply Standard traffic. The field may be omitted when
-   * completion-window reporting is unavailable. Batch's 24h window and legacy Flex
-   * scheduling are not included. Existing line item names and exact-name filters are
-   * unchanged. Keep the same grouping and filters when following `next_page`.
+   * `user_id`, `line_item`, `api_key_id`, `model_family`, `api_source`, and
+   * `completion_window`. Support for combining `user_id` with `project_id` grouping
+   * or the `project_ids` filter depends on the organization and requested time
+   * range. Unsupported combinations return HTTP 400. When grouped by `api_source`,
+   * results use `agents_api` for attributed Agents API activity and `unlabeled` for
+   * all other activity. Without source grouping, `api_source` is null. When grouped
+   * by `model_family`, results include the billing reporting-family label. Charges
+   * without a mapping remain in the null family group so totals still reconcile.
+   * Without family grouping, `model_family` is null, including when a family filter
+   * is used. Family names may be added over time; clients should accept names they
+   * do not recognize. When grouped by `completion_window`, results use `2h`, `8h`,
+   * or `unlabeled` when no known or applicable window is available. Without window
+   * grouping, `completion_window` is null. Unlabeled does not imply Standard
+   * traffic. The field may be omitted when completion-window reporting is
+   * unavailable. Batch's 24h window and legacy Flex scheduling are not included.
+   * Existing line item names and exact-name filters are unchanged. Keep the same
+   * grouping and filters when following `next_page`.
    */
   group_by?: Array<
-    'project_id' | 'user_id' | 'line_item' | 'api_key_id' | 'api_source' | 'completion_window'
+    | 'project_id'
+    | 'user_id'
+    | 'line_item'
+    | 'api_key_id'
+    | 'api_source'
+    | 'completion_window'
+    | 'model_family'
   >;
 
   /**
@@ -7426,6 +7460,15 @@ export interface UsageCostsParams {
    * complete `line_item` value, for example `gpt-6.3-astra, input_tokens`.
    */
   line_items?: Array<string>;
+
+  /**
+   * Filter by exact billing reporting-family names. Pass one name or repeat
+   * model_families[] for multiple names; any listed name may match, and other
+   * filters still apply. Unknown nonempty names match no records. Omit for all
+   * families. Empty strings, empty arrays, and empty array entries are invalid.
+   * Wildcards, aliases, and a selector for the null family are not supported.
+   */
+  model_families?: string | Array<string>;
 
   /**
    * A cursor for use in pagination. Corresponding to the `next_page` field from the
