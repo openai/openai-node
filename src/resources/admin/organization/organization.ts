@@ -173,6 +173,21 @@ import {
   UserUpdateParams,
   Users,
 } from './users/users';
+import * as WebhooksAPI from './webhooks/webhooks';
+import {
+  OrganizationWebhookDeletion,
+  OrganizationWebhookEndpoint,
+  OrganizationWebhookEndpointWithSecret,
+  OrganizationWebhookEndpointsPage,
+  OrganizationWebhookEventTypeList,
+  OrganizationWebhookTestResult,
+  WebhookCreateParams,
+  WebhookListParams,
+  WebhookRotateSecretParams,
+  WebhookTestParams,
+  WebhookUpdateParams,
+  Webhooks,
+} from './webhooks/webhooks';
 import * as WorkloadIdentityProvidersAPI from './workload-identity-providers/workload-identity-providers';
 import {
   WorkloadIdentityProvider,
@@ -217,6 +232,7 @@ export class Organization extends APIResource {
   textWatermarking: TextWatermarkingAPI.TextWatermarking = new TextWatermarkingAPI.TextWatermarking(
     this._client,
   );
+  webhooks: WebhooksAPI.Webhooks = new WebhooksAPI.Webhooks(this._client);
 
   /**
    * Retrieve the organization bound to the Admin API key. Requires
@@ -333,6 +349,7 @@ Organization.Health = Health;
 Organization.ServiceTierSettings = ServiceTierSettings;
 Organization.APIKeySettings = APIKeySettings;
 Organization.TextWatermarking = TextWatermarking;
+Organization.Webhooks = Webhooks;
 
 export declare namespace Organization {
   export {
@@ -529,5 +546,20 @@ export declare namespace Organization {
     TextWatermarking as TextWatermarking,
     type OrganizationTextWatermarking as OrganizationTextWatermarking,
     type TextWatermarkingUpdateParams as TextWatermarkingUpdateParams,
+  };
+
+  export {
+    Webhooks as Webhooks,
+    type OrganizationWebhookDeletion as OrganizationWebhookDeletion,
+    type OrganizationWebhookEndpoint as OrganizationWebhookEndpoint,
+    type OrganizationWebhookEndpointWithSecret as OrganizationWebhookEndpointWithSecret,
+    type OrganizationWebhookEventTypeList as OrganizationWebhookEventTypeList,
+    type OrganizationWebhookTestResult as OrganizationWebhookTestResult,
+    type OrganizationWebhookEndpointsPage as OrganizationWebhookEndpointsPage,
+    type WebhookCreateParams as WebhookCreateParams,
+    type WebhookUpdateParams as WebhookUpdateParams,
+    type WebhookListParams as WebhookListParams,
+    type WebhookRotateSecretParams as WebhookRotateSecretParams,
+    type WebhookTestParams as WebhookTestParams,
   };
 }
