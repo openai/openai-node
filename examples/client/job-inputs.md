@@ -31,11 +31,15 @@ Pass `reasoning_effort` for Chat Completions or `reasoning.effort` for Responses
 
 ## Compare model settings offline
 
-The TypeScript and Python examples use the same [versioned sample](./job_input_rules.json) to check model settings offline. Version 5 covers five exact model IDs for Responses. Four entries also cover Chat Completions, marked by `chat_effort`. The examples need an exact match because two models can accept different effort levels or sampling options on the same endpoint.
+The TypeScript and Python examples use the same [versioned sample](./job_input_rules.json) to check model settings offline. Version 6 covers five exact model IDs for Responses. Four entries also cover Chat Completions, marked by `chat_effort`. The examples need an exact match because two models can accept different effort levels or sampling options on the same endpoint.
 
 `unknown_model_settings` means the sample has no advice for that model and endpoint. A similar name, snapshot or fine-tune does not inherit a rule. The example ignores unknown fields. It never blocks a request or determines whether your project has access.
 
 If you see `unverified_effort` at `/reasoning_effort`, the example can't confirm that the model accepts `max` in Chat Completions. It still suggests `max` for the same model in Responses. Change the effort only if it suits your job.
+
+For Chat Completions, include `tools` or the legacy `functions` field in the settings you check. If you omit `reasoning_effort`, include `messages`.
+
+When a function tool requires `reasoning_effort="none"`, the example suggests only `none`. If the model doesn't support `none`, it flags `/tools` or `/functions` and leaves `allowed` empty. To use reasoning with function tools, [use the Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses#additional-differences).
 
 Run this [Chat Completions example](./job-input-settings.json) from the repository root to see how one change affects the advice.
 
@@ -131,9 +135,9 @@ Schema paths use property positions such as `/schema/properties/@0/items/require
 
 ## Refresh the shared sample
 
-Version 5 of [the rules file](./job_input_rules.json) uses the seven public guides it links to. Each settings entry records effort options and a source. It includes a default or a sampling restriction only when the guide documents one. The API decides which settings it accepts. This snapshot does not update automatically.
+Each entry in [the rules file](./job_input_rules.json) lists reasoning effort levels and links to its source. The sample does not update automatically. The API decides which settings it accepts.
 
-1. Check each entry against its linked guide. Include an endpoint only when the guide documents the combination. Leave uncertain model and endpoint pairs out of the sample. For a known pair, list any effort you can't confirm for Chat Completions in `unverified_chat_efforts`.
+1. Check each entry against its linked guide. For Chat Completions, check which efforts work with function tools. Leave uncertain model and endpoint pairs out of the sample. For a known pair, list any effort you can't confirm for Chat Completions in `unverified_chat_efforts`.
 2. When the settings change, increment `version`. Keep the same JSON in both examples. Update the expected warnings and corrections in [the shared cases](../../tests/fixtures/job-inputs.json) in both repositories.
 3. Run `pnpm run test:unit tests/job-inputs.test.ts` from the repository root. Compare the results with the Python example for the same cases. Check unknown settings, omitted and null fields, nested schemas and diagnostics that must hide input values. Record the public sources and results with the update.
 

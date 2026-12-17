@@ -15,6 +15,7 @@ interface Diagnostic {
 interface SettingsRule {
   efforts: string[];
   chat_effort?: boolean;
+  chat_function_tools_require_none?: boolean;
   unverified_chat_efforts?: string[];
   none_only?: string[];
   default_effort?: string;
@@ -276,13 +277,47 @@ function checkNullFields(settings: Record<string, unknown>, chat: boolean): Diag
     );
 }
 
-function effortAdvice(rule: SettingsRule, chat: boolean, explicit: unknown) {
+function functionToolPath(settings: Record<string, unknown>): string | null {
+  const functions = Object.hasOwn(settings, 'functions') ? settings['functions'] : null;
+  if (Array.isArray(functions) && functions.length > 0) {
+    return '/functions';
+  }
+  const tools = Object.hasOwn(settings, 'tools') ? settings['tools'] : null;
+  if (
+    Array.isArray(tools) &&
+    tools.some(
+      (tool: unknown) => isRecord(tool) && Object.hasOwn(tool, 'type') && tool['type'] === 'function',
+    )
+  ) {
+    return '/tools';
+  }
+  return null;
+}
+
+function effortAdvice(
+  rule: SettingsRule,
+  chat: boolean,
+  explicit: unknown,
+  settings: Record<string, unknown>,
+) {
   const unverified = chat ? (rule.unverified_chat_efforts ?? []) : [];
-  return {
-    path: chat ? '/reasoning_effort' : '/reasoning/effort',
-    allowed: rule.efforts.filter((value) => !unverified.includes(value)),
-    isUnverified: typeof explicit === 'string' && unverified.includes(explicit),
-  };
+  const toolPath = chat && rule.chat_function_tools_require_none ? functionToolPath(settings) : null;
+  const effort = explicit ?? rule.default_effort;
+  const path = chat ? '/reasoning_effort' : '/reasoning/effort';
+  const allowed = rule.efforts.filter(
+    (value) => !unverified.includes(value) && (!toolPath || value === 'none'),
+  );
+  const unsupported = effort !== undefined && (typeof effort !== 'string' || !rule.efforts.includes(effort));
+  const result: Diagnostic[] = [];
+  if (unsupported || (toolPath && allowed.length && effort !== 'none')) {
+    result.push(diagnostic('unsupported_effort', path, allowed, rule.source));
+  } else if (typeof explicit === 'string' && unverified.includes(explicit)) {
+    result.push(diagnostic('unverified_effort', path, allowed, rule.source));
+  }
+  if (toolPath && !allowed.length) {
+    result.push(diagnostic('unsupported_parameter', toolPath, [], rule.source));
+  }
+  return { effort, unsupported, result };
 }
 
 function checkEffort(
@@ -296,17 +331,13 @@ function checkEffort(
     return [diagnostic('invalid_reasoning_shape', '/reasoning', ['object', 'null'], rule.source)];
   }
   const explicit = nested !== null && Object.hasOwn(nested, 'effort') ? nested['effort'] : chatEffort;
-  const effort = explicit ?? rule.default_effort;
-  const { path, allowed, isUnverified } = effortAdvice(rule, chat, explicit);
-  if (effort !== undefined && (typeof effort !== 'string' || !rule.efforts.includes(effort))) {
-    return [diagnostic('unsupported_effort', path, allowed, rule.source)];
+  const { effort, unsupported, result } = effortAdvice(rule, chat, explicit, settings);
+  if (unsupported) {
+    return result;
   }
   const reasoningEnabled = effort !== undefined && effort !== 'none';
   const restricted = reasoningEnabled ? (rule.none_only ?? []) : [];
-  const result = checkSampling(settings, chat, restricted, rule);
-  if (isUnverified) {
-    result.unshift(diagnostic('unverified_effort', path, allowed, rule.source));
-  }
+  result.push(...checkSampling(settings, chat, restricted, rule));
   const penalty =
     chat && Object.prototype.propertyIsEnumerable.call(settings, 'presence_penalty')
       ? settings['presence_penalty']

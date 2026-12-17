@@ -81,7 +81,11 @@ test('check-job-inputs preserves the shared cases and their order', () => {
     ...fixtures.content.map((row) => ({ job: { check: 'content', value: row.value }, row })),
     ...fixtures.schemas.map((row) => ({ job: { check: 'schema', value: row.value }, row })),
   ];
-  const results = checkJobs(cases.map(({ job }) => job));
+  const jobs = cases.map(({ job }) => job);
+  const results: Warning[][] = [];
+  for (let i = 0; i < jobs.length; i += 256) {
+    results.push(...checkJobs(jobs.slice(i, i + 256)));
+  }
   for (const [i, { row }] of cases.entries()) {
     const warnings = results[i];
     assert.ok(Array.isArray(warnings));
@@ -103,7 +107,7 @@ test('check-job-inputs preserves the shared cases and their order', () => {
       );
     }
     for (const item of warnings) {
-      assert.equal(item.metadata_version, 5);
+      assert.equal(item.metadata_version, 6);
       assert.ok(item.source.startsWith('https://developers.openai.com/'));
     }
   }
