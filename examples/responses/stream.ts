@@ -2,7 +2,7 @@
 
 import OpenAI from 'openai';
 
-const openai = new OpenAI();
+const openai = new OpenAI({ maxRetries: 0 });
 
 async function main() {
   const runner = openai.responses
@@ -13,16 +13,22 @@ async function main() {
     .on('event', (event) => console.log(event))
     .on('response.output_text.delta', (diff) => process.stdout.write(diff.delta));
 
+  let completed = false;
   for await (const event of runner) {
+    if (event.type === 'response.completed') {
+      completed = true;
+    }
     console.log('event', event);
   }
 
   const result = await runner.finalResponse();
-  console.log(result);
-  if (result.status !== 'completed') {
-    console.error(`Response ended with status ${result.status ?? 'unknown'}.`);
+  const { status, error, incomplete_details: incomplete } = result;
+  if (!completed || (status !== undefined && status !== 'completed') || error || incomplete) {
+    console.error('The stream ended without a successful response.');
     process.exitCode = 1;
+    return;
   }
+  console.log(result);
 }
 
 main();
