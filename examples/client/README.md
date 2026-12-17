@@ -15,9 +15,7 @@ For a repeatable 429 → 503 → 200 sequence without credentials, run `./script
 
 ## Avoid replaying an audio request
 
-The server can receive a whole upload before the connection drops. By default, the SDK retry loop can send the same POST up to three times. If repeating the work is unsafe, set `maxRetries: 0` on each call to disable that loop. Check redirects, token refreshes, and any retries in your transport, gateway, or worker separately.
-
-For short clips from an existing HTTP speech integration, request WAV and read the whole response. These examples set `logLevel: 'off'` on the audio client because debug logs can include the full text of an error response.
+The server may receive your upload even if the connection drops. The SDK retries some failures twice by default. If a repeat could duplicate work, save a job ID before sending and set `maxRetries: 0`.
 
 ```ts
 import OpenAI from 'openai';
@@ -37,11 +35,13 @@ function transcribe(file: File, model: OpenAI.Audio.TranscriptionCreateParams['m
 }
 ```
 
-For speech, `onCallFinished` can report success before the audio finishes downloading. Discard partial audio if the read fails. The local call ID links callbacks and cannot prevent duplicate work.
+For short speech clips, wait for `arrayBuffer()` before saving the WAV. `onCallFinished` can report success before the download ends. Discard partial audio.
 
-Save your own job ID before sending. If no headers arrive, check your records for a saved result. Pause the job if the outcome is still unknown. Respect an explicit stop. If another attempt is safe, honor any `Retry-After` delay. Keep audio, transcripts and raw errors out of logs.
+Check the saved job before retrying. Pause if the outcome is unknown. If you receive `x-should-retry: false`, stop. Otherwise, honor `Retry-After` when a retry is safe.
 
-Run `./scripts/test tests/lib/audio-retries.test.ts` from the repository root to count complete requests without credentials.
+Redirects, token refreshes, gateways, and workers can still repeat requests. The SDK's call ID only links callbacks. Keep audio, transcripts, and error bodies out of logs.
+
+Run `./scripts/test tests/lib/audio-retries.test.ts` from the repository root to count requests without credentials.
 
 ## Package commands
 
