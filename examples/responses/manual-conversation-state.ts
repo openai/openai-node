@@ -112,9 +112,7 @@ async function main() {
     input,
     store: false,
     include: ['reasoning.encrypted_content'],
-    // Keep the full history even when the model should use only this turn's reasoning.
-    reasoning:
-      process.argv[2] === 'current_turn' ? { effort: 'high', context: 'current_turn' } : { effort: 'high' },
+    reasoning: { effort: 'high' },
   });
 
   if (!completed(followup)) {
