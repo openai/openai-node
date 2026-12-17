@@ -27,7 +27,9 @@ export type NullableHeaders = {
   nulls: Set<string>;
 };
 
-function* iterateHeaders(headers: HeadersLike): IterableIterator<readonly [string, string | null]> {
+function* iterateHeaders(
+  headers: HeadersLike,
+): IterableIterator<readonly [name: string, value: string | null, replace?: boolean]> {
   if (!headers) return;
 
   if (brand_privateNullableHeaders in headers) {
@@ -54,17 +56,14 @@ function* iterateHeaders(headers: HeadersLike): IterableIterator<readonly [strin
     const name = row[0];
     if (typeof name !== 'string') throw new TypeError('expected header name to be a string');
     const values = isReadonlyArray(row[1]) ? row[1] : [row[1]];
-    let didClear = false;
+    let replace = shouldClear;
     for (const value of values) {
       if (value === undefined) continue;
 
-      // Objects keys always overwrite older headers, they never append.
-      // Yield a null to clear the header before adding the new values.
-      if (shouldClear && !didClear) {
-        didClear = true;
-        yield [name, null];
-      }
-      yield [name, value];
+      // The first defined value of each object key replaces even a differently cased
+      // key in this layer. Subsequent values and repeated iterable entries append.
+      yield [name, value, replace];
+      replace = false;
     }
   }
 }
@@ -73,18 +72,18 @@ export const buildHeaders = (newHeaders: HeadersLike[]): NullableHeaders => {
   const targetHeaders = new Headers();
   const nullHeaders = new Set<string>();
   for (const headers of newHeaders) {
+    if (!headers) continue;
     const seenHeaders = new Set<string>();
-    for (const [name, value] of iterateHeaders(headers)) {
+    for (const [name, value, replace] of iterateHeaders(headers)) {
       if (!httpTokenHeaderName.test(name)) {
         throw new TypeError(`Header name must be a valid HTTP token ["${name}"]`);
       }
       const lowerName = name.toLowerCase();
-      if (!seenHeaders.has(lowerName)) {
+      if (replace || value === null || !seenHeaders.has(lowerName)) {
         targetHeaders.delete(lowerName);
         seenHeaders.add(lowerName);
       }
       if (value === null) {
-        targetHeaders.delete(lowerName);
         nullHeaders.add(lowerName);
       } else {
         targetHeaders.append(lowerName, value);
