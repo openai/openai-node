@@ -219,6 +219,65 @@ test('check-job-inputs does not recommend an unavailable effort for Chat', () =>
   );
 });
 
+test('image and schema checks preserve the previous regular expression match', () => {
+  const program = `
+    import assert from 'node:assert/strict';
+    import { checkImageUrl, lintSchema } from './examples/client/job-inputs.ts';
+    const checks = [
+      () => checkImageUrl('https://example.test/image.png'),
+      () => checkImageUrl('https://example.test/a b'),
+      () => checkImageUrl('HTTPS://example.test/image.png'),
+      () => checkImageUrl('data:image/png;base64,YQ=='),
+      () => lintSchema({ $ref: '#/$defs/item' }),
+    ];
+    for (const check of checks) {
+      /(?<word>prior)/u.test('prior match');
+      check();
+      assert.deepEqual([RegExp.input, RegExp.$1], ['prior match', 'prior']);
+    }
+  `;
+  const { status, stderr } = spawnSync(process.execPath, ['--input-type=module', '-e', program], {
+    encoding: 'utf-8',
+    timeout: 15_000,
+  });
+  assert.equal(status, 0, stderr);
+});
+
+test('image data URLs require one subtype token', () => {
+  const subtypes = ['png/extra', 'png?query', 'png#fragment', 'png@host', 'x-example+png'];
+  const results = checkJobs(
+    subtypes.map((subtype) => ({ check: 'image', value: `data:image/${subtype};base64,YQ==` })),
+  );
+  assert.deepEqual(
+    results.map((row) => row.map((w) => w.code)),
+    [['image_url_syntax'], ['image_url_syntax'], ['image_url_syntax'], ['image_url_syntax'], []],
+  );
+});
+
+test('image URLs distinguish ASCII casing from lookalikes and Unicode whitespace', () => {
+  const urls = ['http\u017F://x.test/a', 'https://x.test/a\u0085b', 'https://x.test/a\uFEFFb'];
+  const results = checkJobs(urls.map((value) => ({ check: 'image', value })));
+  assert.deepEqual(
+    results.map((row) => row.map((w) => w.code)),
+    [['image_url_syntax'], ['image_url_syntax'], []],
+  );
+});
+
+test('check-job-inputs points to the root schema and orders its warnings consistently', () => {
+  const [root, composition] = checkJobs([
+    { check: 'schema', value: null },
+    { check: 'schema', value: { allOf: [], anyOf: [] } },
+  ]);
+  assert.deepEqual(
+    root?.map((w) => [w.code, w.path]),
+    [['schema_object', '/schema']],
+  );
+  assert.deepEqual(
+    composition?.map((w) => w.code),
+    ['schema_all_of', 'schema_root_type', 'schema_root_union'],
+  );
+});
+
 test('check-job-inputs reports nested and malformed schemas by position', () => {
   const object = {
     type: 'object',
