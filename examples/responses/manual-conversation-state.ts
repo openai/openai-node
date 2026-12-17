@@ -120,6 +120,13 @@ async function main() {
     process.exitCode = 1;
     return;
   }
+  const transformations = followup.input_transformations;
+  if (
+    Array.isArray(transformations) &&
+    transformations.some((item) => item?.type === 'reasoning' && item.action === 'removed')
+  ) {
+    console.warn('The API removed at least one reasoning item from the second request.');
+  }
   // Check the answer in memory. Either turn can contain private text.
   // output_text also includes intermediate commentary.
   const hasCode = answers(followup).some((message) => {
