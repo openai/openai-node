@@ -516,6 +516,19 @@ function normalizeStructuredOutputSchema(schema: JSONSchema): JSONSchema {
     record['anyOf'] = record['oneOf'];
     delete record['oneOf'];
   }
+
+  // Check for an explicitly empty root before strict conversion closes open objects.
+  const required = normalizedSchema.required;
+  if (
+    normalizedSchema.type === 'object' &&
+    normalizedSchema.additionalProperties === false &&
+    normalizedSchema.properties === undefined &&
+    normalizedSchema.const === undefined &&
+    normalizedSchema.enum === undefined &&
+    (required === undefined || (Array.isArray(required) && required.length === 0))
+  ) {
+    normalizedSchema.properties = {};
+  }
   return normalizedSchema;
 }
 
