@@ -107,17 +107,17 @@ describeOnUnix('monthly Node review proposal boundary', () => {
 
   afterEach(() => rmSync(fixture, { recursive: true, force: true }));
 
-  test('exports and applies policy edits with an inert Markdown body', () => {
+  test.each(['26', '26.15.1'])('exports and applies Node.js %s with an inert Markdown body', (version) => {
     const body = `## Summary\n$(touch '${fixture}/executed')\n\`touch '${fixture}/executed'\`\n`;
     metadata['engines'].node = '>=24.0.0';
     writeFileSync(path.join(checkout, 'package.json'), JSON.stringify(metadata));
-    writeFileSync(path.join(checkout, '.nvmrc'), '26\n');
+    writeFileSync(path.join(checkout, '.nvmrc'), `${version}\n`);
     writeFileSync(path.join(checkout, 'README.md'), 'Updated policy\n');
     expect(run('export', { REVIEW_BODY: body }).status).toBe(0);
     git('reset', '--hard', base);
     expect(run().status).toBe(0);
     expect(JSON.parse(readFileSync(path.join(checkout, 'package.json'), 'utf-8'))).toEqual(metadata);
-    expect(readFileSync(path.join(checkout, '.nvmrc'), 'utf-8')).toBe('26\n');
+    expect(readFileSync(path.join(checkout, '.nvmrc'), 'utf-8')).toBe(`${version}\n`);
     expect(readFileSync(path.join(checkout, 'README.md'), 'utf-8')).toBe('Updated policy\n');
     expect(readFileSync(bodyPath, 'utf-8')).toContain(body);
     expect(readFileSync(outputPath, 'utf-8')).toBe('changed=true\n');
@@ -157,9 +157,12 @@ describeOnUnix('monthly Node review proposal boundary', () => {
     rejects(JSON.stringify(makeProposal()));
   });
 
-  test.each(['lts/*', 'v26', '026', '26\n28', '２６', '26\n\n'])('rejects .nvmrc value %j', (value) => {
-    rejects(JSON.stringify(proposal({ '.nvmrc': value })));
-  });
+  test.each(['lts/*', 'v26', '026', '26\n28', '２６', '26\n\n', '26.15', '26.15.01', '^26.15.1'])(
+    'rejects .nvmrc value %j',
+    (value) => {
+      rejects(JSON.stringify(proposal({ '.nvmrc': value })));
+    },
+  );
 
   test.each(['scripts', 'dependencies', 'exports', 'packageManager'])(
     'rejects package.json %s changes',

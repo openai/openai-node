@@ -53,6 +53,11 @@ exact version must be named in its release notes.
 
 ## Automation
 
+For [CVE-2026-143945](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability),
+CI requests `^26.15.1` so runners cannot select an older cached Node.js 26
+release. When recommending Node.js 26, pin `.nvmrc` to the latest patched
+26.x release using its full version. Release jobs also read this file.
+
 This document is the sole lifecycle and release policy. The README,
 `package.json#engines.node`, and `.nvmrc` are projections of it. Required CI
 derives its runtime matrix directly from the compatibility table. The

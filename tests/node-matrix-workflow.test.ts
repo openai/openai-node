@@ -74,10 +74,38 @@ describeOnUnix('Node.js policy matrix workflow', () => {
     );
     expect(checker.error).toBeUndefined();
     expect(checker.status).toBe(0);
-    expect(JSON.parse(checker.stdout).include.length).toBeGreaterThan(0);
+    expect(JSON.parse(checker.stdout).include).toContainEqual(
+      expect.objectContaining({ 'node-version': '^26.15.1' }),
+    );
 
     expect(runStep().status).toBe(0);
     expect(readFileSync(outputFile, 'utf-8')).toBe(`${existingOutput}matrix=${checker.stdout}\n`);
+  });
+
+  test('requires a patched .nvmrc when Node.js 26 becomes the recommended line', () => {
+    writeFileSync(
+      path.join(fixture, 'NODE_VERSION_POLICY.md'),
+      '| 22 | LTS | Supported minimum |\n| 26 | LTS | Supported and recommended |\n',
+    );
+    const readme = path.join(fixture, 'README.md');
+    writeFileSync(
+      readme,
+      readFileSync(readme, 'utf-8').replace(/^- Node\.js .+$/mu, '- Node.js 22 and 26 LTS.'),
+    );
+
+    const nvmrc = path.join(fixture, '.nvmrc');
+    for (const version of ['26', '26.9.9', '26.15.0']) {
+      writeFileSync(nvmrc, version);
+      const rejected = runStep();
+      expect(rejected.status).toBe(1);
+      expect(rejected.stderr).toContain('26.15.1');
+      expect(readFileSync(outputFile, 'utf-8')).toBe(existingOutput);
+    }
+
+    for (const version of ['26.15.1', '26.16.0']) {
+      writeFileSync(nvmrc, version);
+      expect(runStep().status).toBe(0);
+    }
   });
 
   test('fails at the policy step without publishing a matrix when metadata drifts', () => {

@@ -98,13 +98,18 @@ const nodeVersionPolicyPath = require('node:path');
   const policyForward = policyRows
     .filter(({ status }) => status === 'Forward-tested only')
     .map(({ major: version }) => version);
+  // A bare major lets setup-node reuse a cached runtime affected by CVE-2026-143945.
+  const fixedMinor = 15;
+  const fixedPatch = 1;
+  const patchedNode26 = `26.${fixedMinor}.${fixedPatch}`;
+  const ciVersion = (major: string): string => (major === '26' ? `^${patchedNode26}` : major);
   const matrixEntries: MatrixEntry[] = [
     ...policySupported.map((version) => ({
-      'node-version': version,
+      'node-version': ciVersion(version),
       experimental: false,
     })),
     ...policyForward.map((version) => ({
-      'node-version': version,
+      'node-version': ciVersion(version),
       experimental: true,
     })),
   ];
@@ -141,14 +146,20 @@ const nodeVersionPolicyPath = require('node:path');
     'The engine minimum must be the oldest supported Node.js line',
   );
 
-  assert.equal(
-    required(policyRecommended[0], 'Policy is missing its recommended line').major,
-    repositoryNodeVersion,
-    '.nvmrc must match the recommended policy line',
-  );
+  const recommendedMajor = required(policyRecommended[0], 'Policy is missing its recommended line').major;
+  if (recommendedMajor === '26') {
+    const message = `.nvmrc must pin an exact Node.js 26 release at or above ${patchedNode26}`;
+    const [, minor, patch] = /^26\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(repositoryNodeVersion) ?? [];
+    assert(
+      Number(minor) > fixedMinor || (Number(minor) === fixedMinor && Number(patch) >= fixedPatch),
+      message,
+    );
+  } else {
+    assert.equal(repositoryNodeVersion, recommendedMajor, '.nvmrc must match the recommended policy line');
+  }
   assert.equal(
     required(policySupported[policySupported.length - 1], 'Policy has no supported Node.js lines'),
-    repositoryNodeVersion,
+    recommendedMajor,
     'The recommended Node.js line must be the newest supported line',
   );
 
