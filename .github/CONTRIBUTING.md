@@ -262,6 +262,32 @@ Node.js version, CPU or runner class, SDK revision, fixture sizes, and backgroun
 load. Shared CI runners are useful for collecting trends but are too variable for
 blocking performance thresholds.
 
+### Packed SDK measurements
+
+Build first so the benchmark sees your latest changes. On Linux or macOS with
+`tar` installed, run the following from the repository root.
+
+```sh
+pnpm build
+node scripts/benchmark-package.mts
+```
+
+The script packs `dist` with npm and extracts it into a temporary consumer
+without optional peers. It records the archive size, unpacked file bytes, file
+count and filesystem blocks allocated to files. For comparisons across filesystems,
+it also estimates disk usage by rounding each file up to a 4 KiB block.
+
+After one warmup per format, each of 11 rounds launches fresh CommonJS and ESM
+consumers in alternating order. Timings exclude process startup and cover module
+loading, client construction and the first Responses request with in-memory
+fetch. Heap and RSS deltas compare post-GC measurements before loading and after
+the request. The per-client estimate uses 1,000 additional live clients.
+
+`benchmark-package.json` contains the measurements, medians and machine details.
+CI uploads it for each supported Node.js line. The scheduled and manual workflow
+includes it with the Vitest results. Use the same runtime and runner for comparisons.
+The measurements have no pass/fail thresholds.
+
 ## Linting and formatting
 
 This repository uses [Ultracite](https://www.ultracite.ai/) with
