@@ -160,223 +160,15 @@ The `chat.completions.parse()` method imposes some additional restrictions on it
 
 # Streaming Helpers
 
-OpenAI supports streaming responses when interacting with the [Chat](#chat-streaming) or [Assistant](#assistant-streaming-api) APIs.
+See [Streaming responses](streaming.md) for the Responses API or
+[Chat streaming](#chat-streaming) for Chat Completions.
 
 ## Assistant Streaming API
 
-> **Deprecated:** The Assistants API is deprecated and will shut down on August 26, 2026. For new
-> integrations, use the Responses API. See the [Assistants migration guide](https://developers.openai.com/api/docs/assistants/migration).
-
-For existing Assistants integrations, the SDK provides convenience wrappers around the streaming API so you
-can subscribe to the types of events you are interested in as well as receive accumulated responses.
-
-#### An example of creating a run and subscribing to some events
-
-```ts
-const run = openai.beta.threads.runs
-  .stream(thread.id, { assistant_id: assistant.id })
-  .on('textCreated', (text) => process.stdout.write('\nassistant > '))
-  .on('textDelta', (textDelta, snapshot) => process.stdout.write(textDelta.value))
-  .on('toolCallCreated', (toolCall) => process.stdout.write(`\nassistant > ${toolCall.type}\n\n`))
-  .on('toolCallDelta', (toolCallDelta, snapshot) => {
-    if (toolCallDelta.type === 'code_interpreter') {
-      if (toolCallDelta.code_interpreter.input) {
-        process.stdout.write(toolCallDelta.code_interpreter.input);
-      }
-      if (toolCallDelta.code_interpreter.outputs) {
-        process.stdout.write('\noutput >\n');
-        toolCallDelta.code_interpreter.outputs.forEach((output) => {
-          if (output.type === 'logs') {
-            process.stdout.write(`\n${output.logs}\n`);
-          }
-        });
-      }
-    }
-  });
-```
-
-### Starting a stream
-
-There are three helper methods for creating streams:
-
-```ts
-openai.beta.threads.runs.stream();
-```
-
-This method can be used to start and stream the response to an existing run with an associated thread
-that is already populated with messages.
-
-```ts
-openai.beta.threads.createAndRunStream();
-```
-
-This method can be used to add a message to a thread, start a run and then stream the response.
-
-```ts
-openai.beta.threads.runs.submitToolOutputsStream();
-```
-
-This method can be used to submit a tool output to a run waiting on the output and start a stream.
-
-### Configuring file search results
-
-`max_num_results` is a run-level `file_search` tool override. Set it at
-`tools[].file_search.max_num_results` when creating or streaming a run:
-
-```ts
-const run = openai.beta.threads.runs.stream(thread.id, {
-  assistant_id: assistant.id,
-  tools: [
-    {
-      type: 'file_search',
-      file_search: { max_num_results: 10 },
-    },
-  ],
-});
-```
-
-Message attachments only associate a file with the `file_search` tool, so their `tools` entries use
-`{ type: 'file_search' }` without a nested `file_search` configuration object.
-
-### Assistant Events
-
-The assistant API provides events you can subscribe to for the following events.
-
-```ts
-.on('event', (event: AssistantStreamEvent) => ...)
-```
-
-This allows you to subscribe to raw Assistants lifecycle events sent by the OpenAI streaming API.
-In many cases it will be more convenient to subscribe to a more specific set of events for your use case.
-
-More information on the types of events can be found here: [Events](https://platform.openai.com/docs/api-reference/assistants-streaming/events)
-
-Raw API event names, such as `thread.run.completed`, are exposed through the `event` listener. The
-SDK-specific convenience listeners below use names such as `messageDone`, `runStepDone`, and `end`.
-
-```ts
-run.on('event', (event) => {
-  if (event.event === 'thread.run.completed') {
-    console.log('run completed', event.data);
-  }
-});
-```
-
-```ts
-.on('runStepCreated', (runStep: RunStep) => ...)
-.on('runStepDelta', (delta: RunStepDelta, snapshot: RunStep) => ...)
-.on('runStepDone', (runStep: RunStep) => ...)
-```
-
-These events allow you to subscribe to the creation, delta and completion of a RunStep.
-
-For more information on how Runs and RunSteps work see the documentation [Runs and RunSteps](https://platform.openai.com/docs/assistants/how-it-works/runs-and-run-steps)
-
-```ts
-.on('messageCreated', (message: Message) => ...)
-.on('messageDelta', (delta: MessageDelta, snapshot: Message) => ...)
-.on('messageDone', (message: Message) => ...)
-```
-
-This allows you to subscribe to Message creation, delta and completion events. Messages can contain
-different types of content that can be sent from a model (and events are available for specific content types).
-For convenience, the delta event includes both the incremental update and an accumulated snapshot of the content.
-
-More information on messages can be found
-on in the documentation page [Message](https://platform.openai.com/docs/api-reference/messages/object).
-
-```ts
-.on('textCreated', (content: Text) => ...)
-.on('textDelta', (delta: TextDelta, snapshot: Text) => ...)
-.on('textDone', (content: Text, snapshot: Message) => ...)
-```
-
-These events allow you to subscribe to the creation, delta and completion of a Text content (a specific type of message).
-For convenience, the delta event includes both the incremental update and an accumulated snapshot of the content.
-
-```ts
-.on('imageFileDone', (content: ImageFile, snapshot: Message) => ...)
-```
-
-Image files are not sent incrementally so an event is provided for when a image file is available.
-
-If you need to await work for each convenience event, use the event's async iterator:
-
-```ts
-for await (const [content, snapshot] of run.events('imageFileDone')) {
-  await moveImageFile(content.file_id, snapshot.id);
-}
-```
-
-The iterator yields every occurrence of the selected event, ends when the stream ends, and rejects if
-the stream errors or is aborted.
-
-```ts
-.on('toolCallCreated', (toolCall: ToolCall) => ...)
-.on('toolCallDelta', (delta: RunStepDelta, snapshot: ToolCall) => ...)
-.on('toolCallDone', (toolCall: ToolCall) => ...)
-```
-
-These events allow you to subscribe to events for the creation, delta and completion of a ToolCall.
-
-More information on tools can be found here [Tools](https://platform.openai.com/docs/assistants/tools)
-
-```ts
-.on('error', (error: OpenAIError) => ...)
-.on('abort', (error: APIUserAbortError) => ...)
-.on('end', () => ...)
-```
-
-The `error` event is emitted when the stream encounters an API or SDK error. The `abort` event is emitted
-when the stream is cancelled through an `AbortSignal` or `.abort()`. The `end` event is the last SDK event
-emitted when the stream finishes, including after an error or abort. The raw `[DONE]` marker is consumed by
-the SDK rather than emitted through the `event` listener.
-
-Register `error` and `abort` listeners before handing the stream to another consumer. If you call a
-promise-returning helper such as `.done()` or `.finalRun()`, await or catch that promise as well; event
-listeners do not handle a separate promise rejection.
-
-```ts
-const run = openai.beta.threads.runs
-  .stream(threadId, { assistant_id: assistantId })
-  .on('error', (error) => console.error('Run failed:', error))
-  .on('abort', (error) => console.error('Run aborted:', error));
-
-try {
-  await run.finalRun();
-} catch (error) {
-  // Handle the rejected helper promise here.
-}
-```
-
-### Assistant Methods
-
-The assistant streaming object also provides a few methods for convenience:
-
-```ts
-.currentEvent(): AssistantStreamEvent | undefined
-
-.currentRun(): Run | undefined
-
-.currentMessageSnapshot(): Message
-
-.currentRunStepSnapshot(): Runs.RunStep
-```
-
-These methods are provided to allow you to access additional context from within event handlers. In many cases
-the handlers should include all the information you need for processing, but if additional context is required it
-can be accessed.
-
-Note: There is not always a relevant context in certain situations (these will be `undefined` in those cases).
-
-```ts
-await .finalMessages() : Promise<Message[]>
-
-await .finalRunSteps(): Promise<RunStep[]>
-```
-
-These methods are provided for convenience to collect information at the end of a stream. Calling these events
-will trigger consumption of the stream until completion and then return the relevant accumulated objects.
+The Assistants API shut down on August 26, 2026. To move from threads and runs
+to Responses and Conversations, follow the
+[Assistants migration guide](https://developers.openai.com/api/docs/assistants/migration).
+When streaming, wait for `response.completed` before treating the answer as complete.
 
 ## Chat Streaming
 
@@ -855,12 +647,9 @@ See an example of using express to stream to a browser here [`examples/chat-comp
 
 # Polling Helpers
 
-Some API operations, such as starting an Assistants run or adding files to a
-vector store, are asynchronous. The SDK provides polling helpers that wait
-until the operation reaches a terminal state. Assistants run helpers include
-`client.beta.threads.createAndRunPoll`,
-`client.beta.threads.runs.createAndPoll`, and
-`client.beta.threads.runs.submitToolOutputsAndPoll`.
+Adding files to a vector store is asynchronous. The SDK can poll until
+processing reaches a terminal state. Check the result for failed files
+before using the vector store.
 
 For vector-store file and batch polling, supported options, terminal states,
 and error handling, see [Vector-store uploads](uploads.md#vector-store-uploads).
