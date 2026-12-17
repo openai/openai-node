@@ -96,10 +96,8 @@ def verify(proposal, base_sha, root):
         text_bytes(content)
         regular_file(root / filename)
         baseline = baseline_file(base_sha, filename)
-        if filename == ".nvmrc":
-            number = r"(?:0|[1-9][0-9]*)"
-            if not re.fullmatch(rf"[1-9][0-9]*(?:\.{number}\.{number})?\n?", content):
-                reject(".nvmrc must contain one ASCII Node.js major or exact version")
+        if filename == ".nvmrc" and not re.fullmatch(r"[1-9][0-9]*\n?", content):
+            reject(".nvmrc must contain one ASCII Node.js major version")
         if filename == "package.json":
             candidate = parse_json(content)
             expected = parse_json(baseline)

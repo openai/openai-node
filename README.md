@@ -14,12 +14,6 @@ To learn how to use the OpenAI API, check out our [API Reference](https://platfo
 npm install openai
 ```
 
-> [!IMPORTANT]
-> If you run Node.js 26, upgrade to **26.15.1 or later**. Earlier 26.x releases have a
-> [critical vulnerability in `JSON.parse()`](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
-> Rebuild affected container images and restart Node.js processes after upgrading.
-> Node.js 22 and 24 are unaffected. If you use Node.js 27 alphas, the first patched release is `27.0.0-alpha.0.4.0`.
-
 ### Installation with Deno
 
 Deno can import the package directly from npm:

@@ -47,16 +47,14 @@ exception may end early.
 | 24           | Active LTS; EOL 2028-04-30         | Supported and recommended | Blocking CI and preferred repository toolchain.                                                                             |
 | 26           | Current; LTS planned 2026-10-28    | Forward-tested only       | Non-blocking CI on the latest patch; admit within 30 days after LTS promotion.                                              |
 
+The Node.js 26 CI job requests `^26.15.1` so it skips cached releases affected by
+the [`JSON.parse()` vulnerability](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+
 The next SDK major requires Node.js 22 or later. The final Node.js
 20-compatible SDK release is the last release published before that major; the
 exact version must be named in its release notes.
 
 ## Automation
-
-For [CVE-2026-143945](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability),
-CI requests `^26.15.1` so runners cannot select an older cached Node.js 26
-release. When recommending Node.js 26, pin `.nvmrc` to the latest patched
-26.x release using its full version. Release jobs also read this file.
 
 This document is the sole lifecycle and release policy. The README,
 `package.json#engines.node`, and `.nvmrc` are projections of it. Required CI
