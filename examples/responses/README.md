@@ -19,6 +19,8 @@ With `store: false`, reasoning items include [encrypted content](https://develop
 2. Append that output with `input.push(...toResponseInputItems(response.output))`. Keep all messages in order, including commentary. Preserve each assistant message's `phase`.
 3. Append the next user message without a `phase`.
 
+Run `pnpm run manual-conversation-state current_turn` to limit reasoning to the current turn. The example still sends the full history. It sets `reasoning.context` to `current_turn` on the second request. If the API [reports a removal](https://developers.openai.com/api/docs/guides/reasoning#reasoning-item-removal-across-requests) in `input_transformations`, either command prints one warning to stderr and still checks the answer.
+
 The example accepts text or a refusal. It stops on tool calls, incomplete replies, or missing history. It disables SDK retries. If the connection drops, check the outcome before repeating a turn.
 
 ## Package commands

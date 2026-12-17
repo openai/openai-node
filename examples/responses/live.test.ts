@@ -1,5 +1,7 @@
+import assert from 'node:assert/strict';
+import { text } from 'node:stream/consumers';
 import { test, before } from 'node:test';
-import { runExample, requireEnvironment } from '../../scripts/example-process.mts';
+import { runExample, requireEnvironment, startExample } from '../../scripts/example-process.mts';
 
 const directory = new URL('.', import.meta.url);
 before(() => requireEnvironment('OPENAI_API_KEY'));
@@ -24,10 +26,15 @@ test('stream_background produces its expected live result', async () => {
   await runExample(directory, 'stream_background', [/Interrupted. Continuing.../u, /response.completed/u]);
 });
 
-test('manual-conversation-state produces its expected live result', async () => {
-  await runExample(directory, 'manual-conversation-state', [
-    /^Second turn returned Python code about primes\.\s*$/u,
-  ]);
+test('manual-conversation-state reports removed reasoning and still checks the answer', async () => {
+  const example = startExample(directory, 'manual-conversation-state', ['current_turn']);
+  example.child.stdin.end();
+  const [output, warnings] = await Promise.all([example.wait(), text(example.child.stderr)]);
+  assert.ok(/^Second turn returned Python code about primes\.\s*$/u.test(output), 'Expected a prime checker');
+  assert.ok(
+    warnings.trim() === 'The API removed at least one reasoning item from the second request.',
+    'Expected one warning about removed reasoning',
+  );
 });
 
 test('websocket produces its expected live result', async () => {

@@ -48,19 +48,12 @@ test.each(['synthetic-v1+/=', 'synthetic-v2:☃'])(
         ],
       },
     ];
-    const removal = { type: 'reasoning', action: 'removed', id: 'rs_test', reason: 'turn_boundary' };
     const client = new OpenAI({
       apiKey: 'synthetic-key',
       logLevel: 'off',
       fetch: async (_url, init) => {
         bodies.push(JSON.parse(String(init?.body)));
-        return Response.json({
-          id: 'resp_test',
-          object: 'response',
-          status: 'completed',
-          output,
-          input_transformations: bodies.length === 2 ? [removal] : undefined,
-        });
+        return Response.json({ id: 'resp_test', object: 'response', status: 'completed', output });
       },
     });
     const history: ResponseInputItem[] = [{ role: 'user', content: 'Remember 17.' }];
@@ -84,8 +77,6 @@ test.each(['synthetic-v1+/=', 'synthetic-v2:☃'])(
       include: ['reasoning.encrypted_content'],
     });
     expect(second.status).toBe('completed');
-    expect(first.input_transformations).toBeUndefined();
-    expect(second.input_transformations).toEqual([removal]);
     expect(bodies).toHaveLength(2);
     expect(bodies[1]).toHaveProperty('input', [
       { role: 'user', content: 'Remember 17.' },
