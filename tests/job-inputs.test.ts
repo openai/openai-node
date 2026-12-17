@@ -223,6 +223,31 @@ test('check-job-inputs does not recommend an unavailable effort for Chat', () =>
   );
 });
 
+test('checkSettings uses the Chat fields and tool types sent in JSON', () => {
+  const program = `
+    import assert from 'node:assert/strict';
+    import { checkSettings } from './examples/client/job-inputs.ts';
+    import metadata from './examples/client/job_input_rules.json' with { type: 'json' };
+    const [model] = Object.entries(metadata.settings).find(
+      ([, rule]) => rule.chat_function_tools_require_none && !rule.efforts.includes('none'),
+    );
+    const tool = { type: 'function', function: { name: 'example' } };
+    const chat = { messages: [], tools: Object.assign([tool], { some: null }) };
+    Object.defineProperty(chat, 'functions', { value: [{}] });
+    assert.deepEqual(checkSettings(model, chat), checkSettings(model, { messages: [], tools: [tool] }));
+    const hidden = Object.defineProperty({}, 'type', { value: 'function' });
+    assert.deepEqual(checkSettings(model, { messages: [], tools: [hidden, Object.create(tool)] }), []);
+    const body = Object.defineProperty({ tools: [tool] }, 'messages', { value: [] });
+    assert.deepEqual(checkSettings(model, body), []);
+    assert.deepEqual(checkSettings(model, { ...chat, input: Symbol() }), checkSettings(model, chat));
+  `;
+  const { status, stderr } = spawnSync(process.execPath, ['--input-type=module', '-e', program], {
+    encoding: 'utf-8',
+    timeout: 15_000,
+  });
+  assert.equal(status, 0, stderr);
+});
+
 test('image and schema checks preserve the previous regular expression match', () => {
   const program = `
     import assert from 'node:assert/strict';

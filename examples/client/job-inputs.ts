@@ -58,6 +58,19 @@ export function checkResponsesRequest(body: unknown): Diagnostic[] {
   ];
 }
 
+function omittedSchemaValue(value: unknown) {
+  return value === undefined || typeof value === 'function' || typeof value === 'symbol';
+}
+
+// JSON uses enumerable own fields and preserves explicit null.
+function schemaField(s: Record<string, unknown>, key: string) {
+  if (!Object.prototype.propertyIsEnumerable.call(s, key)) {
+    return;
+  }
+  const value = s[key];
+  return omittedSchemaValue(value) ? undefined : value;
+}
+
 function hasSetting(settings: unknown, field: string): boolean {
   return isRecord(settings) && Object.hasOwn(settings, field) && (settings[field] ?? null) !== null;
 }
@@ -277,17 +290,20 @@ function checkNullFields(settings: Record<string, unknown>, chat: boolean): Diag
     );
 }
 
+// Match the fields JSON includes when choosing the endpoint and checking tools.
+function setting(value: unknown, field: string) {
+  return isRecord(value) ? (schemaField(value, field) ?? null) : null;
+}
+
 function functionToolPath(settings: Record<string, unknown>): string | null {
-  const functions = Object.hasOwn(settings, 'functions') ? settings['functions'] : null;
+  const functions = setting(settings, 'functions');
   if (Array.isArray(functions) && functions.length > 0) {
     return '/functions';
   }
-  const tools = Object.hasOwn(settings, 'tools') ? settings['tools'] : null;
+  const tools = setting(settings, 'tools');
   if (
     Array.isArray(tools) &&
-    tools.some(
-      (tool: unknown) => isRecord(tool) && Object.hasOwn(tool, 'type') && tool['type'] === 'function',
-    )
+    Array.prototype.some.call(tools, (tool: unknown) => setting(tool, 'type') === 'function')
   ) {
     return '/tools';
   }
@@ -301,7 +317,8 @@ function effortAdvice(
   settings: Record<string, unknown>,
 ) {
   const unverified = chat ? (rule.unverified_chat_efforts ?? []) : [];
-  const toolPath = chat && rule.chat_function_tools_require_none ? functionToolPath(settings) : null;
+  const toolPath =
+    chat && setting(rule, 'chat_function_tools_require_none') === true ? functionToolPath(settings) : null;
   const effort = explicit ?? rule.default_effort;
   const path = chat ? '/reasoning_effort' : '/reasoning/effort';
   const allowed = rule.efforts.filter(
@@ -330,7 +347,7 @@ function checkEffort(
   if (nested !== null && !isRecord(nested)) {
     return [diagnostic('invalid_reasoning_shape', '/reasoning', ['object', 'null'], rule.source)];
   }
-  const explicit = nested !== null && Object.hasOwn(nested, 'effort') ? nested['effort'] : chatEffort;
+  const explicit = nested === null ? chatEffort : setting(nested, 'effort');
   const { effort, unsupported, result } = effortAdvice(rule, chat, explicit, settings);
   if (unsupported) {
     return result;
@@ -362,11 +379,8 @@ function checkEffort(
 export function checkSettings(model: unknown, settings: unknown): Diagnostic[] {
   const rule =
     typeof model === 'string' && Object.hasOwn(data.settings, model) ? data.settings[model] : undefined;
-  const chatEffort =
-    isRecord(settings) && Object.hasOwn(settings, 'reasoning_effort')
-      ? (settings['reasoning_effort'] ?? null)
-      : null;
-  const chat = chatEffort !== null || hasSetting(settings, 'messages');
+  const chatEffort = setting(settings, 'reasoning_effort');
+  const chat = chatEffort !== null || setting(settings, 'messages') !== null;
   if (!rule || (chat && !rule.chat_effort)) {
     return [
       diagnostic('unknown_model_settings', '/model', [], 'https://developers.openai.com/api/docs/models'),
@@ -375,8 +389,8 @@ export function checkSettings(model: unknown, settings: unknown): Diagnostic[] {
   if (!isRecord(settings)) {
     return [diagnostic('invalid_settings_shape', '/settings', ['object'], rule.source)];
   }
-  const nested = Object.hasOwn(settings, 'reasoning') ? (settings['reasoning'] ?? null) : null;
-  const responses = nested !== null || hasSetting(settings, 'input');
+  const nested = setting(settings, 'reasoning');
+  const responses = nested !== null || setting(settings, 'input') !== null;
   if (chatEffort !== null && nested !== null) {
     return [
       diagnostic(
@@ -533,19 +547,6 @@ export function checkImageContent(content: unknown): Diagnostic[] {
     );
   }
   return result;
-}
-
-function omittedSchemaValue(value: unknown) {
-  return value === undefined || typeof value === 'function' || typeof value === 'symbol';
-}
-
-// JSON uses enumerable own fields and preserves explicit null.
-function schemaField(s: Record<string, unknown>, key: string) {
-  if (!Object.prototype.propertyIsEnumerable.call(s, key)) {
-    return;
-  }
-  const value = s[key];
-  return omittedSchemaValue(value) ? undefined : value;
 }
 
 interface Traversal {
