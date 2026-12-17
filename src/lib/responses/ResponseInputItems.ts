@@ -1,4 +1,8 @@
-import { isReplayableAudioInput, isReplayableVideoURL } from '../../internal/native-response-message';
+import {
+  isReplayableAudioInput,
+  isReplayableAudioPart,
+  isReplayableVideoURL,
+} from '../../internal/native-response-message';
 import { isObj } from '../../internal/utils/values';
 import type {
   ResponseFunctionShellCallOutputContent,
@@ -28,13 +32,16 @@ const videoCallId = /^[\s\S]{1,64}$/u;
  * Client calls and results can be supplied on separate turns. Stored messages
  * containing media without a usable source are omitted in full.
  *
- * @throws {TypeError} If an item type is not supported by the installed SDK.
+ * @throws {TypeError} If the SDK cannot handle an item type or the supplied
+ * history contains tool audio that cannot be resubmitted.
  */
 export function toResponseInputItems(items: Iterable<ResponseInputItemLike>): ResponseInputItem[] {
   const inputItems: ResponseInputItem[] = [];
   const pending = new Map<string, number>();
+  let itemIndex = 0;
   for (const item of items) {
-    const inputItem = toResponseInputItem(item);
+    const inputItem = normalizeInputItem(item, itemIndex);
+    itemIndex += 1;
     if (!inputItem) {
       continue;
     }
@@ -105,6 +112,21 @@ export function toResponseInputItems(items: Iterable<ResponseInputItemLike>): Re
  * @throws {TypeError} If the item type is not supported by the installed SDK.
  */
 export function toResponseInputItem(item: ResponseInputItemLike): ResponseInputItem | null {
+  return normalizeInputItem(item);
+}
+
+function normalizeInputItem(item: ResponseInputItemLike, itemIndex?: number): ResponseInputItem | null {
+  const partIndex = invalidToolOutputIndex(item);
+  if (partIndex !== null) {
+    // Dropping a result from a transcript would leave a call without its output.
+    if (itemIndex === undefined) {
+      return null;
+    }
+    const location = partIndex < 0 ? 'output' : `output[${partIndex}]`;
+    throw new TypeError(
+      `Cannot replay tool audio at items[${itemIndex}].${location}. Supply the original recording or continue from the stored response.`,
+    );
+  }
   switch (item.type) {
     case undefined:
     case 'message': {
@@ -289,15 +311,15 @@ export function toResponseInputItem(item: ResponseInputItemLike): ResponseInputI
     }
 
     case 'custom_tool_call_output': {
-      if ('status' in item && item.status !== 'completed') {
-        return null;
-      }
       // SAFETY: Runtime API items may contain the output-only created_by field; this view permits removing it without changing the declared input type.
       const {
         created_by: _createdBy,
-        status: _status,
+        status,
         ...inputItem
-      } = item as typeof item & { created_by?: string; status?: string };
+      } = item as typeof item & { created_by?: string; status?: string | null };
+      if (status !== undefined && status !== null && status !== 'completed') {
+        return null;
+      }
       // SAFETY: The item discriminator selects its matching input type; removing output-only provenance fields preserves the remaining wire input fields.
       return inputItem as ResponseCustomToolCallOutputInputItem;
     }
@@ -377,6 +399,92 @@ function isReplayableMessage(
     }
   }
   return true;
+}
+
+// Inspect own data fields before using a tag to skip audio validation. A getter
+// could otherwise present text here and serialize as audio on the next read.
+// Return -1 when the output itself is unsafe and no part can be identified.
+function invalidToolOutputIndex(item: ResponseInputItemLike): number | null {
+  if (!('output' in item)) {
+    return null;
+  }
+  const type = hasDataField(item, 'type') ? item.type : undefined;
+  if (type !== undefined && type !== 'function_call_output' && type !== 'custom_tool_call_output') {
+    return null;
+  }
+  const field = Object.getOwnPropertyDescriptor(item, 'output');
+  if (!field || !('value' in field)) {
+    return -1;
+  }
+  const output = item.output;
+  const unsafeResult =
+    type === undefined ||
+    !field.enumerable ||
+    !isObj(item) ||
+    hasUnsafeAudioFields(item) ||
+    ((Array.isArray(output) || isObj(output)) && hasJSONHook(output));
+  if (!Array.isArray(output)) {
+    return unsafeResult ? -1 : null;
+  }
+
+  for (let index = 0; index < output.length; index += 1) {
+    if (!hasDataField(output, index)) {
+      return index;
+    }
+    const part = output[index];
+    if (
+      !isObj(part) ||
+      !hasDataField(part, 'type') ||
+      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A boxed tag can serialize as audio after bypassing a literal comparison.
+      typeof part.type !== 'string' ||
+      hasUnsafeAudioFields(part)
+    ) {
+      return index;
+    }
+    if (
+      part.type === 'input_audio' &&
+      (unsafeResult ||
+        (('call_id' in item || type === 'custom_tool_call_output') && !hasDataField(item, 'call_id')) ||
+        (type === 'custom_tool_call_output' &&
+          (!('call_id' in item) || item.call_id === undefined || item.call_id === null)) ||
+        hasUnsafeAudioFields(Object.getOwnPropertyDescriptor(part, 'format')?.value) ||
+        hasUnsafeAudioFields(Object.getOwnPropertyDescriptor(part, 'prompt_cache_breakpoint')?.value) ||
+        !isReplayableAudioPart(part))
+    ) {
+      return index;
+    }
+  }
+  return unsafeResult ? -1 : null;
+}
+
+function hasDataField<T extends object>(value: T, key: PropertyKey): boolean {
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  // JSON serializes object fields by enumeration, but array elements by index.
+  return (
+    descriptor !== undefined &&
+    'value' in descriptor &&
+    (descriptor.enumerable === true || Array.isArray(value))
+  );
+}
+
+// Replay keeps the original recording and metadata. A getter could produce a
+// different value when JSON reads it again, even if the first value is valid.
+function hasUnsafeAudioFields<T>(value: T): boolean {
+  return isObj(value) && (hasJSONHook(value) || Object.keys(value).some((key) => !hasDataField(value, key)));
+}
+
+// A serializer can redact a recording after validation. Inspect the first
+// descriptor JSON would see without running a getter or the hook itself.
+// oxlint-disable-next-line anti-slop/no-object-parameters -- Serialization applies to both arrays and records, regardless of their prototype.
+function hasJSONHook(value: object | null | undefined): boolean {
+  for (let owner = value; owner !== null && owner !== undefined; owner = Object.getPrototypeOf(owner)) {
+    const hook = Object.getOwnPropertyDescriptor(owner, 'toJSON');
+    if (hook) {
+      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- JSON calls only callable toJSON values. An undefined guard is safe.
+      return !('value' in hook) || typeof hook.value === 'function';
+    }
+  }
+  return false;
 }
 
 // Nested objects are serialized in place. Required fields must be visible to JSON.

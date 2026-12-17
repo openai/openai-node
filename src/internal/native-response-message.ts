@@ -227,8 +227,9 @@ function audioURLMatchesFormat(url: unknown, format: unknown): boolean {
   return isBase64Payload(payload) && audioInputFormat(declared, payload);
 }
 
-export function isReplayableAudioInput(value: unknown, role: string): boolean {
-  if (role !== 'user' || !isObj(value)) {
+// Replaying a user message or a tool result requires the same audio source checks.
+export function isReplayableAudioPart(value: unknown): boolean {
+  if (!isObj(value)) {
     return false;
   }
   const fileId = emitted(value, 'file_id');
@@ -240,7 +241,11 @@ export function isReplayableAudioInput(value: unknown, role: string): boolean {
         fileId.trim().length > 0 &&
         (format === undefined || audioInputFormat(format))
       : fileId === undefined && audioURLMatchesFormat(audioURL, format);
-  return validSource && inputCacheBreakpoint(emitted(value, 'prompt_cache_breakpoint'), role);
+  return validSource && inputCacheBreakpoint(emitted(value, 'prompt_cache_breakpoint'), 'user');
+}
+
+export function isReplayableAudioInput(value: unknown, role: string): boolean {
+  return role === 'user' && isReplayableAudioPart(value);
 }
 
 function inputImageDetail(detail: unknown, role: string): boolean {

@@ -317,6 +317,7 @@ export {
   type BetaResponseTextConfig,
   type BetaResponseTextDeltaEvent,
   type BetaResponseTextDoneEvent,
+  type BetaResponseToolAudio,
   type BetaResponseToolSearchCall,
   type BetaResponseToolSearchOutputItem,
   type BetaResponseToolSearchOutputItemParam,

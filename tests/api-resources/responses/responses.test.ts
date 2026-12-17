@@ -10,7 +10,10 @@ const client = new OpenAI({
 
 describe('resource responses', () => {
   test('create', async () => {
-    const responsePromise = client.responses.create({});
+    const responsePromise = client.responses.create({
+      model: 'gpt-6.2-sol',
+      input: 'Write a one-sentence bedtime story about a unicorn.',
+    });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;

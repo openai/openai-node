@@ -20,6 +20,7 @@ import {
   isNativeResponseMessage,
   isNativeResponseMessageInput,
   isNativeResponseReasoning,
+  isReplayableAudioPart,
   validateResponseConfigurationUpdate,
 } from '../internal/native-response-message';
 import type { RunnerDiagnostic, RunnerDiagnosticObserver } from '../internal/runner-diagnostics';
@@ -225,7 +226,7 @@ export interface RunnerFunction {
   allowOutputOverride?: boolean;
   /** May finish beside stream consumption. Use only for independent ordinary functions. */
   independent?: boolean;
-  /** Return a native function output: text, or input text/image/file content blocks. Errors stop the run. */
+  /** Return text or a list of text, image, file or audio blocks. Errors stop the run. */
   execute: (
     args: Record<string, unknown>,
     options?: { signal: AbortSignal | undefined },
@@ -551,6 +552,17 @@ function suppliedBreakpoint(cache: unknown) {
   return { mode: 'explicit', ...(ttl === undefined ? {} : { ttl }) };
 }
 
+// Detach nested metadata before validating and replaying the result.
+function copyBlockMetadata(block: Record<string, unknown>): void {
+  const cache = block['prompt_cache_breakpoint'];
+  if (cache !== undefined && cache !== null) {
+    block['prompt_cache_breakpoint'] = suppliedBreakpoint(cache);
+  }
+  if (block['format'] !== undefined) {
+    block['format'] = outputRecord(block['format'], ['type', 'sample_rate']);
+  }
+}
+
 function suppliedBlock(value: unknown): ResponseFunctionCallOutputItem {
   const block = outputRecord(value, [
     'type',
@@ -561,6 +573,8 @@ function suppliedBlock(value: unknown): ResponseFunctionCallOutputItem {
     'file_data',
     'file_url',
     'filename',
+    'audio_url',
+    'format',
     'prompt_cache_breakpoint',
   ]);
   const { type } = block;
@@ -578,12 +592,23 @@ function suppliedBlock(value: unknown): ResponseFunctionCallOutputItem {
       keys = ['type', 'detail', 'file_data', 'file_id', 'file_url', 'filename', 'prompt_cache_breakpoint'];
       break;
     }
+    case 'input_audio': {
+      keys = ['type', 'file_id', 'audio_url', 'format', 'prompt_cache_breakpoint'];
+      break;
+    }
     default: {
       throw new TypeError('Supplied output has an invalid content block.');
     }
   }
   if (Object.keys(block).some((key) => !keys.includes(key))) {
     throw new TypeError('Supplied output has an invalid content block.');
+  }
+  copyBlockMetadata(block);
+  if (type === 'input_audio') {
+    if (!isReplayableAudioPart(block)) {
+      throw new TypeError('Supplied output has an invalid audio block.');
+    }
+    return ledgerCopy({ ...block, type }, true);
   }
   for (const key of ['file_id', 'image_url', 'file_data', 'file_url', 'filename']) {
     const field = block[key];
@@ -607,10 +632,6 @@ function suppliedBlock(value: unknown): ResponseFunctionCallOutputItem {
   if (detail !== undefined && !details.includes(detail)) {
     throw new TypeError('Supplied output has an invalid detail.');
   }
-  const cache = block['prompt_cache_breakpoint'];
-  if (cache !== undefined && cache !== null) {
-    block['prompt_cache_breakpoint'] = suppliedBreakpoint(cache);
-  }
   if (type === 'input_text') {
     const { text } = block;
     if (typeof text !== 'string') {
@@ -622,22 +643,8 @@ function suppliedBlock(value: unknown): ResponseFunctionCallOutputItem {
 }
 
 function suppliedObservationBlock(value: unknown): boolean {
-  if (!isObj(value) || value['type'] !== 'input_audio') {
-    const block = suppliedBlock(value);
-    return block.type !== 'input_text' || block.text.trim().length > 0;
-  }
-  const block = outputRecord(value, ['type', 'file_id', 'audio_url', 'format', 'prompt_cache_breakpoint']);
-  if (block['format'] !== undefined) {
-    block['format'] = outputRecord(block['format'], ['type', 'sample_rate']);
-  }
-  const cache = block['prompt_cache_breakpoint'];
-  if (cache !== undefined && cache !== null) {
-    block['prompt_cache_breakpoint'] = suppliedBreakpoint(cache);
-  }
-  if (!isNativeResponseMessageInput({ role: 'user', content: [block] })) {
-    throw new TypeError('Supplied observation has an invalid audio block.');
-  }
-  return true;
+  const block = suppliedBlock(value);
+  return block.type !== 'input_text' || block.text.trim().length > 0;
 }
 
 function outputEntries(value: unknown): unknown[] {

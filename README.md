@@ -63,6 +63,40 @@ the entire message. To replay it, supply the original audio as a file ID or a ba
 See the [manual conversation state example](examples/responses/manual-conversation-state.ts) and
 [conversation state guide](https://developers.openai.com/api/docs/guides/conversation-state).
 
+### Audio in tool results
+
+Send function and custom tool results through Responses using the tool's call ID.
+Each `input_audio` part requires exactly one of `file_id` (an uploaded audio file) or `audio_url`
+(an inline base64 data URL). Remote URLs are unsupported. TypeScript marks each field as optional so
+the same type can represent either source. The API enforces the one-source rule.
+For raw mono PCM16, include `format` with `type: 'audio/pcm'` and a `sample_rate` from 8000 to 48000.
+
+```ts
+await client.responses.create({
+  model,
+  previous_response_id: response.id,
+  input: [
+    {
+      type: 'custom_tool_call_output',
+      call_id: call.call_id,
+      output: [
+        { type: 'input_text', text: 'Recording from the meeting' },
+        { type: 'input_audio', file_id: recording.id },
+      ],
+    },
+  ],
+});
+```
+
+If you switch on the content type of a tool result, handle `input_audio` alongside text, images and
+files. Returned tool recordings retain their file ID or data URL. Replaying a file requires continued
+access to it. Direct Conversations writes do not support tool audio.
+
+If your application supplies malformed tool audio when replaying history, `toResponseInputItem()`
+returns `null`. To avoid silently dropping a tool result, `toResponseInputItems()` throws a `TypeError`
+with the item and part indexes. Use plain data fields for tool results. If `output` itself is a getter,
+the error identifies the item and the SDK skips reading the getter.
+
 ## Vision
 
 Use the Responses API to analyze images and generate text about visual content.
