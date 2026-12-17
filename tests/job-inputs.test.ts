@@ -103,7 +103,7 @@ test('check-job-inputs preserves the shared cases and their order', () => {
       );
     }
     for (const item of warnings) {
-      assert.equal(item.metadata_version, 4);
+      assert.equal(item.metadata_version, 5);
       assert.ok(item.source.startsWith('https://developers.openai.com/'));
     }
   }
@@ -153,7 +153,7 @@ test('check-job-inputs warns on retired prompts and accepts corrected inputs', (
         path: '/prompt',
         allowed: ['inline model, instructions, and input'],
         source: 'https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object',
-        metadata_version: 4,
+        metadata_version: metadata.version,
       },
     ]);
   }
