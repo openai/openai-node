@@ -5,6 +5,8 @@ import os from 'node:os';
 import vitest from 'vitest/package.json' with { type: 'json' };
 
 const fixtures = [
+  'scripts/benchmark-package.mts',
+  'scripts/fixtures/benchmark-package.mts',
   'tests/benchmarks/request-preparation.bench.ts',
   'tests/benchmarks/streaming.bench.ts',
   'tests/benchmarks/structured-output-and-embeddings.bench.ts',
