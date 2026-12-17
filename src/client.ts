@@ -2302,29 +2302,82 @@ export class OpenAI {
     let timeoutMillis: number | undefined;
     let delaySource: RetryEvent['delaySource'] = 'backoff';
 
-    // Note the `retry-after-ms` header may not be standard, but is a good idea and we'd like proactive support for it.
-    const retryAfterMillisHeader = responseHeaders?.get('retry-after-ms');
+    // Number requires the whole value. Exclude its non-decimal forms and skip empty headers.
+    const parseDelay = (value: string) => (/^0[box]/i.test(value) ? NaN : Number(value));
+    const retryAfterMillisHeader = responseHeaders?.get('retry-after-ms')?.trim();
+    let rejectedMillis: number | undefined;
     if (retryAfterMillisHeader) {
-      const timeoutMs = parseFloat(retryAfterMillisHeader);
-      if (!Number.isNaN(timeoutMs)) {
-        timeoutMillis = timeoutMs;
-        delaySource = 'retry-after-ms';
+      const timeoutMs = parseDelay(retryAfterMillisHeader);
+      if (Number.isFinite(timeoutMs)) {
+        if (timeoutMs < 0) {
+          rejectedMillis = timeoutMs;
+        } else {
+          timeoutMillis = timeoutMs;
+          delaySource = 'retry-after-ms';
+        }
       }
     }
 
-    // About the Retry-After header: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Retry-After
-    const retryAfterHeader = responseHeaders?.get('retry-after');
+    // Keep the existing parser for secondary fields that were already eligible.
+    const newlyConsidered =
+      timeoutMillis === undefined &&
+      retryAfterMillisHeader !== undefined &&
+      !Number.isNaN(parseFloat(retryAfterMillisHeader));
+    const rawRetryAfter = responseHeaders?.get('retry-after');
+    // Check before trim() can erase a non-ASCII space or control character.
+    const retryAfterHeader =
+      newlyConsidered && rawRetryAfter && /[^\t\x20-\x7e]/.test(rawRetryAfter)
+        ? undefined
+        : rawRetryAfter?.trim();
+
+    const parseDateDelay = (value: string): number => {
+      if (!newlyConsidered) return Date.parse(value) - Date.now();
+
+      // Normalize the two obsolete HTTP forms to GMT and reject dates the runtime silently fixes.
+      const now = Date.now();
+      let standard = value;
+      if (value.length === 24) {
+        standard = value
+          .replace(/^(\w{3}) (\w{3}) ([ \d]\d) (\d\d:\d\d:\d\d) (\d{4})$/, '$1, $3 $2 $5 $4 GMT')
+          .replace(',  ', ', 0');
+      } else if (value.indexOf(',') > 3) {
+        const rfc850 =
+          /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (\d\d)-(\w{3})-(\d\d) (\d\d:\d\d:\d\d) GMT$/.exec(
+            value,
+          );
+        if (!rfc850) return NaN;
+        // A two-digit year more than 50 years ahead belongs in the previous century.
+        const limit = new Date(now);
+        const month = limit.getUTCMonth();
+        limit.setUTCFullYear(limit.getUTCFullYear() + 50);
+        // Keep a February 29 cutoff from rolling into March in a non-leap year.
+        if (limit.getUTCMonth() !== month) limit.setUTCHours(0, 0, 0, -1);
+        const year = Math.floor(limit.getUTCFullYear() / 100) * 100 + Number(rfc850[4]);
+        const format = (yyyy: number) =>
+          `${value.slice(0, 3)}, ${rfc850[2]} ${rfc850[3]} ${yyyy} ${rfc850[5]} GMT`;
+        standard = format(year);
+        if (Date.parse(standard) > limit.getTime()) standard = format(year - 100);
+      }
+      if (standard.length !== 29) return NaN;
+      const date = Date.parse(standard);
+      return new Date(date).toUTCString() === standard ? date - now : NaN;
+    };
+
     if (retryAfterHeader && timeoutMillis === undefined) {
       delaySource = 'retry-after';
-      const timeoutSeconds = parseFloat(retryAfterHeader);
+      const timeoutSeconds = parseDelay(retryAfterHeader);
       if (!Number.isNaN(timeoutSeconds)) {
         timeoutMillis = timeoutSeconds * 1000;
-      } else {
-        timeoutMillis = Date.parse(retryAfterHeader) - Date.now();
+      } else if (Number.isNaN(parseFloat(retryAfterHeader))) {
+        // Date.parse can read a malformed numeric delay such as "1junk" as a date.
+        timeoutMillis = parseDateDelay(retryAfterHeader);
       }
     }
 
-    const serverDelayMs = timeoutMillis;
+    const serverDelayMs =
+      timeoutMillis !== undefined && Number.isFinite(timeoutMillis) && timeoutMillis >= 0
+        ? timeoutMillis
+        : (rejectedMillis ?? timeoutMillis);
     // If the API asks us to wait a certain amount of time, just do what it
     // says, but otherwise calculate a default
     if (

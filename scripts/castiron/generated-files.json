@@ -7,7 +7,7 @@
     },
     "src/client.ts": {
       "mode": "100644",
-      "sha256": "7820e882ad3afffec46ad4f1c11970a7a222d30291811b3af4e45642cf27e060"
+      "sha256": "70f0f92e357ce2e2c9807f204d86b12cdc252e8a3be6ed6f5cd36eae4d8d71aa"
     },
     "src/internal/data-residency.ts": {
       "mode": "100644",
