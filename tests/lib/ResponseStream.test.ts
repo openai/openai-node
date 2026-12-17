@@ -1078,9 +1078,16 @@ describe('.stream()', () => {
     expect(final.id).toBe('resp_123');
   });
 
-  it.each(['none', 'raw', 'typed', 'both', 'reentrant'] as const)(
-    'clones only observable JSON deltas with %s listeners',
-    async (listeners) => {
+  it.each(
+    (['readable', 'client'] as const).flatMap((entrypoint) =>
+      (['none', 'raw', 'typed', 'both', 'reentrant'] as const).map((listeners) => ({
+        entrypoint,
+        listeners,
+      })),
+    ),
+  )(
+    'clones only observable JSON deltas with $listeners listeners ($entrypoint)',
+    async ({ entrypoint, listeners }) => {
       const events: ResponseStreamEvent[] = [
         {
           type: 'response.created',
@@ -1107,7 +1114,16 @@ describe('.stream()', () => {
           logprobs: [],
         },
       ];
-      const stream = ResponseStream.fromReadableStream(readableStreamFromEvents(events));
+      const stream =
+        entrypoint === 'client'
+          ? new OpenAI({
+              apiKey: 'local-test',
+              fetch: async () =>
+                new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''), {
+                  headers: { 'content-type': 'text/event-stream' },
+                }),
+            }).responses.stream({ model: 'test', input: 'read' })
+          : ResponseStream.fromReadableStream(readableStreamFromEvents(events));
       const typed = vi.fn();
       const raw = vi.fn();
       if (listeners === 'both' || listeners === 'typed') {

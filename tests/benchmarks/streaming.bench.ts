@@ -11,6 +11,7 @@ type FixtureSpec = {
   chunkBytes: number;
   eventCount?: number;
   lineEnding?: LineEnding;
+  suffix?: string;
 };
 
 type BenchmarkPayload = {
@@ -20,6 +21,7 @@ type BenchmarkPayload = {
 
 type BenchmarkFixture = {
   label: string;
+  event: string | null;
   chunks: Uint8Array[];
   expected: { data: string; payload: BenchmarkPayload }[];
 };
@@ -32,6 +34,8 @@ const BENCHMARK_OPTIONS = {
 } as const;
 
 const FIXTURE_SPECS: readonly FixtureSpec[] = [
+  { label: 'short events / 2-byte chunks', payloadBytes: 64, chunkBytes: 2, eventCount: 16 },
+  { label: '60 KiB event / embedded U+FEFF', payloadBytes: 60_000, chunkBytes: 65_536, suffix: '\uFEFF' },
   { label: '1 KiB event / 1-byte chunks', payloadBytes: 1024, chunkBytes: 1 },
   { label: '1 KiB event / 64-byte chunks', payloadBytes: 1024, chunkBytes: 64 },
   { label: '1 KiB event / 1 KiB chunks', payloadBytes: 1024, chunkBytes: 1024 },
@@ -46,8 +50,22 @@ const FIXTURE_SPECS: readonly FixtureSpec[] = [
   { label: 'CR delimiter / 1-byte chunks', payloadBytes: 1024, chunkBytes: 1, lineEnding: '\r' },
 ];
 
-const FIXTURES = FIXTURE_SPECS.map(createFixture);
+const FIXTURES = [createDeltaFixture(), ...FIXTURE_SPECS.map(createFixture)];
 let benchmarkSink = 0;
+
+function createDeltaFixture(): BenchmarkFixture {
+  const encoder = new TextEncoder();
+  const expected = Array.from({ length: 64 }, (_, index) => {
+    const payload = { index, text: `x${String(index).padStart(5, '0')}` };
+    return { data: JSON.stringify(payload), payload };
+  });
+  return {
+    label: '64 unnamed deltas / one event per read',
+    event: null,
+    chunks: expected.map(({ data }) => encoder.encode(`data: ${data}\n\n`)),
+    expected,
+  };
+}
 
 function createFixture(spec: FixtureSpec): BenchmarkFixture {
   const lineEnding = spec.lineEnding ?? '\n';
@@ -57,7 +75,7 @@ function createFixture(spec: FixtureSpec): BenchmarkFixture {
 
   for (let index = 0; index < eventCount; index++) {
     // Single-byte chunks deliberately split both the emoji and accented UTF-8 bytes.
-    const payload = { index, text: `${'x'.repeat(spec.payloadBytes)}🚀 café` };
+    const payload = { index, text: `${'x'.repeat(spec.payloadBytes)}🚀 café${spec.suffix ?? ''}` };
     const data = JSON.stringify(payload);
     expected.push({ data, payload });
     frames.push(`event: completion${lineEnding}data: ${data}${lineEnding}${lineEnding}`);
@@ -69,7 +87,7 @@ function createFixture(spec: FixtureSpec): BenchmarkFixture {
     chunks.push(encoded.subarray(offset, offset + spec.chunkBytes));
   }
 
-  return { label: spec.label, chunks, expected };
+  return { label: spec.label, event: 'completion', chunks, expected };
 }
 
 function createResponse(fixture: BenchmarkFixture): Response {
@@ -82,7 +100,7 @@ async function verifyFixture(fixture: BenchmarkFixture): Promise<void> {
   let decodedCount = 0;
   for await (const event of _iterSSEMessages(createResponse(fixture), new AbortController())) {
     const expected = fixture.expected[decodedCount];
-    if (!expected || event.event !== 'completion' || event.data !== expected.data) {
+    if (!expected || event.event !== fixture.event || event.data !== expected.data) {
       throw new Error(`SSE decoder produced unexpected event ${decodedCount} for ${fixture.label}`);
     }
     decodedCount++;

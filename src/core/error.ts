@@ -3,6 +3,16 @@ import type { OAuthErrorCode } from '../resources/shared';
 
 export class OpenAIError extends Error {}
 
+function serializeError(value: unknown): string | undefined {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    // A deeply nested response can exceed the serializer's stack. Keep the
+    // original payload on APIError.error even when it cannot be formatted.
+    return 'Could not serialize the provider error';
+  }
+}
+
 export class APIError<
   TStatus extends number | undefined = number | undefined,
   THeaders extends Headers | undefined = Headers | undefined,
@@ -38,9 +48,9 @@ export class APIError<
     const msg = error?.message
       ? typeof error.message === 'string'
         ? error.message
-        : JSON.stringify(error.message)
+        : serializeError(error.message)
       : error
-        ? JSON.stringify(error)
+        ? serializeError(error)
         : message;
 
     if (status && msg) {
