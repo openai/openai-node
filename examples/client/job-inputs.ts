@@ -15,6 +15,7 @@ interface Diagnostic {
 interface SettingsRule {
   efforts: string[];
   chat_effort?: boolean;
+  unverified_chat_efforts?: string[];
   none_only?: string[];
   default_effort?: string;
   source: string;
@@ -275,6 +276,15 @@ function checkNullFields(settings: Record<string, unknown>, chat: boolean): Diag
     );
 }
 
+function effortAdvice(rule: SettingsRule, chat: boolean, explicit: unknown) {
+  const unverified = chat ? (rule.unverified_chat_efforts ?? []) : [];
+  return {
+    path: chat ? '/reasoning_effort' : '/reasoning/effort',
+    allowed: rule.efforts.filter((value) => !unverified.includes(value)),
+    isUnverified: typeof explicit === 'string' && unverified.includes(explicit),
+  };
+}
+
 function checkEffort(
   rule: SettingsRule,
   settings: Record<string, unknown>,
@@ -287,13 +297,16 @@ function checkEffort(
   }
   const explicit = nested !== null && Object.hasOwn(nested, 'effort') ? nested['effort'] : chatEffort;
   const effort = explicit ?? rule.default_effort;
+  const { path, allowed, isUnverified } = effortAdvice(rule, chat, explicit);
   if (effort !== undefined && (typeof effort !== 'string' || !rule.efforts.includes(effort))) {
-    const path = chat ? '/reasoning_effort' : '/reasoning/effort';
-    return [diagnostic('unsupported_effort', path, [...rule.efforts], rule.source)];
+    return [diagnostic('unsupported_effort', path, allowed, rule.source)];
   }
   const reasoningEnabled = effort !== undefined && effort !== 'none';
   const restricted = reasoningEnabled ? (rule.none_only ?? []) : [];
   const result = checkSampling(settings, chat, restricted, rule);
+  if (isUnverified) {
+    result.unshift(diagnostic('unverified_effort', path, allowed, rule.source));
+  }
   const penalty =
     chat && Object.prototype.propertyIsEnumerable.call(settings, 'presence_penalty')
       ? settings['presence_penalty']
