@@ -1,7 +1,12 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { vi } from 'vitest';
-import OpenAI, { APIConnectionTimeoutError, APIUserAbortError, SubjectTokenProviderError } from 'openai';
+import OpenAI, {
+  APIConnectionTimeoutError,
+  APIUserAbortError,
+  RateLimitError,
+  SubjectTokenProviderError,
+} from 'openai';
 import type { CallFinishedEvent, RetryEvent } from 'openai';
 import { buildHeaders } from 'openai/internal/headers';
 import type { FinalRequestOptions } from 'openai/internal/request-options';
@@ -94,6 +99,59 @@ test('a paginated call correlates two retry decisions with three HTTP sends', as
 });
 
 const defaults = { apiKey: 'synthetic-key', logLevel: 'off' } as const;
+
+test.each([false, true])(
+  'a billing stop before stream handoff preserves the final 429 (temporary first: %s)',
+  async (temporaryFirst) => {
+    const sends: string[] = [];
+    const retries: RetryEvent[] = [];
+    const finished: CallFinishedEvent[] = [];
+    const client = new OpenAI({
+      ...defaults,
+      fetch: async (_url, init) => {
+        sends.push(new Headers(init?.headers).get('x-stainless-retry-count') ?? 'missing');
+        if (temporaryFirst && sends.length === 1) {
+          return new Response(null, {
+            status: 429,
+            headers: { 'retry-after-ms': '1', 'x-request-id': 'req_wait' },
+          });
+        }
+        return Response.json(
+          { error: { code: 'credit_balance_exhausted', type: 'insufficient_quota', message: 'empty' } },
+          {
+            status: 429,
+            headers: { 'x-should-retry': 'false', 'retry-after': '1', 'x-request-id': 'req_stop' },
+          },
+        );
+      },
+      onRetry: (event) => {
+        retries.push(event);
+      },
+      onCallFinished: (event) => {
+        finished.push(event);
+      },
+    });
+
+    const result = client.responses.create({ model: 'synthetic', input: 'test', stream: true });
+    await expect(result).rejects.toBeInstanceOf(RateLimitError);
+    await expect(result).rejects.toMatchObject({
+      code: 'credit_balance_exhausted',
+      status: 429,
+      requestID: 'req_stop',
+    });
+    expect(sends).toEqual(temporaryFirst ? ['0', '1'] : ['0']);
+    expect(retries.map((event) => event.requestId)).toEqual(temporaryFirst ? ['req_wait'] : []);
+    expect(finished).toEqual([
+      expect.objectContaining({
+        attemptsSent: sends.length,
+        retriesSent: retries.length,
+        outcome: 'error',
+        stopReason: 'non_retryable',
+        requestId: 'req_stop',
+      }),
+    ]);
+  },
+);
 
 test('a long server hint falls back to jitter without changing the delay or the result', async () => {
   const fetch = vi
