@@ -47,6 +47,9 @@ exception may end early.
 | 24           | Active LTS; EOL 2028-04-30         | Supported and recommended | Blocking CI and preferred repository toolchain.                                                                             |
 | 26           | Current; LTS planned 2026-10-28    | Forward-tested only       | Non-blocking CI on the latest patch; admit within 30 days after LTS promotion.                                              |
 
+The Node.js 26 CI job requests `^26.15.1` so it skips cached releases affected by
+the [`JSON.parse()` vulnerability](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+
 The next SDK major requires Node.js 22 or later. The final Node.js
 20-compatible SDK release is the last release published before that major; the
 exact version must be named in its release notes.
