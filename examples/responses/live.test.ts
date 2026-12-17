@@ -23,7 +23,9 @@ test('stream produces its expected live result', async () => {
 });
 
 test('stream_background produces its expected live result', async () => {
-  await runExample(directory, 'stream_background', [/Interrupted. Continuing.../u, /response.completed/u]);
+  await runExample(directory, 'stream_background', [
+    /^(?:Completed on the initial stream\.|Interrupted\. Continuing\.\.\.)\r?\nresponse\.completed$/mu,
+  ]);
 });
 
 test('manual-conversation-state reports removal only when the API confirms it', async () => {

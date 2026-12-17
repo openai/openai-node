@@ -2,11 +2,15 @@
 
 import OpenAI from 'openai';
 
-const client = new OpenAI();
+const client = new OpenAI({ maxRetries: 0 });
 
 const input = `Proposal Alpha: launch in 2 weeks for $40k using a managed vendor with a 99.9% SLA; data leaves our VPC.
 Proposal Beta: launch in 6 weeks for $70k using a self-hosted system with a 99.5% target; data stays in our VPC.
 Delegate each proposal to a separate agent, then compare speed, cost, reliability, and security and recommend one.`;
+
+function isCoordinator(agent: { agent_name: string } | null | undefined) {
+  return !agent || agent.agent_name === '/root';
+}
 
 async function main() {
   const stream = await client.beta.responses.create({
@@ -32,11 +36,12 @@ async function main() {
         process.stdout.write(`${separator}━━━ ${role}: ${name} ━━━\n\n`);
       }
       process.stdout.write(event.delta);
-    } else if (event.type === 'response.completed' && (!event.agent || event.agent.agent_name === '/root')) {
-      coordinatorCompleted = true;
+    } else if (event.type === 'response.completed' && isCoordinator(event.agent)) {
+      const { status, error, incomplete_details: incomplete } = event.response;
+      coordinatorCompleted = (status === undefined || status === 'completed') && !error && !incomplete;
     } else if (
       (event.type === 'response.failed' || event.type === 'response.incomplete') &&
-      (!event.agent || event.agent.agent_name === '/root')
+      isCoordinator(event.agent)
     ) {
       throw new Error(`Response ended with ${event.type}.`);
     }
