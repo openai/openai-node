@@ -498,32 +498,25 @@ const { data: stream, request_id } = await openai.responses
 
 ## Auto-pagination
 
-List methods in the OpenAI API are paginated.
-You can use the `for await … of` syntax to iterate through items across all pages:
+List methods return one page at a time. For example, use `for await...of` to
+iterate over all files in your project. The SDK fetches each page as needed.
 
 ```ts
-async function fetchAllFineTuningJobs(params) {
-  const allFineTuningJobs = [];
-  // Automatically fetches more pages as needed.
-  for await (const fineTuningJob of client.fineTuning.jobs.list({ limit: 20 })) {
-    allFineTuningJobs.push(fineTuningJob);
-  }
-  return allFineTuningJobs;
+for await (const file of client.files.list({ limit: 20 })) {
+  console.log(file.id);
 }
 ```
 
-Alternatively, you can request a single page at a time:
+To control when to fetch the next page, use `hasNextPage()` and `getNextPage()`:
 
 ```ts
-let page = await client.fineTuning.jobs.list({ limit: 20 });
-for (const fineTuningJob of page.data) {
-  console.log(fineTuningJob);
-}
-
-// Convenience methods are provided for manually paginating:
-while (page.hasNextPage()) {
+let page = await client.files.list({ limit: 20 });
+while (true) {
+  for (const file of page.data) {
+    console.log(file.id);
+  }
+  if (!page.hasNextPage()) break;
   page = await page.getNextPage();
-  // ...
 }
 ```
 
