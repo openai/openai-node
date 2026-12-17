@@ -177,6 +177,7 @@ Types:
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseTextConfig</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseTextDeltaEvent</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseTextDoneEvent</a></code>
+- <code><a href="../../../src/resources/responses/responses.ts">ResponseToolAudio</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseToolSearchCall</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseToolSearchOutputItem</a></code>
 - <code><a href="../../../src/resources/responses/responses.ts">ResponseToolSearchOutputItemParam</a></code>

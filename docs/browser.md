@@ -366,8 +366,9 @@ const runner = new ResponsesToolRunner({
 ```
 
 The typed tool must have a callback. Its parser validates arguments before the callback runs.
-The callback returns text or native text, image, or file content blocks. Other return values stop
-the run without replaying the effect. A parse-only tool fails at registration.
+The callback returns text or a list of text, image, file or audio blocks. Each `input_audio`
+block needs either an uploaded `file_id` or an inline base64 data URL in `audio_url`.
+Other return values stop the run without replaying the effect. A parse-only tool fails at registration.
 
 The runner preserves `tool_choice` for every request. It rejects a choice that
 always requires a local tool because that run cannot finish. This includes a

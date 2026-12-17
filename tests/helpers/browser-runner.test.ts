@@ -4262,6 +4262,85 @@ describe('typed runner functions', () => {
     expect(diagnostic.some((event) => event.stage === 'action')).toBe(false);
   });
 
+  test.each(fromTyped)('$name sends mixed tool audio through the runner', async ({ create }) => {
+    const output = [
+      { type: 'input_text', text: 'Recordings' },
+      { type: 'input_audio', file_id: 'file-a' },
+      {
+        type: 'input_audio',
+        audio_url: 'data:audio/wav;base64,AQID',
+        format: { type: 'audio/wav' },
+        prompt_cache_breakpoint: { mode: 'explicit', ttl: '30m' },
+      },
+    ] satisfies ResponseInputItem.FunctionCallOutput['output'];
+    const env = harness([{ output: [wireCall('count', { count: 2 })] }, { output: [message] }]);
+    const runner = new ResponsesToolRunner({ functions: [runnerFunction(create(() => output))] });
+    await runner.run(env.client, input, { ledger: recording().ledger });
+    expect(env.bodies[1]?.['input']).toContainEqual({
+      type: 'function_call_output',
+      call_id: 'call_count',
+      output,
+    });
+  });
+
+  test.each(['ledger', 'budget'] as const)('omits undefined tool audio fields with a %s', async (mode) => {
+    const audio = { type: 'input_audio' as const, file_id: 'file-a', format: { type: 'audio/wav' } };
+    // JavaScript callbacks can explicitly set optional fields to undefined.
+    Object.assign(audio, { audio_url: undefined });
+    Object.assign(audio.format, { sample_rate: undefined });
+    const execute = vi.fn(() => [audio]);
+    const env = harness([{ output: [wireCall('count', { count: 1 })] }, { output: [message] }]);
+    const runner = new ResponsesToolRunner({
+      functions: [{ tool: { type: 'function', name: 'count', parameters: {}, strict: false }, execute }],
+    });
+    await runner.run(
+      env.client,
+      input,
+      mode === 'ledger'
+        ? { ledger: recording().ledger }
+        : { contextBudget: { maxInputBytes: 20_000, maxInputImages: 2 } },
+    );
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(env.bodies[1]?.['input']).toContainEqual({
+      type: 'function_call_output',
+      call_id: 'call_count',
+      output: [{ type: 'input_audio', file_id: 'file-a', format: { type: 'audio/wav' } }],
+    });
+  });
+
+  test.each(['missing', 'both', 'accessor'] as const)(
+    'stops before submitting invalid tool audio (%s)',
+    async (kind) => {
+      const getter = vi.fn(() => 'audio/wav');
+      const fields = {
+        missing: {},
+        both: { file_id: 'file-a', audio_url: 'data:audio/wav;base64,AQID' },
+        accessor: {
+          file_id: 'file-a',
+          format: Object.defineProperty({ type: 'audio/wav' }, 'type', { get: getter }),
+        },
+      };
+      const env = harness([{ output: [wireCall('count', { count: 1 })] }]);
+      const runner = new ResponsesToolRunner({
+        functions: [
+          {
+            tool: { type: 'function', name: 'count', parameters: {}, strict: false },
+            execute: () => [
+              { type: 'input_text', text: 'Recording' },
+              { type: 'input_audio', ...fields[kind] },
+            ],
+          },
+        ],
+      });
+      await expect(runner.run(env.client, input)).rejects.toMatchObject({
+        attemptedCallIds: ['call_count'],
+        completedCallIds: [],
+      });
+      expect(env.bodies).toHaveLength(1);
+      expect(getter).not.toHaveBeenCalled();
+    },
+  );
+
   test.each(fromTyped)('$name rejects absent execution and unsafe output', async ({ create }) => {
     expect(() => runnerFunction(create())).toThrow('parser and callback');
     const execute = vi.fn(() => ({ private: 'must not be submitted' }));

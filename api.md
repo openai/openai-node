@@ -1034,6 +1034,7 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseTextConfig</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseTextDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseTextDoneEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolAudio</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolSearchCall</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolSearchOutputItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolSearchOutputItemParam</a></code>
