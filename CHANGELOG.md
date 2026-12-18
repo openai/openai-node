@@ -1,5 +1,41 @@
 # Changelog
 
+## [7.78.0](https://github.com/openai/openai-node/compare/v7.77.0...v7.78.0) (2026-12-18)
+
+
+### Features
+
+* **api:** support audio in Responses tool results ([#3325](https://github.com/openai/openai-node/issues/3325)) ([cec662d](https://github.com/openai/openai-node/commit/cec662db112f69da47c9950bc0ec4893f0fcddad))
+* **api:** support saved agent environments in sessions ([#3332](https://github.com/openai/openai-node/issues/3332)) ([8bdfeb4](https://github.com/openai/openai-node/commit/8bdfeb4c4d7c3e4d245190ec439cda5e2beb07cf))
+
+
+### Bug Fixes
+
+* **api:** use Retry-After when retry-after-ms is invalid ([#3315](https://github.com/openai/openai-node/issues/3315)) ([8071af7](https://github.com/openai/openai-node/commit/8071af71a6d0594c4a28d7e3d765b24ca9b57b46))
+* **deps-dev:** update Vitest's Vite peer to 8.1.7 ([#3326](https://github.com/openai/openai-node/issues/3326)) ([b124f8b](https://github.com/openai/openai-node/commit/b124f8b763d04265cfe06691a468eecc76a0b80a))
+* **examples:** check that streamed responses finish ([#3319](https://github.com/openai/openai-node/issues/3319)) ([fad5a5c](https://github.com/openai/openai-node/commit/fad5a5ca970f412611e5897ad88898ef37a0ba72))
+* **examples:** flag malformed image URLs and point to the schema root ([#3318](https://github.com/openai/openai-node/issues/3318)) ([002d942](https://github.com/openai/openai-node/commit/002d942d0847144a9bca47ab3511d575168ec46e))
+* **examples:** report when the API removes reasoning from a follow-up ([#3317](https://github.com/openai/openai-node/issues/3317)) ([41ad89d](https://github.com/openai/openai-node/commit/41ad89d38ff699dbc7f0f241003d55c735365190))
+* **examples:** suggest a compatible Chat effort for function tools ([#3321](https://github.com/openai/openai-node/issues/3321)) ([5797d9d](https://github.com/openai/openai-node/commit/5797d9dd2ac9983e340eca2075f73129fa89ee98))
+* **helpers:** support no-argument tools with closed empty Standard Schema inputs ([#3330](https://github.com/openai/openai-node/issues/3330)) ([122f831](https://github.com/openai/openai-node/commit/122f831664f533d18aa216a8f2721367862c0ea6))
+
+
+### Performance Improvements
+
+* reduce query encoding and header merge overhead ([#3324](https://github.com/openai/openai-node/issues/3324)) ([755aad2](https://github.com/openai/openai-node/commit/755aad28ca81ad23ae7733d63433c422a83b8719))
+
+
+### Chores
+
+* **ci:** use a patched runtime for Node 26 tests ([#3329](https://github.com/openai/openai-node/issues/3329)) ([1062977](https://github.com/openai/openai-node/commit/1062977a1394b692f2d7a798eaed9e88f485cead))
+* **examples:** warn about scheduled model shutdowns during type checks ([#3311](https://github.com/openai/openai-node/issues/3311)) ([a71bdd0](https://github.com/openai/openai-node/commit/a71bdd00931a73c6cdf0c600309e3cacab91b629))
+
+
+### Documentation
+
+* **examples:** avoid partial conversation history and duplicate audio requests ([#3313](https://github.com/openai/openai-node/issues/3313)) ([355b250](https://github.com/openai/openai-node/commit/355b250abfdcc5db18b1a01b30cc161d94a13b07))
+* use Files for pagination and retire obsolete helper examples ([#3322](https://github.com/openai/openai-node/issues/3322)) ([159ca71](https://github.com/openai/openai-node/commit/159ca715ab0c98d8fac1bbac77795b061991145f))
+
 ## [7.77.0](https://github.com/openai/openai-node/compare/v7.76.0...v7.77.0) (2026-12-16)
 
 
