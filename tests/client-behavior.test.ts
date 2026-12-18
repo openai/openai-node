@@ -317,6 +317,29 @@ describe('OpenAI client request behavior', () => {
     },
   );
 
+  test.each([400, 500])('times out a stalled HTTP %i error body', async (status) => {
+    vi.useFakeTimers();
+    try {
+      const cancel = vi.fn();
+      const body = new ReadableStream({ cancel });
+      const client = new OpenAI({
+        apiKey: 'test-key',
+        maxRetries: 0,
+        timeout: 100,
+        fetch: async () => new Response(body, { status }),
+      });
+      const observed = observe(client.get('/items'));
+
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(await observed).toBeInstanceOf(APIConnectionTimeoutError);
+      expect(body.locked).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('retries a response body timeout without treating it as a user abort', async () => {
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     const preparedController = new AbortController();

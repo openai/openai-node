@@ -517,7 +517,7 @@ export class OpenAI {
   // Preserve an explicit global selection without storing a second routing URL.
   #explicitDataResidency = false;
   // Bridge the existing auth and transport hooks without exposing telemetry in their arguments.
-  #failedTokenAcquisitions?: WeakSet<AbortController>;
+  #deferredTokenReadyAt?: WeakMap<AbortController, number | 'failed'>;
   #responseAttempts = new WeakMap<
     AbortController,
     {
@@ -1669,48 +1669,109 @@ export class OpenAI {
     }
   }
 
-  /** Keeps terminal X.509 error-body consumption inside the original logical request deadline. */
-  private async readX509ResponseError(
+  /** Reading the final HTTP error body uses the time left after receiving headers. */
+  private async readResponseError(
     response: Response,
     options: FinalRequestOptions,
     timeout: number,
     controller: AbortController,
-    authentication: X509WorkloadIdentityAuth,
+    monotonicStart: number,
+    requestSignal: AbortSignal | null | undefined,
   ): Promise<string> {
+    const authentication = this.#x509Authentication;
     const deadline = new AbortController();
-    const callerSignal = controller.signal;
-    let timedOut = false;
-    const cancel = () => deadline.abort(callerSignal.reason);
-    callerSignal.addEventListener('abort', cancel, { once: true });
-    if (callerSignal.aborted) {
-      cancel();
-    }
+    // The transport can also be aborted by the SDK's own fetch timeout.
+    const x509Signal = authentication ? controller.signal : undefined;
+    const signals = authentication ? [x509Signal] : [requestSignal, options.signal];
+    const cancel = () => deadline.abort(x509Signal?.reason);
+    x509Signal?.addEventListener('abort', cancel, { once: true });
+    if (x509Signal?.aborted) cancel();
+
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+    const readBody = async (expiresAt: number) => {
+      // Leave reader ownership with instance and subclass text() overrides.
+      let prototype = Object.getPrototypeOf(response);
+      while (
+        prototype &&
+        Object.getOwnPropertyDescriptor(prototype, Symbol.toStringTag)?.value !== 'Response'
+      ) {
+        prototype = Object.getPrototypeOf(prototype);
+      }
+      const text = response.text;
+      if (!prototype || text !== Object.getOwnPropertyDescriptor(prototype, 'text')?.value) {
+        return text.call(response);
+      }
+      const body = response.body;
+      if (!body?.getReader || response.bodyUsed) return text.call(response);
+
+      // Undici acquires the reader synchronously in text(). Capture it for cancellation while
+      // letting the original response decode or redact its own error. Never change a prototype.
+      const original = Object.getOwnPropertyDescriptor(body, 'getReader');
+      const getReader = body.getReader.bind(body);
+      const capture = (options?: Parameters<typeof body.getReader>[0]) => {
+        if (options?.mode === 'byob') return getReader(options);
+        reader = getReader();
+        const read = reader.read.bind(reader);
+        let chunks = 0;
+        reader.read = async () => {
+          // Immediately readable chunks can starve both timeout and caller abort timers.
+          if (++chunks % 256 === 0) await sleep(0, deadline.signal);
+          if (performance.now() >= expiresAt) throw new Errors.APIConnectionTimeoutError();
+          return read();
+        };
+        return reader;
+      };
+      const installed = Reflect.defineProperty(body, 'getReader', {
+        configurable: true,
+        writable: true,
+        value: capture,
+      });
+      try {
+        return text.call(response);
+      } finally {
+        if (installed && body.getReader === capture) {
+          if (original) Object.defineProperty(body, 'getReader', original);
+          else Reflect.deleteProperty(body, 'getReader');
+        }
+      }
+    };
 
     try {
-      const remaining = authentication.remainingTimeout(options, timeout);
-      const expiration = authentication.waitForRetry(remaining, deadline.signal).then(() => {
-        throw new Errors.APIConnectionTimeoutError();
-      });
-      const body = await Promise.race([
-        response.text().catch(() => 'X.509 workload identity API response body could not be read.'),
-        expiration,
-      ]);
-      if (callerSignal.aborted) {
-        throw this._makeUserAbortError(callerSignal);
-      }
+      const started = performance.now();
+      const remaining =
+        authentication?.remainingTimeout(options, timeout) ?? monotonicStart + timeout - started;
+      if (remaining <= 0) throw new Errors.APIConnectionTimeoutError();
+      const wait = authentication
+        ? authentication.waitForRetry(remaining, deadline.signal)
+        : sleep(remaining, deadline.signal, ...signals);
+      const expiresAt = started + remaining;
+      const expiration = wait.then(() => null);
+      // Preserve the HTTP status on read failures, including synchronous throws from custom fetch.
+      const text = readBody(expiresAt).catch((err: unknown) =>
+        authentication
+          ? 'X.509 workload identity API response body could not be read.'
+          : castToError(err).message,
+      );
+      const body = await Promise.race([text, expiration]);
+      // A custom text() can finish past the deadline before the timer gets a turn.
+      if (body === null || performance.now() >= expiresAt) throw new Errors.APIConnectionTimeoutError();
+      const aborted = signals.find((signal) => signal?.aborted);
+      if (aborted) throw this._makeUserAbortError(aborted);
       return body;
     } catch (error) {
-      if (error instanceof Errors.APIConnectionTimeoutError) {
-        timedOut = !callerSignal.aborted;
+      const aborted = signals.find((signal) => signal?.aborted);
+      if (aborted || error instanceof Errors.APIConnectionTimeoutError) {
         controller.abort();
-        void Shims.CancelReadableStream(response.body).catch(() => undefined);
+        const cancellation = reader ? reader.cancel() : Shims.CancelReadableStream(response.body);
+        void cancellation.catch(() => undefined);
       }
-      if (callerSignal.aborted && !timedOut) {
-        throw this._makeUserAbortError(callerSignal);
+      if (aborted && !(error instanceof Errors.APIUserAbortError)) {
+        throw this._makeUserAbortError(aborted);
       }
       throw error;
     } finally {
-      callerSignal.removeEventListener('abort', cancel);
+      reader?.releaseLock();
+      x509Signal?.removeEventListener('abort', cancel);
       deadline.abort();
     }
   }
@@ -1823,6 +1884,11 @@ export class OpenAI {
         providerAuthTimeout = error;
       }
     }
+    // Request and provider hooks can replace the encoded body on any attempt.
+    const finalizeResponseParser = options.__metadata?.['finalizeResponseParser'];
+    if (typeof finalizeResponseParser === 'function') {
+      await finalizeResponseParser(req.body);
+    }
     x509Authentication?.adoptRequestHeaders(req);
     if (x509Authentication && X509WorkloadIdentityAuth.isStreamingRequestBody(req.body)) {
       hasStreamingBody = true;
@@ -1831,6 +1897,7 @@ export class OpenAI {
     /** Not an API request ID, just for correlating local log entries. */
     const requestLogID = 'log_' + ((Math.random() * (1 << 24)) | 0).toString(16).padStart(6, '0');
     const retryLogStr = retryOfRequestLogID === undefined ? '' : `, retryOf: ${retryOfRequestLogID}`;
+    let monotonicStart = providerAuthStartedAt?.monotonicTime ?? performance.now();
     const startTime =
       x509Authentication?.requestStartedAt(options) ?? providerAuthStartedAt?.wallTime ?? Date.now();
 
@@ -1881,8 +1948,11 @@ export class OpenAI {
     } finally {
       // A custom dispatch hook can throw before returning a promise. Count that
       // invocation without converting its exception into a retryable rejection.
-      tokenFailed =
-        this.#failedTokenAcquisitions?.delete(controller) === true && response instanceof globalThis.Error;
+      const tokenReadyAt = this.#deferredTokenReadyAt?.get(controller);
+      this.#deferredTokenReadyAt?.delete(controller);
+      tokenFailed = tokenReadyAt === 'failed' && response instanceof globalThis.Error;
+      // Legacy token exchange precedes the transport timer. Providers can explicitly include auth.
+      if (!providerAuthStartedAt && typeof tokenReadyAt === 'number') monotonicStart = tokenReadyAt;
       if (!providerAuthTimeout && !tokenFailed) observer?.sent();
     }
     const headersTime = Date.now();
@@ -2095,9 +2165,14 @@ export class OpenAI {
         loggerFor(this).info(`${formatResponseInfo(response, originalRequestID)} - ${retryMessage}`);
       }
 
-      const errText = x509Authentication
-        ? await this.readX509ResponseError(response, options, timeout, controller, x509Authentication)
-        : await response.text().catch((err: any) => castToError(err).message);
+      const errText = await this.readResponseError(
+        response,
+        options,
+        timeout,
+        controller,
+        monotonicStart,
+        req.signal,
+      );
       const errJSON = safeJSON(errText) as any;
       const errMessage = errJSON ? undefined : errText;
 
@@ -2206,11 +2281,13 @@ export class OpenAI {
       const headers = init.headers as Headers;
       const authHeader = headers.get('Authorization');
       if (authHeader === `Bearer ${WORKLOAD_IDENTITY_API_KEY_PLACEHOLDER}`) {
+        const readyAt = (this.#deferredTokenReadyAt ??= new WeakMap());
         try {
           const token = await this._workloadIdentityAuth.getToken();
           headers.set('Authorization', `Bearer ${token}`);
+          readyAt.set(controller, performance.now());
         } catch (error) {
-          (this.#failedTokenAcquisitions ??= new WeakSet()).add(controller);
+          readyAt.set(controller, 'failed');
           throw error;
         }
       }
@@ -2573,7 +2650,7 @@ export class OpenAI {
     // Capture the local response parser after serialization and before dispatch.
     const captureResponseParser = options.__metadata?.['captureResponseParser'];
     if (typeof captureResponseParser === 'function') {
-      captureResponseParser(options);
+      captureResponseParser(options, body);
     }
 
     // Choose the parser from the encoded payload. Opaque bodies retain the
