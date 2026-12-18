@@ -36,10 +36,16 @@ export class Live extends APIResource {
    * Create a Live WebRTC session. Start with the
    * [Live prompting guide](https://developers.openai.com/api/docs/guides/live-prompting).
    *
+   * For video input on supported models, add a video track alongside audio on the
+   * same WebRTC peer connection before calling `createOffer()`. Keep H.264 enabled
+   * and pass the offer in `transport.sdp`. To start video later, negotiate a
+   * `sendonly` video transceiver in the initial offer and attach the track with
+   * `replaceTrack()`.
+   *
    * @example
    * ```ts
    * const live = await client.live.create({
-   *   session: { model: 'gpt-live-1.1' },
+   *   session: { model: 'gpt-live-1.2' },
    *   transport: { sdp: 'x', type: 'webrtc' },
    * });
    * ```
@@ -1873,6 +1879,14 @@ export interface MediaSessionConfig {
   safety_identifier?: string | null;
 
   /**
+   * How readily the model starts speaking during a pause. Defaults to `medium`. With
+   * `low`, the model gives the caller more time to continue speaking. With `high`,
+   * the model may reply sooner or interrupt a caller who pauses to think. Immutable
+   * after startup.
+   */
+  speech_eagerness?: SpeechEagerness;
+
+  /**
    * Whether to store the session for later forking and recording download. Defaults
    * to false for new sessions.
    */
@@ -2257,6 +2271,13 @@ export interface ResponsesDelegationConfig {
    * The model used for server-owned Responses delegations.
    */
   model: string;
+
+  /**
+   * Whether to include audio from the most recent user turn alongside the transcript
+   * in each delegated request. Requires a Responses model that supports audio input.
+   * Set only at session creation. Defaults to false.
+   */
+  include_input_audio?: boolean;
 
   /**
    * Instructions for the delegated Responses model, separate from Live instructions.
@@ -3936,6 +3957,14 @@ export interface SessionConfig {
   safety_identifier?: string | null;
 
   /**
+   * How readily the model starts speaking during a pause. Defaults to `medium`. With
+   * `low`, the model gives the caller more time to continue speaking. With `high`,
+   * the model may reply sooner or interrupt a caller who pauses to think. Immutable
+   * after startup.
+   */
+  speech_eagerness?: SpeechEagerness;
+
+  /**
    * Whether to store the session for later forking and recording download. Defaults
    * to false for new sessions.
    */
@@ -4101,6 +4130,12 @@ export interface SessionResource {
    * detection.
    */
   safety_identifier?: string | null;
+
+  /**
+   * The speech eagerness resolved at session startup. Older snapshots may omit this
+   * field.
+   */
+  speech_eagerness?: SpeechEagerness;
 
   /**
    * Whether to store the session for later forking and recording download. Defaults
@@ -4429,6 +4464,8 @@ export namespace SessionUsageUpdatedEvent {
   }
 }
 
+export type SpeechEagerness = 'low' | 'medium' | 'high';
+
 /**
  * Provide silent reasoning or progress context to the Live model, optionally for
  * an existing client delegation. Rejected while an audio fixture is active.
@@ -4531,7 +4568,9 @@ export namespace LiveCreateResponse {
    */
   export interface Transport {
     /**
-     * Session Description Protocol message for the WebRTC connection.
+     * SDP offer in the request or SDP answer in the response. The offer must include
+     * audio. For video input, include a video media section with H.264 enabled in the
+     * initial offer.
      */
     sdp: string;
 
@@ -4560,7 +4599,9 @@ export namespace LiveCreateParams {
    */
   export interface Transport {
     /**
-     * Session Description Protocol message for the WebRTC connection.
+     * SDP offer in the request or SDP answer in the response. The offer must include
+     * audio. For video input, include a video media section with H.264 enabled in the
+     * initial offer.
      */
     sdp: string;
 
@@ -4700,6 +4741,7 @@ export declare namespace Live {
     type SessionUpdatedEvent as SessionUpdatedEvent,
     type SessionUsage as SessionUsage,
     type SessionUsageUpdatedEvent as SessionUsageUpdatedEvent,
+    type SpeechEagerness as SpeechEagerness,
     type ThinkingAppendEvent as ThinkingAppendEvent,
     type ThinkingAppendedEvent as ThinkingAppendedEvent,
     type LiveCreateResponse as LiveCreateResponse,

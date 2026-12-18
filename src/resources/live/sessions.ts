@@ -18,7 +18,7 @@ export class Sessions extends APIResource {
    * @example
    * ```ts
    * await client.live.sessions.accept('session_id', {
-   *   session: { model: 'gpt-live-1.1', type: 'live' },
+   *   session: { model: 'gpt-live-1.2', type: 'live' },
    * });
    * ```
    */
@@ -186,7 +186,9 @@ export namespace SessionForkResponse {
    */
   export interface Transport {
     /**
-     * Session Description Protocol message for the WebRTC connection.
+     * SDP offer in the request or SDP answer in the response. The offer must include
+     * audio. For video input, include a video media section with H.264 enabled in the
+     * initial offer.
      */
     sdp: string;
 
@@ -264,6 +266,14 @@ export namespace SessionAcceptParams {
      * detection.
      */
     safety_identifier?: string | null;
+
+    /**
+     * How readily the model starts speaking during a pause. Defaults to `medium`. With
+     * `low`, the model gives the caller more time to continue speaking. With `high`,
+     * the model may reply sooner or interrupt a caller who pauses to think. Immutable
+     * after startup.
+     */
+    speech_eagerness?: LiveAPI.SpeechEagerness;
 
     /**
      * Whether to store the session for later forking and recording download. Defaults
@@ -370,7 +380,9 @@ export namespace SessionForkParams {
    */
   export interface Transport {
     /**
-     * Session Description Protocol message for the WebRTC connection.
+     * SDP offer in the request or SDP answer in the response. The offer must include
+     * audio. For video input, include a video media section with H.264 enabled in the
+     * initial offer.
      */
     sdp: string;
 

@@ -847,7 +847,7 @@
     },
     "src/resources/live/api.md": {
       "mode": "100644",
-      "sha256": "b1be236c324917b807d92015ca68da8cb5d2b0591b068e755aad51062ad340be"
+      "sha256": "0f9ea594d8f04db502cac3267c61bbbf302db20390bb0f9561016baa1390a372"
     },
     "src/resources/live/forks.ts": {
       "mode": "100644",
@@ -883,11 +883,11 @@
     },
     "src/resources/live/live.ts": {
       "mode": "100644",
-      "sha256": "0839f72664b1b1449984ee2a70c641d4b2074a9f420526b00f489937fa7aa844"
+      "sha256": "cd84dbf5314f4a722c3c539f2885fc3ba5e72fd94892fc7ffb53d027d9925360"
     },
     "src/resources/live/sessions.ts": {
       "mode": "100644",
-      "sha256": "881e788d786c1bb28138c56cdf8c2ad1e9ebb53693003fc89c25243922944841"
+      "sha256": "88f75c503abac71e12360ddcdb47a11735901ee3cd2c565d51f5e28f7355aa7f"
     },
     "src/resources/live/sideband.ts": {
       "mode": "100644",
@@ -1551,11 +1551,11 @@
     },
     "tests/api-resources/live/live.test.ts": {
       "mode": "100644",
-      "sha256": "830d46ea451f6e62a8906261aadf2bbd0cb54cbad5a986544cf5e77d8640050e"
+      "sha256": "001a6aef182dc57efa9d3d2af94d4a5d3fd5815e0cbd8fd61f18143feb6bf095"
     },
     "tests/api-resources/live/sessions.test.ts": {
       "mode": "100644",
-      "sha256": "4ba1b206da16f490602e60a62a1776751fb3c8e0570e72354803d3a20264b7ee"
+      "sha256": "526cd8c7206269ed349776775b9bef15747358584a1dc0dd8c1271612da21105"
     },
     "tests/api-resources/models.test.ts": {
       "mode": "100644",
