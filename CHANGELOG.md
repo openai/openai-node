@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.79.0](https://github.com/openai/openai-node/compare/v7.78.0...v7.79.0) (2026-12-18)
+
+
+### Features
+
+* **api:** add Live speech eagerness, audio delegation and WebRTC video ([#3334](https://github.com/openai/openai-node/issues/3334)) ([6543969](https://github.com/openai/openai-node/commit/6543969d2546bfd87a2ff5119a5a185e0814de95))
+
 ## [7.78.0](https://github.com/openai/openai-node/compare/v7.77.0...v7.78.0) (2026-12-18)
 
 
