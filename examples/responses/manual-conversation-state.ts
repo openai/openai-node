@@ -104,7 +104,7 @@ async function main() {
   input.push(...history);
   input.push({
     role: 'user',
-    content: 'Add type hints and show the complete function again.',
+    content: 'Show the full function again with type hints for one int parameter and a bool return value.',
   });
 
   const followup = await client.responses.create({
@@ -131,10 +131,10 @@ async function main() {
   // output_text also includes intermediate commentary.
   const hasCode = answers(followup).some((message) => {
     const text = message.content.map((part) => (part.type === 'output_text' ? part.text : '')).join('');
-    return text.split('\n').some((line) => {
-      const name = /^\s*def\s+(?<name>[A-Za-z_]\w*)\s*\(/u.exec(line)?.groups?.['name'];
-      return name?.toLowerCase().includes('prime');
-    });
+    const signatures = text.matchAll(
+      /^[ \t]*def\s+(?<name>[A-Za-z_]\w*)\s*\(\s*[A-Za-z_]\w*\s*:\s*int\s*(?:,\s*)?\)\s*->\s*bool\s*:/gmu,
+    );
+    return [...signatures].some(({ groups }) => groups?.['name']?.toLowerCase().includes('prime'));
   });
   console.log(hasCode ? 'Second turn returned Python code about primes.' : 'Second turn completed.');
 }
