@@ -84,7 +84,9 @@ export class Sessions extends APIResource {
    * ```ts
    * const agentSession =
    *   await client.beta.agents.sessions.create({
+   *     agent_id: 'agent_123',
    *     environment: { type: 'none' },
+   *     input: 'Hello',
    *   });
    * ```
    */
@@ -269,27 +271,31 @@ export type SessionCreateParams = SessionCreateParamsNonStreaming | SessionCreat
 
 export interface SessionCreateParamsBase {
   /**
-   * An inline execution environment or a reference to an environment template.
-   */
-  environment: AgentsAPI.EnvironmentParam;
-
-  /**
    * Cyber access program for all turns in this session. Omit to use the model
    * default.
    */
   access_programs?: SessionCreateParams.AccessPrograms;
 
   /**
-   * Agent configuration. With `agent_id`, supplied fields override the saved agent
-   * for this session. Without `agent_id`, `model` is required.
+   * Pass an inline agent with a model, overrides alongside `agent_id`, or an edited
+   * agent returned by GET. Changes apply only to this session.
    */
   agent?: SessionCreateParams.Agent;
 
   /**
-   * The ID of a saved reusable agent. Omit `agent` to use its configuration
-   * unchanged.
+   * The ID of an agent saved in your project or published by OpenAI. Omit `agent` to
+   * use its settings unchanged.
    */
   agent_id?: string;
+
+  /**
+   * An execution environment or template for this session. Omit to use the agent's
+   * default environment. When overriding that default inline with the same type,
+   * omitted or null fields keep their saved values. Each supplied value replaces the
+   * whole field. Supply at most one of `environment` and
+   * `agent.default_environment`.
+   */
+  environment?: AgentsAPI.EnvironmentParam;
 
   /**
    * Initial events may contain a set_outcome command, a message, or both in that
@@ -368,14 +374,33 @@ export namespace SessionCreateParams {
   }
 
   /**
-   * Agent configuration. With `agent_id`, supplied fields override the saved agent
-   * for this session. Without `agent_id`, `model` is required.
+   * Pass an inline agent with a model, overrides alongside `agent_id`, or an edited
+   * agent returned by GET. Changes apply only to this session.
    */
   export interface Agent {
+    /**
+     * The ID returned by GET. Include `object` and omit `agent_id` when using this
+     * form.
+     */
+    id?: string;
+
     /**
      * Context compaction settings.
      */
     compaction?: Agent.Compaction | null;
+
+    /**
+     * Ignored when passing an agent returned by GET.
+     */
+    created_at?: number;
+
+    /**
+     * Settings for this session. Omit or pass null to use the agent's defaults. With
+     * the same environment type, omitted or null fields keep their saved values. Each
+     * supplied value replaces the whole field, including all packages or all
+     * environment variables. Changing the type replaces the whole environment.
+     */
+    default_environment?: Agent.AgentEnvironmentParamNone | Agent.AgentEnvironmentParamOpenAIHosted | null;
 
     /**
      * Experimental settings to merge by key. Omitted settings keep their current
@@ -390,6 +415,11 @@ export namespace SessionCreateParams {
     instructions?: string | null;
 
     /**
+     * Agent metadata is ignored. Pass session metadata at the top level.
+     */
+    metadata?: { [key: string]: string };
+
+    /**
      * The model to use for the agent. The requested model name is preserved.
      */
     model?: string;
@@ -397,7 +427,17 @@ export namespace SessionCreateParams {
     /**
      * Configuration for creating and coordinating subagents.
      */
-    multi_agent?: AgentsAPI.MultiAgentConfigParam | null;
+    multi_agent?: AgentsAPI.MultiAgentConfigParam | AgentsAPI.MultiAgentConfig | null;
+
+    /**
+     * Ignored when passing an agent returned by GET.
+     */
+    name?: string | null;
+
+    /**
+     * Always `agent` when passing an agent returned by GET.
+     */
+    object?: 'agent';
 
     /**
      * Configuration for model reasoning. Omit to keep the current settings; pass
@@ -428,6 +468,11 @@ export namespace SessionCreateParams {
      * JSON.
      */
     tools?: Array<AgentsAPI.AgentToolParam> | null;
+
+    /**
+     * Ignored when passing an agent returned by GET.
+     */
+    updated_at?: number;
   }
 
   export namespace Agent {
@@ -439,6 +484,141 @@ export namespace SessionCreateParams {
        * Accepted for compatibility and ignored. Context compaction is always blocking.
        */
       async?: boolean | null;
+    }
+
+    /**
+     * Run without a sandbox.
+     */
+    export interface AgentEnvironmentParamNone {
+      /**
+       * The type of the object. Always `none`.
+       */
+      type: 'none';
+    }
+
+    /**
+     * Provision a new OpenAI-hosted sandbox for each session.
+     */
+    export interface AgentEnvironmentParamOpenAIHosted {
+      /**
+       * The type of the object. Always `openai_hosted`.
+       */
+      type: 'openai_hosted';
+
+      /**
+       * Directories that contain capabilities exposed to the agent. Defaults to an empty
+       * list.
+       */
+      capability_directories?: Array<string> | null;
+
+      /**
+       * The container size. Omit or pass null to inherit the saved size or use the
+       * project default.
+       */
+      container_size?: 'small' | 'medium' | 'large' | null;
+
+      /**
+       * Desktop provisioning. Omission or null inherits the template setting, or
+       * defaults to disabled.
+       */
+      desktop?: AgentEnvironmentParamOpenAIHosted.Desktop | null;
+
+      /**
+       * Environment variables made available to the agent.
+       */
+      env?: { [key: string]: string } | null;
+
+      /**
+       * Files available before the agent starts. Defaults to an empty list.
+       */
+      files?: Array<AgentsAPI.HostedEnvironmentFileParam> | null;
+
+      /**
+       * Network access policy for the environment. If omitted, the API version
+       * determines whether network access is enabled or disabled.
+       */
+      network?: AgentEnvironmentParamOpenAIHosted.Network | null;
+
+      /**
+       * Packages to install in the environment. Defaults to empty package lists.
+       */
+      packages?: AgentEnvironmentParamOpenAIHosted.Packages | null;
+
+      /**
+       * Plugins provided as inline ZIP archives. Defaults to an empty list.
+       */
+      plugins?: Array<AgentsAPI.HostedPluginParam> | null;
+
+      /**
+       * Ordered, confidential setup commands. Command bodies are never returned.
+       */
+      setup_commands?: Array<AgentsAPI.SetupCommandParam> | null;
+
+      /**
+       * Skills referenced by ID or provided as inline ZIP archives. Defaults to an empty
+       * list.
+       */
+      skills?: Array<AgentsAPI.HostedSkillParam> | null;
+    }
+
+    export namespace AgentEnvironmentParamOpenAIHosted {
+      /**
+       * Desktop provisioning. Omission or null inherits the template setting, or
+       * defaults to disabled.
+       */
+      export interface Desktop {
+        /**
+         * Whether to provision the desktop and its browser proxy.
+         */
+        enabled: boolean;
+      }
+
+      /**
+       * Network access policy for the environment. If omitted, the API version
+       * determines whether network access is enabled or disabled.
+       */
+      export interface Network {
+        /**
+         * The environment's network access mode.
+         *
+         * - `enabled` - Allows unrestricted network access.
+         * - `disabled` - Disables network access.
+         * - `restricted` - Applies the configured domain restrictions.
+         */
+        access: 'enabled' | 'disabled' | 'restricted';
+
+        /**
+         * Domains the environment may access when network access is restricted.
+         */
+        allowed_domains?: Array<string> | null;
+
+        /**
+         * Domains blocked for both executor and browser when access is restricted. A
+         * nonempty list requires `access: restricted` and cannot be combined with nonempty
+         * `allowed_domains`. Wildcard domains are not supported.
+         */
+        blocked_domains?: Array<string> | null;
+      }
+
+      /**
+       * Packages to install in the environment. Defaults to empty package lists.
+       */
+      export interface Packages {
+        /**
+         * npm packages to install globally. Defaults to an empty list.
+         */
+        npm?: Array<string> | null;
+
+        /**
+         * Python packages to install. Defaults to an empty list.
+         */
+        python?: Array<string> | null;
+
+        /**
+         * System packages to install. Defaults to an empty list.
+         */
+        system?: Array<string> | null;
+      }
     }
 
     /**

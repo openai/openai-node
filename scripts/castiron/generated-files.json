@@ -363,7 +363,7 @@
     },
     "src/resources/beta/agents/agents.ts": {
       "mode": "100644",
-      "sha256": "262e9640cfc924b09124ee7a20690d5803074fd986bcbe0f48204ab3e7018cff"
+      "sha256": "9ceda6eb3cb5de9f76d1158d17ae5e1db63450ea4c9424c446b29e114ec160da"
     },
     "src/resources/beta/agents/automations.ts": {
       "mode": "100644",
@@ -463,7 +463,7 @@
     },
     "src/resources/beta/agents/sessions/sessions.ts": {
       "mode": "100644",
-      "sha256": "8ec95f8d58224c5bed6b38bccf7dd92c26817af4bcef6f1d2da2dfd9cfe54d91"
+      "sha256": "d3fb4afcd4591fd608830da4a1ca81dd1643bdfd6c987a170ddf3f395509fa7d"
     },
     "src/resources/beta/agents/sessions/subagents.ts": {
       "mode": "100644",
@@ -1335,7 +1335,7 @@
     },
     "tests/api-resources/beta/agents/agents.test.ts": {
       "mode": "100644",
-      "sha256": "e24c9e057d3512fdf1a3372e739a046498188875e03bd76960c1656719aa63c7"
+      "sha256": "9903cd254372e43c95ce3396b4559cb79ef82fd0378a87677be1d1dfd1211101"
     },
     "tests/api-resources/beta/agents/automations/automations.test.ts": {
       "mode": "100644",
@@ -1391,7 +1391,7 @@
     },
     "tests/api-resources/beta/agents/sessions/sessions.test.ts": {
       "mode": "100644",
-      "sha256": "40e54d1a70bcaecfb74e5a4237168b668242f37abe5839f274aba5b475e3e7b2"
+      "sha256": "46939a18d28118e0e18ee6a3468489e3a98cafa6568aa75f04dae1270bc74da0"
     },
     "tests/api-resources/beta/agents/sessions/subagents/items.test.ts": {
       "mode": "100644",

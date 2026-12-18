@@ -9,8 +9,8 @@ const client = new OpenAI({
 });
 
 describe('resource sessions', () => {
-  test('create: only required params', async () => {
-    const responsePromise = client.beta.agents.sessions.create({ environment: { type: 'none' } });
+  test('create', async () => {
+    const responsePromise = client.beta.agents.sessions.create({});
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -18,56 +18,6 @@ describe('resource sessions', () => {
     const dataAndResponse = await responsePromise.withResponse();
     expect(dataAndResponse.data).toBe(response);
     expect(dataAndResponse.response).toBe(rawResponse);
-  });
-
-  test('create: required and optional params', async () => {
-    await client.beta.agents.sessions.create({
-      environment: { type: 'none' },
-      access_programs: { cyber: 'standard' },
-      agent: {
-        compaction: { async: true },
-        experimental: { time_awareness: true },
-        instructions: 'instructions',
-        model: 'model',
-        multi_agent: { enabled: true, max_concurrent_subagents: 1 },
-        reasoning: { effort: 'none', summary: 'concise' },
-        service_tier: 'auto',
-        text: {
-          format: { type: 'text' },
-          verbosity: 'low',
-        },
-        tools: [
-          {
-            description: 'description',
-            name: 'name',
-            parameters: { foo: 'bar' },
-            type: 'function',
-            async: true,
-            defer_loading: true,
-          },
-        ],
-      },
-      agent_id: 'agent_id',
-      events: [
-        {
-          outcome: {
-            input: 'string',
-            max_iterations: 0,
-            model: 'model',
-          },
-          type: 'agent.session.input.set_outcome',
-        },
-      ],
-      expires_after: { anchor: 'last_active_at', minutes: 1 },
-      input: 'x',
-      metadata: { foo: 'string' },
-      prompt_cache_options: { ttl: '30m' },
-      review: 'none',
-      spend_control: { limit: 1 },
-      stream: false,
-      stream_options: { include_obfuscation: true },
-      vault_ids: ['string'],
-    });
   });
 
   test('retrieve', async () => {
