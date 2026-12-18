@@ -34935,6 +34935,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateAgentSessionParams'
+            example:
+              agent_id: agent_123
+              environment:
+                type: none
+              input: Hello
       responses:
         '201':
           description: The created session or its event stream.
@@ -92561,14 +92566,14 @@ components:
       properties:
         type:
           type: string
+          const: skill_reference
           default: skill_reference
           description: The type of the object. Always `skill_reference`.
-          const: skill_reference
         skill_id:
           type: string
           minLength: 1
           maxLength: 64
-          description: The ID of the skill created through `/v1/skills`.
+          description: A project skill ID from `/v1/skills`. Beta agent environments also accept OpenAI skills by ID, such as `openai/diagnose-ci-jobs`.
         version:
           type:
           - string
@@ -92580,7 +92585,7 @@ components:
       - type
       - skill_id
       additionalProperties: false
-      description: References a skill uploaded through the Skills API.
+      description: References a skill by ID.
     InlineCapabilitySourceParamBase64:
       type: object
       properties:
@@ -93475,9 +93480,9 @@ components:
       properties:
         type:
           type: string
+          const: skill_reference
           default: skill_reference
           description: The type of the object. Always `skill_reference`.
-          const: skill_reference
         skill_id:
           type: string
           minLength: 0
@@ -93501,7 +93506,7 @@ components:
       - name
       - description
       additionalProperties: false
-      description: A skill installed from the Skills API.
+      description: A skill installed by reference.
     HostedSkillResourceInline:
       type: object
       properties:
@@ -95390,6 +95395,138 @@ components:
       - has_more
       additionalProperties: false
       description: A page of Agents API resources, with IDs for retrieving additional pages.
+    AgentEnvironmentResourceNone:
+      type: object
+      properties:
+        type:
+          type: string
+          const: none
+          default: none
+          description: The type of the object. Always `none`.
+      required:
+      - type
+      additionalProperties: false
+      description: Sessions run without a sandbox.
+    AgentEnvironmentSkillResourceSkillReference:
+      type: object
+      properties:
+        type:
+          type: string
+          const: skill_reference
+          default: skill_reference
+          description: The type of the object. Always `skill_reference`.
+        skill_id:
+          type: string
+          minLength: 0
+          description: The referenced skill ID.
+        version:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          description: A version number, `latest`, or null to use the default version.
+      required:
+      - type
+      - skill_id
+      - version
+      additionalProperties: false
+      description: A project skill or a skill published by OpenAI.
+    AgentEnvironmentSkillResource:
+      description: A skill resolved when the session starts.
+      discriminator:
+        propertyName: type
+        mapping:
+          skill_reference: '#/components/schemas/AgentEnvironmentSkillResourceSkillReference'
+      x-oai-discriminator-values:
+      - skill_reference
+      anyOf:
+      - $ref: '#/components/schemas/AgentEnvironmentSkillResourceSkillReference'
+    SetupCommandResource:
+      type: object
+      properties:
+        command:
+          type: string
+          minLength: 0
+          maxLength: 65536
+          description: The shell command to execute.
+        cwd:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 4096
+          description: The working directory, or null to use the default of `/workspace`.
+      required:
+      - command
+      - cwd
+      additionalProperties: false
+      description: A setup command published by OpenAI.
+    AgentEnvironmentResourceOpenaiHosted:
+      type: object
+      properties:
+        type:
+          type: string
+          const: openai_hosted
+          default: openai_hosted
+          description: The type of the object. Always `openai_hosted`.
+        container_size:
+          anyOf:
+          - $ref: '#/components/schemas/ContainerSizeResource'
+          - type: 'null'
+          description: The CPU and memory tier, or null to use the project default.
+        packages:
+          $ref: '#/components/schemas/EnvironmentPackagesResource'
+          description: Packages installed before setup commands run.
+        network:
+          anyOf:
+          - $ref: '#/components/schemas/NetworkPolicyResource'
+          - type: 'null'
+          description: Network access after setup, or null to use the session default.
+        desktop:
+          anyOf:
+          - $ref: '#/components/schemas/DesktopResource'
+          - type: 'null'
+          description: Desktop provisioning, when configured.
+        skills:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/AgentEnvironmentSkillResource'
+          minItems: 0
+          maxItems: 200
+          description: Skill references in order, or null if any skill uses a private inline archive.
+        setup_commands:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/SetupCommandResource'
+          minItems: 0
+          maxItems: 16
+          description: All setup commands for an agent published by OpenAI, or null for a project agent.
+      required:
+      - type
+      - container_size
+      - packages
+      - network
+      - desktop
+      - setup_commands
+      additionalProperties: false
+      description: Sessions start in a fresh OpenAI-hosted sandbox.
+    AgentEnvironmentResource:
+      description: The agent's default environment, without private setup commands, variables or file contents.
+      discriminator:
+        propertyName: type
+        mapping:
+          none: '#/components/schemas/AgentEnvironmentResourceNone'
+          openai_hosted: '#/components/schemas/AgentEnvironmentResourceOpenaiHosted'
+      x-oai-discriminator-values:
+      - none
+      - openai_hosted
+      anyOf:
+      - $ref: '#/components/schemas/AgentEnvironmentResourceNone'
+      - $ref: '#/components/schemas/AgentEnvironmentResourceOpenaiHosted'
     PersistedAgentToolResourceFunction:
       type: object
       properties:
@@ -95701,9 +95838,9 @@ components:
           description: The ID of the reusable agent.
         object:
           type: string
+          const: agent
           default: agent
           description: The object type. Always `agent`.
-          const: agent
         created_at:
           type: integer
           format: int64
@@ -95728,6 +95865,11 @@ components:
             minLength: 0
           minProperties: 0
           description: Custom string key-value pairs attached to the agent.
+        default_environment:
+          anyOf:
+          - $ref: '#/components/schemas/AgentEnvironmentResource'
+          - type: 'null'
+          description: The agent's default environment, or null if no default is saved.
         model:
           type: string
           minLength: 0
@@ -95778,7 +95920,7 @@ components:
       - tools
       - multi_agent
       additionalProperties: false
-      description: A reusable agent scoped to the caller's project.
+      description: A reusable agent saved in your project or published by OpenAI.
     AgentListResource:
       type: object
       properties:
@@ -95817,6 +95959,125 @@ components:
       - has_more
       additionalProperties: false
       description: A page of Agents API resources, with IDs for retrieving additional pages.
+    AgentEnvironmentParamNone:
+      type: object
+      properties:
+        type:
+          type: string
+          const: none
+          default: none
+          description: The type of the object. Always `none`.
+      required:
+      - type
+      additionalProperties: false
+      description: Run without a sandbox.
+    AgentEnvironmentParamOpenaiHosted:
+      type: object
+      properties:
+        type:
+          type: string
+          const: openai_hosted
+          default: openai_hosted
+          description: The type of the object. Always `openai_hosted`.
+        packages:
+          anyOf:
+          - $ref: '#/components/schemas/EnvironmentPackagesParam'
+          - type: 'null'
+          description: Packages to install in the environment. Defaults to empty package lists.
+        setup_commands:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/SetupCommandParam'
+          minItems: 0
+          maxItems: 16
+          description: Ordered, confidential setup commands. Command bodies are never returned.
+        network:
+          anyOf:
+          - $ref: '#/components/schemas/NetworkPolicyParam'
+          - type: 'null'
+          description: Network access policy for the environment. If omitted, the API version determines whether network access is enabled or disabled.
+        desktop:
+          anyOf:
+          - $ref: '#/components/schemas/DesktopParam'
+          - type: 'null'
+          description: Desktop provisioning. Omission or null inherits the template setting, or defaults to disabled.
+        env:
+          type:
+          - object
+          - 'null'
+          additionalProperties:
+            type: string
+            minLength: 0
+            maxLength: 1048576
+          propertyNames:
+            type: string
+            minLength: 1
+            maxLength: 256
+          minProperties: 0
+          maxProperties: 1024
+          description: Environment variables made available to the agent.
+        capability_directories:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+            minLength: 0
+            maxLength: 1048576
+          minItems: 0
+          maxItems: 16384
+          description: Directories that contain capabilities exposed to the agent. Defaults to an empty list.
+        skills:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/HostedSkillParam'
+          minItems: 0
+          maxItems: 200
+          description: Skills referenced by ID or provided as inline ZIP archives. Defaults to an empty list.
+        plugins:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/HostedPluginParam'
+          minItems: 0
+          maxItems: 32
+          description: Plugins provided as inline ZIP archives. Defaults to an empty list.
+        files:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/HostedEnvironmentFileParam'
+          minItems: 0
+          maxItems: 50
+          description: Files available before the agent starts. Defaults to an empty list.
+        container_size:
+          anyOf:
+          - $ref: '#/components/schemas/ContainerSizeParam'
+          - type: 'null'
+          description: The container size. Omit or pass null to inherit the saved size or use the project default.
+      required:
+      - type
+      additionalProperties: false
+      description: Provision a new OpenAI-hosted sandbox for each session.
+    AgentEnvironmentParam:
+      description: An agent's default execution environment or an override for a single session.
+      discriminator:
+        propertyName: type
+        mapping:
+          none: '#/components/schemas/AgentEnvironmentParamNone'
+          openai_hosted: '#/components/schemas/AgentEnvironmentParamOpenaiHosted'
+      x-oai-discriminator-values:
+      - none
+      - openai_hosted
+      anyOf:
+      - $ref: '#/components/schemas/AgentEnvironmentParamNone'
+      - $ref: '#/components/schemas/AgentEnvironmentParamOpenaiHosted'
     ExperimentalConfigParam:
       type: object
       properties:
@@ -96153,6 +96414,11 @@ components:
     CreateAgentParams:
       type: object
       properties:
+        default_environment:
+          anyOf:
+          - $ref: '#/components/schemas/AgentEnvironmentParam'
+          - type: 'null'
+          description: The default environment for new sessions. Omit it to choose an environment at session creation.
         experimental:
           $ref: '#/components/schemas/ExperimentalConfigParam'
           default:
@@ -96274,6 +96540,11 @@ components:
           - $ref: '#/components/schemas/CompactionParam'
           - type: 'null'
           description: Context compaction settings.
+        default_environment:
+          anyOf:
+          - $ref: '#/components/schemas/AgentEnvironmentParam'
+          - type: 'null'
+          description: Change the default environment for future sessions. Omit to keep it or pass null to remove it. With the same environment type, omitted or null fields keep their saved values. Each supplied value replaces the whole field. Supplying `env` replaces even the variables hidden by GET. Changing the type replaces the whole environment.
         metadata:
           type:
           - object
@@ -97327,6 +97598,104 @@ components:
       - Keep the existing execution behavior without automatic action review.
       - Review eligible actions automatically. Deny manual approval fallbacks.
       description: Review applied to eligible actions in a session.
+    BetaSessionAgentParam:
+      type: object
+      properties:
+        experimental:
+          $ref: '#/components/schemas/ExperimentalConfigOverridesParam'
+          default: {}
+          description: Experimental settings to merge by key. Omitted settings keep their current values.
+        model:
+          type: string
+          minLength: 0
+          maxLength: 1048576
+          description: The model to use for the agent. The requested model name is preserved.
+        reasoning:
+          anyOf:
+          - $ref: '#/components/schemas/ReasoningParam'
+          - type: 'null'
+          description: Configuration for model reasoning. Omit to keep the current settings; pass `null` to reset to the model's default effort.
+        text:
+          anyOf:
+          - $ref: '#/components/schemas/TextParam'
+          - type: 'null'
+          description: Configuration for text generated by the agent.
+        service_tier:
+          anyOf:
+          - $ref: '#/components/schemas/ServiceTierParam'
+          - type: 'null'
+          description: The service tier used for model requests.
+        instructions:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 1048576
+          description: Additional instructions appended to the agent's default base instructions. Omit to leave unchanged.
+        multi_agent:
+          anyOf:
+          - $ref: '#/components/schemas/MultiAgentConfigCurrentParam'
+          - type: 'null'
+          - $ref: '#/components/schemas/MultiAgentConfigResource'
+          description: Configuration for creating and coordinating subagents.
+        compaction:
+          anyOf:
+          - $ref: '#/components/schemas/CompactionParam'
+          - type: 'null'
+          description: Context compaction settings.
+        tools:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/AgentToolConfigParam'
+          minItems: 0
+          maxItems: 16384
+          description: Tools available to the agent. Omit to inherit, or pass null to clear them. The resolved tool list must fit within 8 MiB (8,388,608 bytes) of compact UTF-8 JSON.
+        default_environment:
+          anyOf:
+          - $ref: '#/components/schemas/AgentEnvironmentParam'
+          - type: 'null'
+          description: Settings for this session. Omit or pass null to use the agent's defaults. With the same environment type, omitted or null fields keep their saved values. Each supplied value replaces the whole field, including all packages or all environment variables. Changing the type replaces the whole environment.
+        id:
+          type: string
+          minLength: 0
+          maxLength: 64
+          description: The ID returned by GET. Include `object` and omit `agent_id` when using this form.
+        object:
+          type: string
+          const: agent
+          description: Always `agent` when passing an agent returned by GET.
+        name:
+          type:
+          - string
+          - 'null'
+          minLength: 0
+          maxLength: 128
+          description: Ignored when passing an agent returned by GET.
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 0
+            maxLength: 512
+          propertyNames:
+            type: string
+            minLength: 1
+            maxLength: 64
+          minProperties: 0
+          maxProperties: 16
+          description: Agent metadata is ignored. Pass session metadata at the top level.
+        created_at:
+          type: integer
+          format: int64
+          description: Ignored when passing an agent returned by GET.
+        updated_at:
+          type: integer
+          format: int64
+          description: Ignored when passing an agent returned by GET.
+      additionalProperties: false
+      description: Inline settings, overrides for an agent ID, or an edited agent returned by GET. Changes apply only to the new session.
     CreateSessionInputParam:
       description: Initial input submitted when creating a session.
       anyOf:
@@ -97380,7 +97749,7 @@ components:
       properties:
         environment:
           $ref: '#/components/schemas/EnvironmentParam'
-          description: An inline execution environment or a reference to an environment template.
+          description: An execution environment or template for this session. Omit to use the agent's default environment. When overriding that default inline with the same type, omitted or null fields keep their saved values. Each supplied value replaces the whole field. Supply at most one of `environment` and `agent.default_environment`.
         events:
           type:
           - array
@@ -97419,13 +97788,13 @@ components:
           maxProperties: 16
           description: Up to 16 string key-value pairs, with keys up to 64 and values up to 512 characters. Omission or null defaults to an empty map.
         agent:
-          $ref: '#/components/schemas/SessionAgentConfigParam'
-          description: Agent configuration. With `agent_id`, supplied fields override the saved agent for this session. Without `agent_id`, `model` is required.
+          $ref: '#/components/schemas/BetaSessionAgentParam'
+          description: Pass an inline agent with a model, overrides alongside `agent_id`, or an edited agent returned by GET. Changes apply only to this session.
         agent_id:
           type: string
           minLength: 0
           maxLength: 64
-          description: The ID of a saved reusable agent. Omit `agent` to use its configuration unchanged.
+          description: The ID of an agent saved in your project or published by OpenAI. Omit `agent` to use its settings unchanged.
         vault_ids:
           type:
           - array
@@ -97457,8 +97826,6 @@ components:
         stream_options:
           $ref: '#/components/schemas/SessionStreamOptionsParam'
           description: Options for the event stream. Only allowed when `stream` is `true`.
-      required:
-      - environment
       additionalProperties: false
       description: Parameters for creating a Managed Agents session.
     SessionEventAgentSessionTurnReasoningSummaryTextDelta:
