@@ -1,18 +1,13 @@
 import { vi } from 'vitest';
-import type { MockedFunction } from 'vitest';
 
 import OpenAI from 'openai';
 import { AssistantStream } from 'openai/lib/AssistantStream';
-import { sleep } from 'openai/internal/utils/sleep';
+import * as sleepUtils from 'openai/internal/utils/sleep';
 import type { NullableHeaders } from 'openai/internal/headers';
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Observe polling interval selection at the shared sleep boundary without changing generated helper APIs.
-vi.mock('openai/internal/utils/sleep', () => ({
-  sleep: vi.fn(async () => {}),
-}));
-
-// SAFETY: The module mock replaces this import with a Vitest spy before this binding is read.
-const mockedSleep = sleep as MockedFunction<typeof sleep>;
+function mockPollingSleep() {
+  return vi.spyOn(sleepUtils, 'sleep').mockResolvedValue(undefined);
+}
 
 function createClient(): OpenAI {
   return new OpenAI({ apiKey: 'test-key', baseURL: 'https://example.com/v1/' });
@@ -24,10 +19,6 @@ function withResponse(data: { id: string; status: string }, headers: Record<stri
     withResponse: async () => ({ data, response: new Response(null, { headers }) }),
   } as any;
 }
-
-beforeEach(() => {
-  mockedSleep.mockClear();
-});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -55,6 +46,7 @@ describe('vector store file helpers', () => {
     { name: 'invalid server interval', interval: undefined, header: 'invalid', expected: 5000 },
     { name: 'default interval', interval: undefined, header: undefined, expected: 5000 },
   ])('polls an in-progress file using the $name', async ({ interval, header, expected }) => {
+    const mockedSleep = mockPollingSleep();
     const files = createClient().vectorStores.files;
     const completed = { id: 'file_123', status: 'completed' };
     const retrieve = vi
@@ -79,6 +71,7 @@ describe('vector store file helpers', () => {
   });
 
   test.each(['completed', 'failed'] as const)('returns a file in the %s terminal state', async (status) => {
+    const mockedSleep = mockPollingSleep();
     const files = createClient().vectorStores.files;
     const result = { id: 'file_123', status };
     vi.spyOn(files, 'retrieve').mockReturnValue(withResponse(result));
@@ -145,6 +138,7 @@ describe('vector store file batch helpers', () => {
     { name: 'server interval', interval: undefined, header: '12', expected: 12 },
     { name: 'invalid server interval', interval: undefined, header: 'invalid', expected: 5000 },
   ])('polls in-progress batches with the $name', async ({ interval, header, expected }) => {
+    const mockedSleep = mockPollingSleep();
     const batches = createClient().vectorStores.fileBatches;
     const completed = { id: 'batch_123', status: 'completed' };
     const retrieve = vi
@@ -166,6 +160,7 @@ describe('vector store file batch helpers', () => {
   test.each(['completed', 'failed', 'cancelled'] as const)(
     'returns a %s batch without waiting',
     async (status) => {
+      const mockedSleep = mockPollingSleep();
       const batches = createClient().vectorStores.fileBatches;
       const result = { id: 'batch_123', status };
       vi.spyOn(batches, 'retrieve').mockReturnValue(withResponse(result));
@@ -329,6 +324,7 @@ describe('assistant run helpers', () => {
   test.each(['queued', 'in_progress', 'cancelling'] as const)(
     'waits while runs are %s and respects server-provided polling intervals',
     async (status) => {
+      const mockedSleep = mockPollingSleep();
       const runs = createClient().beta.threads.runs;
       const completed = { id: 'run_123', status: 'completed' };
       const retrieve = vi
@@ -347,6 +343,7 @@ describe('assistant run helpers', () => {
   test.each(['requires_action', 'incomplete', 'cancelled', 'completed', 'failed', 'expired'] as const)(
     'returns runs in the %s terminal state',
     async (status) => {
+      const mockedSleep = mockPollingSleep();
       const runs = createClient().beta.threads.runs;
       const run = { id: 'run_123', status };
       vi.spyOn(runs, 'retrieve').mockReturnValue(withResponse(run));
@@ -357,6 +354,7 @@ describe('assistant run helpers', () => {
   );
 
   test('uses explicit and fallback polling intervals', async () => {
+    const mockedSleep = mockPollingSleep();
     const runs = createClient().beta.threads.runs;
     const completed = { id: 'run_123', status: 'completed' };
     const retrieve = vi.spyOn(runs, 'retrieve');
