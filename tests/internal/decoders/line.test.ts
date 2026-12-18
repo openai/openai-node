@@ -59,6 +59,25 @@ function decodeChunks(chunks: string[], options?: { flush: boolean }): string[] 
 }
 
 describe('line decoder', () => {
+  test('preserves interior byte order marks and strips only one at each line start', () => {
+    const payload = `${'x'.repeat(60_000)}\uFEFF`;
+    expect(decodeChunks([`${payload}\n\n`])).toEqual([payload, '']);
+    expect(decodeChunks(['\uFEFFa\n\uFEFF\uFEFFb\n\n'])).toEqual(['a', '\uFEFFb', '']);
+  });
+
+  test('preserves blank lines after a single field and in longer batches', () => {
+    expect(decodeChunks(['\n', '\n\n', 'café\n\n', 'a\nb\n\n'])).toEqual([
+      '',
+      '',
+      '',
+      'café',
+      '',
+      'a',
+      'b',
+      '',
+    ]);
+  });
+
   test('basic', () => {
     // baz is not included because the line hasn't ended yet
     expect(decodeChunks(['foo', ' bar\nbaz'])).toEqual(['foo bar']);
@@ -125,6 +144,13 @@ describe('line decoder', () => {
     expect(decodeChunks(['foo', '\n', '\nbar'], { flush: true })).toEqual(['foo', '', 'bar']);
     expect(decodeChunks(['foo\n', '\n', 'bar'], { flush: true })).toEqual(['foo', '', 'bar']);
     expect(decodeChunks(['foo', '\n', '\n', 'bar'], { flush: true })).toEqual(['foo', '', 'bar']);
+  });
+
+  test('decodes complete lines the same way across read boundaries', () => {
+    const input = 'café\n\n\uFEFFone\n\uFEFF\uFEFFtwo\nend\r\n';
+    const expected = ['café', '', 'one', '\uFEFFtwo', 'end'];
+    expect(decodeChunks([input])).toEqual(expected);
+    expect(decodeChunks(['café\n\n', '\uFEFFone\n\uFEFF\uFEFFtwo\n', 'end\r', '\n'])).toEqual(expected);
   });
 
   test('multi-byte characters across chunks', () => {
