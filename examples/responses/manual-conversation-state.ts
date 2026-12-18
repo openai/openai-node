@@ -61,7 +61,7 @@ async function main() {
   const input: ResponseInputItem[] = [
     {
       role: 'user',
-      content: 'Write a short Python prime checker.',
+      content: 'Write a short Python prime checker without type hints. Put "prime" in the function name.',
     },
   ];
 
@@ -104,7 +104,7 @@ async function main() {
   input.push(...history);
   input.push({
     role: 'user',
-    content: 'Add type hints.',
+    content: 'Add type hints and show the complete function again.',
   });
 
   const followup = await client.responses.create({
@@ -131,7 +131,10 @@ async function main() {
   // output_text also includes intermediate commentary.
   const hasCode = answers(followup).some((message) => {
     const text = message.content.map((part) => (part.type === 'output_text' ? part.text : '')).join('');
-    return text.includes('def ') && text.includes('prime');
+    return text.split('\n').some((line) => {
+      const name = /^\s*def\s+(?<name>[A-Za-z_]\w*)\s*\(/u.exec(line)?.groups?.['name'];
+      return name?.toLowerCase().includes('prime');
+    });
   });
   console.log(hasCode ? 'Second turn returned Python code about primes.' : 'Second turn completed.');
 }
