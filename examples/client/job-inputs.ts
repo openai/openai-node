@@ -549,11 +549,16 @@ export function checkImageContent(content: unknown): Diagnostic[] {
   return result;
 }
 
+interface SchemaEntry {
+  node: unknown;
+  path: string;
+  parentType?: unknown;
+  inUnion?: boolean;
+  directBranch?: boolean;
+}
+
 interface Traversal {
-  stack: (
-    | { node: unknown; path: string; parentType?: unknown; inUnion?: boolean; directBranch?: boolean }
-    | { leave: object }
-  )[];
+  stack: (SchemaEntry | { leave: object })[];
   scheduled: number;
   unknownKeys: number;
   definitionNames?: Set<string>;
@@ -624,6 +629,15 @@ function lintObject(
   }
 }
 
+// A custom serializer can replace the value. Do not invoke it or its getter.
+function hasSerializer(value: Record<string, unknown> | readonly unknown[]): boolean {
+  if (!('toJSON' in value)) {
+    return false;
+  }
+  const field = Object.getOwnPropertyDescriptor(value, 'toJSON');
+  return !field || !('value' in field) || typeof field.value === 'function';
+}
+
 // A typed or literal wrapper can satisfy a union through just one branch.
 function directAnyOf(s: Record<string, unknown>, path: string, kind: unknown): boolean {
   return (
@@ -665,7 +679,11 @@ function enqueueChildren(
       if (count < values.length) {
         state.truncated = true;
       }
-      const directBranch = keyword === 'anyOf' && !context.branch && directAnyOf(s, path, context.kind);
+      const directBranch =
+        keyword === 'anyOf' &&
+        !context.branch &&
+        directAnyOf(s, path, context.kind) &&
+        !hasSerializer(values);
       for (let index = 0; index < count; index += 1) {
         state.stack.push({
           node: values[index],
@@ -714,15 +732,6 @@ function hasUnknownSchemaField(s: Record<string, unknown>, state: Traversal): bo
     }
   }
   return false;
-}
-
-// A custom serializer can replace the value. Do not invoke it or its getter.
-function hasSerializer(value: Record<string, unknown> | readonly unknown[]): boolean {
-  if (!('toJSON' in value)) {
-    return false;
-  }
-  const field = Object.getOwnPropertyDescriptor(value, 'toJSON');
-  return !field || !('value' in field) || typeof field.value === 'function';
 }
 
 function structuredLiteral(value: unknown): boolean {
@@ -796,7 +805,7 @@ function lintReference(
   state: Traversal,
   issue: SchemaIssue,
 ): void {
-  if (typeof ref !== 'string' || !ref.startsWith('#') || path.includes('/anyOf/')) {
+  if (typeof ref !== 'string' || !ref.startsWith('#')) {
     return;
   }
   if ([...schemaFields, 'type', 'anyOf', 'oneOf', 'allOf'].some((key) => schemaField(s, key) !== undefined)) {
@@ -826,15 +835,26 @@ function lintReference(
 
 function lintLeaf(
   s: Record<string, unknown>,
-  path: string,
+  entry: SchemaEntry,
   kind: unknown,
   plain: boolean,
   state: Traversal,
   issue: SchemaIssue,
 ): boolean {
-  // Parsers disagree on reference siblings inside typed anyOf branches.
+  const { path } = entry;
   const ref = schemaField(s, '$ref');
   if (ref !== undefined) {
+    // Only standalone references in direct, untyped anyOf branches are unambiguous.
+    if (path.includes('/anyOf/')) {
+      if (!entry.directBranch) {
+        return true;
+      }
+      for (const key in s) {
+        if (key !== '$ref') {
+          return true;
+        }
+      }
+    }
     lintReference(s, ref, path, state, issue);
     return true;
   }
@@ -852,6 +872,10 @@ function lintLeaf(
 }
 
 function enqueueDefinitions(s: Record<string, unknown>, state: Traversal): void {
+  if (!('$defs' in s) && !('definitions' in s)) {
+    state.definitionNames = new Set();
+    return;
+  }
   // Both reference spellings use $defs when the root provides it.
   const defs = schemaField(s, '$defs');
   const keyword = defs === undefined ? 'definitions' : '$defs';
@@ -864,12 +888,12 @@ function enqueueDefinitions(s: Record<string, unknown>, state: Traversal): void 
 
 function lintNode(
   s: Record<string, unknown>,
-  path: string,
+  entry: SchemaEntry,
   kind: unknown,
-  inUnion: boolean,
   state: Traversal,
   result: Diagnostic[],
 ): void {
+  const { path, inUnion } = entry;
   const issue = (code: string, field: string, allowed: unknown[]) =>
     result.push(diagnostic(code, `${path}/${field}`, allowed, data.schema_source));
   const root = path === '/schema';
@@ -895,7 +919,7 @@ function lintNode(
   if (root) {
     enqueueDefinitions(s, state);
   }
-  if (lintLeaf(s, path, kind, plain, state, issue)) {
+  if (lintLeaf(s, entry, kind, plain, state, issue)) {
     return;
   }
   if (array && !isRecord(schemaField(s, 'items'))) {
@@ -923,7 +947,7 @@ export function lintSchema(schema: unknown): Diagnostic[] {
       active.delete(entry.leave);
       continue;
     }
-    const { node, path, parentType, inUnion = false } = entry;
+    const { node, path, parentType } = entry;
     if (!isRecord(node) || active.has(node) || hasSerializer(node)) {
       continue;
     }
@@ -940,7 +964,7 @@ export function lintSchema(schema: unknown): Diagnostic[] {
       );
     }
     const kind = schemaField(node, 'type');
-    lintNode(node, path, kind === undefined ? parentType : kind, inUnion, state, result);
+    lintNode(node, entry, kind === undefined ? parentType : kind, state, result);
   }
   if (state.truncated) {
     result.push(
