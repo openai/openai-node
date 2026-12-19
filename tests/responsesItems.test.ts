@@ -31,6 +31,22 @@ function isInputCompatibleOutputItem(
 }
 
 describe('responses item types', () => {
+  test('replays a compacted tool update without adding function defaults', () => {
+    const history = [
+      { id: 'cmp_123', type: 'compaction', encrypted_content: 'synthetic' },
+      {
+        id: 'cnfu_123',
+        type: 'configuration_update',
+        tools: { add: [{ definition: { type: 'function', name: 'lookup' } }] },
+      },
+    ] satisfies ResponseOutputItem[];
+
+    expectType<BetaResponseOutputItem[]>(history);
+    expectType<ResponseInputItem[]>(history);
+    expectType<BetaResponseInputItem[]>(history);
+    expect(toResponseInputItems(history)).toEqual(history);
+  });
+
   test('incomplete web search calls are valid stable and beta input and output items', () => {
     const item = {
       id: 'ws_123',

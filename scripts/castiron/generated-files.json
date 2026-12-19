@@ -3,7 +3,7 @@
   "files": {
     "api.md": {
       "mode": "100644",
-      "sha256": "86c3d7712c3ef5b0224db9f8f6420a9026be962aede850d39880bbbaad0e3760"
+      "sha256": "4b76690d59aa2b2d6bfd87dc3d64386487554eab538fdb92faf604b959567def"
     },
     "src/client.ts": {
       "mode": "100644",
@@ -539,7 +539,7 @@
     },
     "src/resources/beta/beta.ts": {
       "mode": "100644",
-      "sha256": "cedc86bd9d956371f0310aa750fc2d558dab38b970ada5426b17323a25efd468"
+      "sha256": "899b2818757e48a428207858ca90230ce40cc121f2f6308867fa4dbedcac9bde"
     },
     "src/resources/beta/chatkit.ts": {
       "mode": "100644",
@@ -563,7 +563,7 @@
     },
     "src/resources/beta/index.ts": {
       "mode": "100644",
-      "sha256": "4387f487b973c1a1ce19d37be683b3129e3c9424f35dee91b26f332491525c6b"
+      "sha256": "0750002b830fe11790998c684e6aeade74bcfb2bd588b9335e57915330741e51"
     },
     "src/resources/beta/responses.ts": {
       "mode": "100644",
@@ -571,7 +571,7 @@
     },
     "src/resources/beta/responses/index.ts": {
       "mode": "100644",
-      "sha256": "cbd0e27074454595e8f2cb5bad5035c79ddb47138f4df159b1a6596171a7628c"
+      "sha256": "32e1ebae813fb3215d64fd9b764f77ff31bf45c5365c8a9797b90ceaaf88f798"
     },
     "src/resources/beta/responses/input-items.ts": {
       "mode": "100644",
@@ -587,7 +587,7 @@
     },
     "src/resources/beta/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "700a6d96a133f7ca6db9ce184a71fbeceb1289262ce4d5ea67f5ad7d32c01d99"
+      "sha256": "3cfc59fb677563136900913e5234b15cade7a8ed453947ac199344a412f82185"
     },
     "src/resources/beta/responses/ws-base.ts": {
       "mode": "100644",
@@ -979,11 +979,11 @@
     },
     "src/resources/responses/_output-item-types.ts": {
       "mode": "100644",
-      "sha256": "ca274d3c3e9e108229a0e9b80b8f721740a37cf79b0d4e35080fd60ba327305e"
+      "sha256": "0008e74b11338d5eff38bcba0db6b6e5ead5d2007242427c26cdf0cc394cb5f6"
     },
     "src/resources/responses/api.md": {
       "mode": "100644",
-      "sha256": "db9509adf99bd28d94e99751658b1c5ba8538484cfe8183d6652a4b21ec1e901"
+      "sha256": "16463cb11d77aa6c308a1c347315389d7db541d4e723471bf8c18b002a0f85c8"
     },
     "src/resources/responses/index.ts": {
       "mode": "100644",
@@ -1003,7 +1003,7 @@
     },
     "src/resources/responses/responses.ts": {
       "mode": "100644",
-      "sha256": "efc705cb9260fd496fc88e0ebbef36e543f4c0cab5ff8326f98b084cac5795e6"
+      "sha256": "fc5142aaa470bb112150f0b104f3102b804970336cd85aba87450165b6d21606"
     },
     "src/resources/responses/ws-base.ts": {
       "mode": "100644",

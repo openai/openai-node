@@ -186,7 +186,7 @@ export class ResponseStream<ParsedT = null>
     options?: ResponseParseOptions,
   ): ResponseStream<ParsedT> {
     const { getTextFormat, requestOptions } = resolveResponseParseOptions(params, options);
-    const runner = new ResponseStream<ParsedT>(Array.isArray(params.tools) ? { tools: params.tools } : {});
+    const runner = new ResponseStream<ParsedT>({});
     runner._run(() =>
       runner._createOrRetrieveResponse(
         client,
