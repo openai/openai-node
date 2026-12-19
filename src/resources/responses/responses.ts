@@ -293,8 +293,9 @@ export interface CompactedResponse {
   object: 'response.compaction';
 
   /**
-   * The compacted list of output items. This is a list of all user messages,
-   * followed by a single compaction item.
+   * The compacted history can include retained messages, tool calls, other output
+   * items, and compaction records. To continue the conversation, pass the entire
+   * array as input in its original order.
    */
   output: Array<ResponseOutputItem>;
 
@@ -730,6 +731,14 @@ export interface CustomTool {
   format?: Shared.CustomToolInputFormat;
 }
 
+export interface CustomToolReference {
+  name: string;
+
+  type: 'custom';
+
+  namespace?: string;
+}
+
 /**
  * A message input to the model with a role indicating instruction following
  * hierarchy. Instructions given with the `developer` or `system` role take
@@ -908,7 +917,45 @@ export interface FunctionTool {
   output_schema?: { [key: string]: unknown } | null;
 }
 
+export interface FunctionToolReference {
+  name: string;
+
+  type: 'function';
+
+  namespace?: string;
+}
+
+export interface HostedToolReference {
+  type:
+    | 'code_interpreter'
+    | 'programmatic_tool_calling'
+    | 'clock'
+    | 'tool_search'
+    | 'file_search'
+    | 'web_search'
+    | 'web_search_preview'
+    | 'web_search_preview_2025_03_11'
+    | 'web_search_2025_08_26'
+    | 'image_generation'
+    | 'computer'
+    | 'computer_use_preview'
+    | 'shell'
+    | 'apply_patch';
+}
+
 export type ImageDetail = 'low' | 'high' | 'auto' | 'original';
+
+export interface IncrementalToolUpdate {
+  /**
+   * Add or update tool definitions, or restore tools by reference.
+   */
+  add?: Array<ToolUpdateEntry>;
+
+  /**
+   * Disable the tools selected by these references.
+   */
+  remove?: Array<ToolReference>;
+}
 
 export interface InlineSkill {
   /**
@@ -1010,6 +1057,17 @@ export namespace McpToolCallError {
   }
 }
 
+export interface McpToolReference {
+  server_label: string;
+
+  type: 'mcp';
+
+  /**
+   * The MCP method name. Omit it to select the entire server.
+   */
+  name?: string;
+}
+
 /**
  * Groups function/custom tools under a shared namespace.
  */
@@ -1074,6 +1132,19 @@ export namespace NamespaceTool {
      */
     strict?: boolean | null;
   }
+}
+
+export interface NamespaceToolReference {
+  name: string;
+
+  type: 'namespace';
+}
+
+export interface ReplaceToolUpdate {
+  /**
+   * Replace the active tools with these entries. An empty array clears all tools.
+   */
+  replace: Array<ToolUpdateEntry>;
 }
 
 /**
@@ -3262,7 +3333,7 @@ export interface ResponseComputerToolCallOutputScreenshot {
 
 /**
  * A configuration update for subsequent responses. Each setting stays in effect
- * until a later update replaces that setting.
+ * until a later update changes it.
  */
 export interface ResponseConfigurationUpdateItem {
   /**
@@ -3284,6 +3355,11 @@ export interface ResponseConfigurationUpdateItem {
    * The text output configuration for subsequent responses.
    */
   text?: ResponseConfigurationUpdateItem.Text;
+
+  /**
+   * The tool changes made by this update.
+   */
+  tools?: ToolUpdate;
 }
 
 export namespace ResponseConfigurationUpdateItem {
@@ -3332,8 +3408,9 @@ export namespace ResponseConfigurationUpdateItem {
 }
 
 /**
- * An update to the conversation's response configuration. Supply reasoning, text,
- * or both. Each setting stays in effect until a later update replaces it.
+ * An update to the conversation's response configuration. Supply one or more of
+ * `reasoning`, `text`, and `tools`. Each setting stays in effect until a later
+ * update changes it.
  */
 export interface ResponseConfigurationUpdateItemParam {
   /**
@@ -3355,6 +3432,16 @@ export interface ResponseConfigurationUpdateItemParam {
    * The text output configuration for subsequent responses.
    */
   text?: ResponseConfigurationUpdateItemParam.Text;
+
+  /**
+   * On supported models, change which tools are available from this point in the
+   * conversation. Use `add` or `remove`, or both for different tools. Use `replace`
+   * on its own. For an existing MCP server, use references to enable or disable
+   * methods. To change the server configuration, declare a new `server_label`. Keep
+   * the top-level `tools` and earlier input items unchanged so the API can reuse the
+   * cached prompt prefix.
+   */
+  tools?: ToolUpdate;
 }
 
 export namespace ResponseConfigurationUpdateItemParam {
@@ -9362,7 +9449,8 @@ export type ResponseOutputItem =
   | ResponseVideoMetadataCall
   | ResponseVideoMetadataCallOutput
   | ResponseVideoReadCall
-  | ResponseVideoReadCallOutput;
+  | ResponseVideoReadCallOutput
+  | ResponseConfigurationUpdateItem;
 
 export namespace ResponseOutputItem {
   export interface Program {
@@ -15344,6 +15432,507 @@ export interface ToolChoiceTypes {
 }
 
 /**
+ * A tool that can be used to generate a response.
+ */
+export type ToolDefinition =
+  | ToolDefinition.Function
+  | FileSearchTool
+  | ComputerTool
+  | ComputerUsePreviewTool
+  | WebSearchTool
+  | ToolDefinition.Mcp
+  | ToolDefinition.CodeInterpreter
+  | ClockTool
+  | ToolDefinition.ProgrammaticToolCalling
+  | ToolDefinition.ImageGeneration
+  | FunctionShellTool
+  | CustomTool
+  | NamespaceTool
+  | ToolSearchTool
+  | WebSearchPreviewTool
+  | ApplyPatchTool
+  | ResponseVideoReadTool;
+
+export namespace ToolDefinition {
+  export interface Function {
+    name: string;
+
+    type: 'function';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+
+    /**
+     * Whether the tool response can be returned asynchronously versus immediately
+     * returned on next response creation.
+     */
+    async?: boolean;
+
+    /**
+     * Whether this function should be deferred and discovered via tool search.
+     */
+    defer_loading?: boolean;
+
+    description?: string | null;
+
+    /**
+     * A JSON Schema describing the JSON value encoded in string outputs for this
+     * function tool. This does not describe content-array outputs.
+     */
+    output_schema?: { [key: string]: unknown } | null;
+
+    parameters?: unknown | null;
+
+    /**
+     * Whether to enforce strict parameter validation. If omitted, Responses attempts
+     * to use strict validation when the schema is compatible, and falls back to
+     * non-strict validation otherwise.
+     */
+    strict?: boolean | null;
+  }
+
+  /**
+   * Give the model access to additional tools via remote Model Context Protocol
+   * (MCP) servers.
+   * [Learn more about MCP](https://developers.openai.com/api/docs/guides/tools-connectors-mcp).
+   */
+  export interface Mcp {
+    /**
+     * A label for this MCP server, used to identify it in tool calls.
+     */
+    server_label: string;
+
+    /**
+     * The type of the MCP tool. Always `mcp`.
+     */
+    type: 'mcp';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+
+    /**
+     * List of allowed tool names or a filter object.
+     */
+    allowed_tools?: Array<string> | Mcp.McpToolFilter | null;
+
+    /**
+     * An OAuth access token that can be used with a remote MCP server, either with a
+     * custom MCP server URL or a service connector. Your application must handle the
+     * OAuth authorization flow and provide the token here.
+     */
+    authorization?: string;
+
+    /**
+     * @deprecated Identifier for service connectors, like those available in ChatGPT.
+     * One of `server_url`, `connector_id`, or `tunnel_id` must be provided. Learn more
+     * about service connectors
+     * [here](https://developers.openai.com/api/docs/guides/tools-connectors-mcp#connectors).
+     *
+     * This field is deprecated for models released after September 1, 2026. Use
+     * `server_url` to connect to a remote MCP server, or `tunnel_id` to connect
+     * through a Secure MCP Tunnel.
+     *
+     * Currently supported `connector_id` values are:
+     *
+     * - Dropbox: `connector_dropbox`
+     * - Gmail: `connector_gmail`
+     * - Google Calendar: `connector_googlecalendar`
+     * - Google Drive: `connector_googledrive`
+     * - Microsoft Teams: `connector_microsoftteams`
+     * - Outlook Calendar: `connector_outlookcalendar`
+     * - Outlook Email: `connector_outlookemail`
+     * - SharePoint: `connector_sharepoint`
+     */
+    connector_id?:
+      | 'connector_dropbox'
+      | 'connector_gmail'
+      | 'connector_googlecalendar'
+      | 'connector_googledrive'
+      | 'connector_microsoftteams'
+      | 'connector_outlookcalendar'
+      | 'connector_outlookemail'
+      | 'connector_sharepoint';
+
+    /**
+     * Whether this MCP tool is deferred and discovered via tool search.
+     */
+    defer_loading?: boolean;
+
+    /**
+     * Optional HTTP headers to send to the MCP server. Use for authentication or other
+     * purposes.
+     */
+    headers?: { [key: string]: string } | null;
+
+    /**
+     * Specify which of the MCP server's tools require approval.
+     */
+    require_approval?: Mcp.McpToolApprovalFilter | 'always' | 'never' | null;
+
+    /**
+     * Optional description of the MCP server, used to provide more context.
+     */
+    server_description?: string;
+
+    /**
+     * The URL for the MCP server. One of `server_url`, `connector_id`, or `tunnel_id`
+     * must be provided.
+     */
+    server_url?: string;
+
+    /**
+     * The Secure MCP Tunnel ID to use instead of a direct server URL. One of
+     * `server_url`, `connector_id`, or `tunnel_id` must be provided.
+     */
+    tunnel_id?: string;
+  }
+
+  export namespace Mcp {
+    /**
+     * A filter object to specify which tools are allowed.
+     */
+    export interface McpToolFilter {
+      /**
+       * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+       * is
+       * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+       * it will match this filter.
+       */
+      read_only?: boolean;
+
+      /**
+       * List of allowed tool names.
+       */
+      tool_names?: Array<string>;
+    }
+
+    /**
+     * Specify which of the MCP server's tools require approval. Can be `always`,
+     * `never`, or a filter object associated with tools that require approval.
+     */
+    export interface McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      always?: McpToolApprovalFilter.Always;
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      never?: McpToolApprovalFilter.Never;
+    }
+
+    export namespace McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Always {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Never {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+    }
+  }
+
+  /**
+   * A tool that runs Python code to help generate a response to a prompt.
+   */
+  export interface CodeInterpreter {
+    /**
+     * The code interpreter container. Can be a container ID or an object that
+     * specifies uploaded file IDs to make available to your code, along with an
+     * optional `memory_limit` setting.
+     */
+    container: string | CodeInterpreter.CodeInterpreterToolAuto;
+
+    /**
+     * The type of the code interpreter tool. Always `code_interpreter`.
+     */
+    type: 'code_interpreter';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+  }
+
+  export namespace CodeInterpreter {
+    /**
+     * Configuration for a code interpreter container. Optionally specify the IDs of
+     * the files to run the code on.
+     */
+    export interface CodeInterpreterToolAuto {
+      /**
+       * Always `auto`.
+       */
+      type: 'auto';
+
+      /**
+       * An optional list of uploaded files to make available to your code.
+       */
+      file_ids?: Array<string>;
+
+      /**
+       * The memory limit for the code interpreter container.
+       */
+      memory_limit?: '1g' | '4g' | '16g' | '64g' | null;
+
+      /**
+       * Network access policy for the container.
+       */
+      network_policy?:
+        | ResponsesAPI.ContainerNetworkPolicyDisabled
+        | ResponsesAPI.ContainerNetworkPolicyAllowlist;
+    }
+  }
+
+  export interface ProgrammaticToolCalling {
+    /**
+     * The type of the tool. Always `programmatic_tool_calling`.
+     */
+    type: 'programmatic_tool_calling';
+  }
+
+  /**
+   * A tool that generates images using the GPT image models.
+   */
+  export interface ImageGeneration {
+    /**
+     * The type of the image generation tool. Always `image_generation`.
+     */
+    type: 'image_generation';
+
+    /**
+     * Whether to generate a new image or edit an existing image. Default: `auto`.
+     */
+    action?: 'generate' | 'edit' | 'auto';
+
+    /**
+     * Allows to set transparency for the background of the generated image(s). Must be
+     * one of `transparent`, `opaque`, or `auto` (default value). When `auto` is used,
+     * the model will automatically determine the best background for the image.
+     *
+     * `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`, including their `2026-09-08`
+     * snapshots, support `opaque` and `transparent` backgrounds. Transparent
+     * backgrounds are available for supported GPT Image models. For `gpt-image-2` and
+     * `gpt-image-2-2026-04-21`, this support is in preview. When using `transparent`,
+     * set the output format to `png` or `webp`.
+     */
+    background?: 'transparent' | 'opaque' | 'auto';
+
+    /**
+     * Computation spent planning the image, independently of rendering quality.
+     * Overrides the outer response's `reasoning.effort` for image generation. When
+     * omitted, inherits a supported outer reasoning effort or uses the image model's
+     * configured default. For SVG output, controls the reference image, not the SVG
+     * author's reasoning.
+     */
+    complexity?: 'low' | 'medium' | 'high';
+
+    /**
+     * Number of GIF frames. Requires `output_format` to be `gif`. Default: 9.
+     */
+    frame_count?: number;
+
+    /**
+     * Duration of each GIF frame in milliseconds, rounded to 10 ms. Requires
+     * `output_format` to be `gif`. Default: 200.
+     */
+    frame_duration_ms?: number;
+
+    /**
+     * Legacy control for matching the style and features of input images. Omit this
+     * parameter for GPT Image 2 and later.
+     */
+    input_fidelity?: 'high' | 'low' | null;
+
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    input_image_mask?: ImageGeneration.InputImageMask;
+
+    /**
+     * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+     * fine detail. The default is `gpt-image-2.6-sunburst`.
+     *
+     * Deprecated values:
+     *
+     * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
+     *   gpt-image-2.6-sunburst or gpt-image-2.6-flare instead.
+     * - "gpt-image-1-mini", "gpt-image-1.5", "chatgpt-image-latest": Announced
+     *   shutdown date: 2026-12-01. See
+     *   https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     * - "gpt-image-2", "gpt-image-2-2026-04-21": Announced shutdown date: 2027-02-10.
+     *   See https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     */
+    model?:
+      | (string & {})
+      | 'gpt-image-1'
+      | 'gpt-image-1-mini'
+      | 'gpt-image-2'
+      | 'gpt-image-2-2026-04-21'
+      | 'gpt-image-2.5-sunburst'
+      | 'gpt-image-2.5-sunburst-2026-09-08'
+      | 'gpt-image-2.5-flare'
+      | 'gpt-image-2.5-flare-2026-09-08'
+      | 'gpt-image-2.6-sunburst'
+      | 'gpt-image-2.6-flare'
+      | 'gpt-image-1.5'
+      | 'chatgpt-image-latest';
+
+    /**
+     * Moderation level for the generated image. Default: `auto`.
+     */
+    moderation?: 'auto' | 'low';
+
+    /**
+     * Compression level for the output image. Default: 100.
+     */
+    output_compression?: number;
+
+    /**
+     * The output format of the generated image. One of `png`, `webp`, `jpeg`, `gif`,
+     * or `svg`. Default: `png`. GIF and SVG output require a model that supports the
+     * selected format. GIF output does not support partial image streaming
+     * (`partial_images` greater than `0`), `input_image_mask`, or custom
+     * `output_compression`. Responses lifecycle events can still be streamed for GIF
+     * output.
+     */
+    output_format?: 'png' | 'webp' | 'jpeg' | 'gif' | 'svg';
+
+    /**
+     * Number of partial images to generate in streaming mode, from 0 (default value)
+     * to 3.
+     */
+    partial_images?: number;
+
+    /**
+     * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+     * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
+     */
+    quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
+
+    /**
+     * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+     * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+     * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+     * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+     * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+     * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+     * 2.5, resolutions above `2560x1440` are experimental.
+     */
+    size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    svg?: ImageGeneration.Svg;
+  }
+
+  export namespace ImageGeneration {
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    export interface InputImageMask {
+      /**
+       * File ID for the mask image.
+       */
+      file_id?: string;
+
+      /**
+       * Base64-encoded mask image.
+       */
+      image_url?: string;
+    }
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    export interface Svg {
+      model?: string;
+
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      reasoning?: Svg.Reasoning | null;
+    }
+
+    export namespace Svg {
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      export interface Reasoning {
+        /**
+         * Controls how much effort the model should spend on reasoning for this request.
+         */
+        effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+      }
+    }
+  }
+}
+
+export interface ToolDefinitionEntry {
+  /**
+   * A tool that can be used to generate a response.
+   */
+  definition: ToolDefinition;
+}
+
+export type ToolReference =
+  | FunctionToolReference
+  | CustomToolReference
+  | NamespaceToolReference
+  | McpToolReference
+  | HostedToolReference;
+
+export interface ToolReferenceEntry {
+  reference: ToolReference;
+}
+
+/**
  * Groups function/custom tools under a shared namespace.
  */
 export interface ToolSearchOutputNamespaceTool {
@@ -15436,6 +16025,10 @@ export interface ToolSearchTool {
    */
   parameters?: unknown | null;
 }
+
+export type ToolUpdate = ReplaceToolUpdate | IncrementalToolUpdate;
+
+export type ToolUpdateEntry = ToolDefinitionEntry | ToolReferenceEntry;
 
 /**
  * This tool searches the web for relevant results to use in a response. Learn more
@@ -16581,17 +17174,24 @@ export declare namespace Responses {
     type ContainerNetworkPolicyDomainSecret as ContainerNetworkPolicyDomainSecret,
     type ContainerReference as ContainerReference,
     type CustomTool as CustomTool,
+    type CustomToolReference as CustomToolReference,
     type EasyInputMessage as EasyInputMessage,
     type FileSearchTool as FileSearchTool,
     type FunctionShellTool as FunctionShellTool,
     type FunctionTool as FunctionTool,
+    type FunctionToolReference as FunctionToolReference,
+    type HostedToolReference as HostedToolReference,
     type ImageDetail as ImageDetail,
+    type IncrementalToolUpdate as IncrementalToolUpdate,
     type InlineSkill as InlineSkill,
     type InlineSkillSource as InlineSkillSource,
     type LocalEnvironment as LocalEnvironment,
     type LocalSkill as LocalSkill,
     type McpToolCallError as McpToolCallError,
+    type McpToolReference as McpToolReference,
     type NamespaceTool as NamespaceTool,
+    type NamespaceToolReference as NamespaceToolReference,
+    type ReplaceToolUpdate as ReplaceToolUpdate,
     type ReplayTool as ReplayTool,
     type Response as Response,
     type ResponseApplyPatchToolCall as ResponseApplyPatchToolCall,
@@ -16781,8 +17381,14 @@ export declare namespace Responses {
     type ToolChoiceOptions as ToolChoiceOptions,
     type ToolChoiceShell as ToolChoiceShell,
     type ToolChoiceTypes as ToolChoiceTypes,
+    type ToolDefinition as ToolDefinition,
+    type ToolDefinitionEntry as ToolDefinitionEntry,
+    type ToolReference as ToolReference,
+    type ToolReferenceEntry as ToolReferenceEntry,
     type ToolSearchOutputNamespaceTool as ToolSearchOutputNamespaceTool,
     type ToolSearchTool as ToolSearchTool,
+    type ToolUpdate as ToolUpdate,
+    type ToolUpdateEntry as ToolUpdateEntry,
     type WebSearchPreviewTool as WebSearchPreviewTool,
     type WebSearchTool as WebSearchTool,
     type ParsedResponseOutputText as ParsedResponseOutputText,

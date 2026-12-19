@@ -78,6 +78,15 @@ class RunnerValidationError extends OpenAIError {
   override name = 'RunnerValidationError';
 }
 
+// Retry policy and local dispatch use the tools registered at the start of the run.
+function rejectToolUpdate(item: ResponseInputItem | ResponseOutputItem): void {
+  if (item.type === 'configuration_update' && hasOwn(item, 'tools')) {
+    throw new RunnerValidationError(
+      'ResponsesToolRunner does not support tool updates. Use responses.create instead.',
+    );
+  }
+}
+
 function isServerOutput(item: ResponseInputItem | ResponseOutputItem): item is ServerOutput {
   return (
     hasOwn(item, 'type') && item.type !== undefined && item.type !== null && hasOwn(serverOutputs, item.type)
@@ -119,8 +128,16 @@ function isTimingTimestamp(value: unknown): boolean {
   return Number.isFinite(time) && new Date(time).toISOString().startsWith(day);
 }
 
-function isTimingItem(item: ResponseInputItem | ResponseOutputItem) {
-  return item.type === 'reasoning_deadline' || item.type === 'current_time_reminder';
+function isNonExecutableOutput(item: ResponseOutputItem) {
+  return (
+    item.type === 'message' ||
+    item.type === 'reasoning' ||
+    item.type === 'reasoning_deadline' ||
+    item.type === 'current_time_reminder' ||
+    item.type === 'compaction' ||
+    item.type === 'configuration_update' ||
+    isServerOutput(item)
+  );
 }
 
 function isNativeTimingItem(
@@ -715,7 +732,10 @@ export class ResponsesToolRunnerError extends OpenAIError {
   }
 }
 
-/** Bounded Responses loop supporting structured browser tools, native computer actions and functions. */
+/**
+ * Bounded Responses loop supporting structured browser tools, native computer actions and functions.
+ * The registered tools stay fixed during a run. Use responses.create for inline tool updates.
+ */
 export class ResponsesToolRunner {
   private readonly lifecycle = new RunnerLifecycle();
   private readonly functions = new Map<string, RegisteredRunnerFunction>();
@@ -1168,6 +1188,13 @@ export class ResponsesToolRunner {
         }
         break;
       }
+      case 'configuration_update': {
+        if (!hasOwn(item, 'id') || typeof item.id !== 'string') {
+          throw new RunnerValidationError('Response configuration update requires an ID before replay.');
+        }
+        validateResponseConfigurationUpdate(item);
+        break;
+      }
       case 'compaction': {
         if (
           !(['id', 'encrypted_content'] as const).every(
@@ -1333,13 +1360,7 @@ export class ResponsesToolRunner {
       );
       return;
     }
-    if (
-      item.type === 'message' ||
-      item.type === 'reasoning' ||
-      isTimingItem(item) ||
-      item.type === 'compaction' ||
-      isServerOutput(item)
-    ) {
+    if (isNonExecutableOutput(item)) {
       return;
     }
     if (item.type !== 'computer_call' && item.type !== 'function_call') {
@@ -2320,6 +2341,10 @@ export class ResponsesToolRunner {
   ) {
     const config = options.ledger;
     if (!config) {
+      // Ledger history already rejects tool changes when validating a fresh or resumed boundary.
+      for (const item of input) {
+        rejectToolUpdate(item);
+      }
       const attempted: string[] = [];
       const completed: string[] = [];
       return {
@@ -2813,6 +2838,7 @@ export class ResponsesToolRunner {
       throw error;
     }
     for (const item of pending) {
+      rejectToolUpdate(item);
       ResponsesToolRunner.validateSelection(item, selection, tools);
     }
     await this.validateResponseCalls(pending, eager, attempted, history, ledger, record, tools);
@@ -2951,6 +2977,7 @@ export class ResponsesToolRunner {
     } else {
       item = structuredClone(raw);
     }
+    rejectToolUpdate(item);
     if (ledger) {
       ledger.pending_items.push(ledgerCopy(item));
       if (ledger.pending_items.length === 1 || isServerOutput(item)) {

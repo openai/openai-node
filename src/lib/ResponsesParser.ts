@@ -1,14 +1,19 @@
 import { OpenAIError } from '../error';
-import type { RequestOptions } from '../internal/request-options';
-import { hasOwn, isObj } from '../internal/utils/values';
+import { buildHeaders } from '../internal/headers';
+import { FallbackEncoder, observeJSONRequestBody, type RequestOptions } from '../internal/request-options';
+import { decodeUTF8 } from '../internal/utils/bytes';
+import { hasOwn, isObj, safeJSON } from '../internal/utils/values';
 import type { ChatCompletionTool } from '../resources/chat/completions';
 import type {
   FunctionTool,
+  IncrementalToolUpdate,
   NamespaceTool,
   ParsedContent,
   ParsedResponse,
   ParsedResponseFunctionToolCall,
   ParsedResponseOutputItem,
+  ReplaceToolUpdate,
+  ReplayTool,
   Response,
   ResponseCreateParamsBase,
   ResponseCreateParamsNonStreaming,
@@ -17,6 +22,8 @@ import type {
   ResponseInputItem,
   ResponseTextConfig,
   Tool,
+  ToolDefinition,
+  ToolReference,
 } from '../resources/responses/responses';
 import { isParseableResponseFormat, parseResponseFormatContent } from '../lib/parser';
 import type { AutoParseableTextFormat } from '../lib/parser';
@@ -148,36 +155,150 @@ function effectiveTextFormat(
   return parseAs ?? (isTextFormat(format) ? format : null);
 }
 
-/** Strip local options before sending and resolve the format against the prepared request body. */
+// The text selector already travels from the request serializer to both completion paths.
+// Carry the tool selection on that same per-attempt object without changing its public type.
+const capturedTools = Symbol('response function parsers');
+
+type FunctionInput = TextConfigParams & { tools?: ParseableToolsParams | undefined };
+
+function hasSerializer(
+  item: ResponseInputItem,
+): item is ResponseInputItem & { toJSON(key: string): ResponseInputItem | null } {
+  return 'toJSON' in item && typeof item.toJSON === 'function';
+}
+
+// Project the local history once without reading messages. Keep text separate
+// so unrelated configuration edits cannot invalidate a prepared tool parser.
+function parserHistory({ tools, input, text }: FunctionInput) {
+  const changes: ResponseInputItem[] = [];
+  const formats: ResponseInputItem[] = [];
+  if (Array.isArray(input)) {
+    for (const [index, original] of input.entries()) {
+      const item = hasSerializer(original) ? original.toJSON(String(index)) : original;
+      if (!item) {
+        continue;
+      }
+      const { type } = item;
+      if (type === 'configuration_update') {
+        const { tools: update, text: format } = item;
+        if (update) {
+          changes.push({ type, tools: update });
+        }
+        if (format) {
+          formats.push({ type, text: format });
+        }
+      } else if (type === 'additional_tools' && item.role === 'developer') {
+        changes.push({ type, role: 'developer', tools: item.tools });
+      }
+    }
+  }
+  return { functions: { tools, input: changes }, format: { text, input: formats } };
+}
+
+function isJSONObjectText(value: RequestOptions['body']): value is string {
+  return typeof value === 'string' && value.trimStart().startsWith('{');
+}
+
+// Signing hooks may send JSON directly. Never consume a request stream or
+// mistake an opaque body for a request that explicitly cleared its tools.
+async function preparedJSON(body: RequestOptions['body']): Promise<ResponseCreateParamsBase | undefined> {
+  let raw = body;
+  if (typeof Blob !== 'undefined' && body instanceof Blob) {
+    raw = await body.text();
+  } else if (ArrayBuffer.isView(body)) {
+    raw = decodeUTF8(new Uint8Array(body.buffer, body.byteOffset, body.byteLength));
+  } else if (body instanceof ArrayBuffer) {
+    raw = decodeUTF8(new Uint8Array(body));
+  }
+  if (!isJSONObjectText(raw)) {
+    return;
+  }
+  const decoded: unknown = safeJSON(raw);
+  return isObj(decoded) ? decoded : undefined;
+}
+
+function toolHistory(body: FunctionInput) {
+  return JSON.stringify(parserHistory(body).functions);
+}
+
+/** Strip local options and capture the parsers selected by each prepared request. */
 export function resolveResponseParseOptions(params: TextConfigParams, options?: ResponseParseOptions) {
   const parseAs = options && hasOwn(options, 'parseAs') ? options.parseAs : undefined;
+  const replay = 'response_id' in params ? parserHistory(params) : undefined;
   // Reject a visible plain-text reset before making the request.
   if (parseAs != null) {
-    effectiveTextFormat({ body: params }, parseAs);
+    effectiveTextFormat({ body: replay?.format ?? params }, parseAs);
   }
   const requestOptions: ResponseParseOptions = { ...options };
   delete requestOptions.parseAs;
-  // Undefined means no body was serialized (e.g. a custom stream transport).
-  // Null means this particular request intentionally has no text parser.
-  let captured: ResponseParserTextFormat | undefined;
+  function select(prepared: RequestOptions, functions?: FunctionScopes) {
+    const format = effectiveTextFormat(prepared, parseAs);
+    return {
+      type: format?.type ?? 'text',
+      $brand: format && '$brand' in format ? format.$brand : undefined,
+      $parseRaw: format && '$parseRaw' in format ? format.$parseRaw : undefined,
+      [capturedTools]: functions ?? activeFunctions(isObj(prepared.body) ? prepared.body : {}),
+    };
+  }
+  if (replay) {
+    // A resumed stream has no POST body. Run the same observer over just
+    // the tool history so nested toJSON methods and local parsers both apply.
+    const history = replay.functions;
+    let functions: FunctionScopes | undefined;
+    observeFunctionTools(history, history, (selected) => {
+      functions = selected;
+    });
+    FallbackEncoder({ body: history, headers: buildHeaders([]) });
+    const format = select({ body: replay.format }, functions);
+    return { getTextFormat: (_prepared: RequestOptions): ResponseParserTextFormat => format, requestOptions };
+  }
+  // A preparation hook can replace input or tools on the original request.
+  // Keep the declarations for matching copies without invoking request getters.
+  const original: FunctionInput = {
+    input: Object.getOwnPropertyDescriptor(params, 'input')?.value,
+    tools: Object.getOwnPropertyDescriptor(params, 'tools')?.value,
+  };
+  let captured: ReturnType<typeof select> | undefined;
+  let serialized: { functions: FunctionScopes; declarations: FunctionInput } | undefined;
+  let encoded: RequestOptions['body'];
   requestOptions.__metadata = {
     ...options?.__metadata,
-    captureResponseParser(prepared: RequestOptions) {
-      const format = effectiveTextFormat(prepared, parseAs);
-      const selector =
-        format === null
-          ? null
-          : {
-              type: format.type,
-              $brand: '$brand' in format ? format.$brand : undefined,
-              $parseRaw: '$parseRaw' in format ? format.$parseRaw : undefined,
-            };
-      captured = selector;
+    observeResponseParser(body: ResponseCreateParamsBase) {
+      serialized = undefined;
+      observeFunctionTools(body, original, (functions, declarations) => {
+        serialized = { functions, declarations };
+      });
+    },
+    captureResponseParser(prepared: RequestOptions, body: RequestOptions['body']) {
+      encoded = body;
+      captured = select(prepared, serialized?.functions ?? activeFunctions(params));
+    },
+    async finalizeResponseParser(body: RequestOptions['body']) {
+      // Only decode when the normal serializer was skipped or a hook replaced its output.
+      if (!serialized || body !== encoded) {
+        const wire = await preparedJSON(body);
+        const previous = serialized && wire ? await preparedJSON(encoded) : undefined;
+        if (wire && (!previous || toolHistory(wire) !== toolHistory(previous))) {
+          if (serialized && previous) {
+            useEncodedToolFields(serialized.declarations, previous);
+          }
+          // Match against what prepareOptions actually sent, including parsers
+          // it introduced. A later replacement must still select its own parser.
+          const functions = activeFunctions(wire, serialized?.declarations ?? original);
+          if (captured) {
+            captured[capturedTools] = functions;
+          } else {
+            captured = select({ body: params }, functions);
+          }
+        }
+      }
+      encoded = undefined;
+      serialized = undefined;
     },
   };
   return {
-    getTextFormat: (prepared: RequestOptions) =>
-      captured === undefined ? effectiveTextFormat(prepared, parseAs) : captured,
+    // Custom transports can skip request serialization.
+    getTextFormat: (prepared: RequestOptions): ResponseParserTextFormat => captured ?? select(prepared),
     requestOptions,
   };
 }
@@ -246,10 +367,13 @@ export function parseResponse<
   format = effectiveTextFormat({ body: params }),
 ): ParsedResponse<ParsedT> {
   const shouldParse = !response.status || response.status === 'completed';
+  let functions: FunctionScopes | undefined;
   const output: ParsedResponseOutputItem<ParsedT>[] = response.output.map(
     (item): ParsedResponseOutputItem<ParsedT> => {
       if (item.type === 'function_call') {
-        return shouldParse ? parseToolCall(params, item) : { ...item, parsed_arguments: null };
+        return shouldParse
+          ? parseToolCall((functions ??= selectedFunctions(params, format)), item)
+          : { ...item, parsed_arguments: null };
       }
       if (item.type === 'message') {
         const content: ParsedContent<ParsedT>[] = item.content.map((content) => {
@@ -313,18 +437,14 @@ export function hasAutoParseableInput(
     return true;
   }
 
-  return (
-    Array.isArray(params.tools) &&
-    params.tools.some(
-      (tool) =>
-        isAutoParsableTool(tool) ||
-        (tool.type === 'function' && tool.strict === true) ||
-        (tool.type === 'namespace' &&
-          tool.tools.some(
-            (nested) => nested.type === 'function' && (isAutoParsableTool(nested) || nested.strict === true),
-          )),
-    )
-  );
+  for (const scope of selectedFunctions(params, format).values()) {
+    for (const tool of scope.values()) {
+      if (isAutoParsableTool(tool) || tool.strict === true) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /** Type-level details used to infer a Responses API function tool's parser and callback. */
@@ -395,38 +515,510 @@ export function isAutoParsableTool(tool: any): tool is AutoParseableResponseTool
   return tool?.['$brand'] === 'auto-parseable-tool';
 }
 
-function getInputToolByName(
-  input_tools: Tool[],
-  name: string,
-  namespace?: string,
-): FunctionTool | NamespaceTool.Function | undefined {
-  for (const tool of input_tools) {
-    if (namespace == null) {
-      if (tool.type === 'function' && tool.name === name) {
-        return tool;
-      }
-    } else if (tool.type === 'namespace' && tool.name === namespace) {
-      return tool.tools.find(
-        (nested): nested is NamespaceTool.Function => nested.type === 'function' && nested.name === name,
-      );
-    }
+type SerializedToolFields = {
+  [key: string]:
+    | string
+    | boolean
+    | SerializedToolFields
+    | SerializedToolFields[]
+    | NamespaceTool.Function['parameters']
+    | AutoParseableResponseTool<ToolOptions>['$parseRaw'];
+};
+
+const toolLists = new Set(['tools', 'input', 'add', 'remove', 'replace']);
+const toolObjects = new Set(['tools', 'definition', 'reference']);
+
+function isToolField(
+  key: string,
+  value: unknown,
+): value is string | boolean | NamespaceTool.Function['parameters'] {
+  if (value === null) {
+    return ['strict', 'parameters', 'description', 'allowed_callers', 'output_schema'].includes(key);
   }
-  // Hosted discovery exposes a deferred top-level function under its own name.
-  // A declared namespace above owns that identity, even if it has no matching function.
-  if (namespace === name) {
-    return input_tools.find(
-      (tool): tool is FunctionTool =>
-        tool.type === 'function' && tool.name === name && tool.defer_loading === true,
-    );
+  if (key === 'parameters' || key === 'output_schema') {
+    return isObj(value);
   }
-  return undefined;
+  if (key === 'allowed_callers') {
+    return Array.isArray(value);
+  }
+  if (key === 'strict' || key === 'defer_loading' || key === 'async') {
+    return typeof value === 'boolean';
+  }
+  return (
+    (key === 'type' || key === 'name' || key === 'namespace' || key === 'role' || key === 'description') &&
+    typeof value === 'string'
+  );
 }
 
-function parseToolCall<Params extends ResponseCreateParamsBase>(
-  params: Params,
+// Remember the source of each snapshot. A tool can appear in several places,
+// and the same parser callback can depend on different receivers.
+const originalTool = Symbol('original function tool');
+type LocalTool = NonNullable<ReturnType<typeof localTool>> & { [originalTool]?: object };
+
+function parserIdentity(tool: LocalTool) {
+  return isAutoParsableTool(tool) ? (tool[originalTool] ?? tool) : undefined;
+}
+
+// Follow the serializer's values after toJSON. Keep schema references only
+// while checking whether a copied declaration still matches its local parser.
+function observeFunctionTools(
+  body: FunctionInput,
+  original: FunctionInput,
+  capture: (functions: FunctionScopes, declarations: FunctionInput) => void,
+) {
+  const request: SerializedToolFields = {};
+  const frames = new WeakMap<object, SerializedToolFields | SerializedToolFields[]>();
+  let started = false;
+  const stop = observeJSONRequestBody(body, {
+    value(holder, key, value) {
+      if (!started) {
+        started = true;
+        if (isObj(value)) {
+          frames.set(value, request);
+        }
+        return;
+      }
+      const parent = frames.get(holder);
+      if (!parent) {
+        return;
+      }
+      if (Array.isArray(parent)) {
+        if (isObj(value)) {
+          const item = {};
+          frames.set(value, item);
+          parent.push(item);
+        }
+        return;
+      }
+      if (parent === request && ((key !== 'input' && key !== 'tools') || !Array.isArray(value))) {
+        return;
+      }
+      if (toolLists.has(key) && Array.isArray(value)) {
+        const items: SerializedToolFields[] = [];
+        frames.set(value, items);
+        parent[key] = items;
+      } else if (toolObjects.has(key) && isObj(value)) {
+        const item = {};
+        frames.set(value, item);
+        parent[key] = item;
+      } else if (isToolField(key, value)) {
+        parent[key] = value;
+        if (key === 'type' && value === 'function') {
+          Object.assign(parent, { [originalTool]: holder });
+          if (isAutoParsableTool(holder)) {
+            parent['$brand'] = holder.$brand;
+            parent['$parseRaw'] = holder.$parseRaw.bind(holder);
+          }
+        }
+      }
+    },
+    complete() {
+      stop();
+      capture(activeFunctions(request, original), request);
+    },
+  });
+  // Serialization is synchronous. Also detach if it throws or the transport uses an opaque body.
+  queueMicrotask(stop);
+}
+
+type FunctionScope = Map<string, NamespaceTool.Function>;
+type FunctionScopes = Map<string | undefined, FunctionScope>;
+
+function selectedFunctions(
+  params: ResponseCreateParamsBase,
+  format: (ResponseParserTextFormat & { [capturedTools]?: FunctionScopes }) | null,
+): FunctionScopes {
+  return format?.[capturedTools] ?? activeFunctions(params);
+}
+
+// A spread or structured clone drops the non-enumerable Zod callback. Only
+// recover it from the same declaration, never from another same-name update.
+function localTool(body: RequestOptions['body'], ...path: PropertyKey[]) {
+  let source = body;
+  for (const key of path) {
+    if (source == null) {
+      return;
+    }
+    source = Object.getOwnPropertyDescriptor(source, key)?.value;
+  }
+  return isObj(source) ? source : undefined;
+}
+
+// A hook can insert entries into any tool list. Read stored declarations
+// without running request getters again. References have no local parser.
+function* localDeclarations(
+  tools: ParseableToolsParams | NamespaceTool['tools'] | ReplaceToolUpdate['replace'] | undefined,
+  wrapped = false,
+) {
+  if (!Array.isArray(tools)) {
+    return;
+  }
+  for (let i = 0; i < tools.length; i += 1) {
+    const tool = wrapped ? localTool(tools, i, 'definition') : localTool(tools, i);
+    const type = tool && Object.getOwnPropertyDescriptor(tool, 'type')?.value;
+    const name = tool && Object.getOwnPropertyDescriptor(tool, 'name')?.value;
+    if (tool && (type === 'function' || type === 'namespace') && isToolField('name', name)) {
+      yield { key: `${type}:${name}`, type, tool };
+    }
+  }
+}
+
+function uniqueLocalTools(tools: ParseableToolsParams | NamespaceTool['tools'] | undefined) {
+  const locals = new Map<string, ReturnType<typeof localTool>>();
+  for (const { key, tool } of localDeclarations(tools)) {
+    locals.set(key, locals.has(key) ? undefined : tool);
+  }
+  return locals;
+}
+
+// A preparation hook may move a declaration between tools and input.
+function functionDeclarations({ tools: topLevel, input }: FunctionInput) {
+  const groups = new Map<string, LocalTool[]>();
+  function add(identity: string, tool: LocalTool) {
+    const group = groups.get(identity) ?? [];
+    group.push(tool);
+    groups.set(identity, group);
+  }
+  function collect(declarations: ReturnType<typeof localDeclarations>) {
+    for (const { key, type, tool } of declarations) {
+      if (type === 'function') {
+        add(key, tool);
+        continue;
+      }
+      // A namespace member keeps its validator across description, sibling, and operation edits.
+      const members = Object.getOwnPropertyDescriptor(tool, 'tools')?.value;
+      for (const member of localDeclarations(members)) {
+        add(JSON.stringify([key, member.key]), member.tool);
+      }
+    }
+  }
+
+  for (let i = 0; Array.isArray(input) && i < input.length; i += 1) {
+    const item = localTool(input, i);
+    const tools = item && Object.getOwnPropertyDescriptor(item, 'tools')?.value;
+    if (!item || !tools) {
+      continue;
+    }
+    const type = Object.getOwnPropertyDescriptor(item, 'type')?.value;
+    let operation: 'add' | 'replace' | 'developer';
+    if (type === 'configuration_update') {
+      operation = Object.getOwnPropertyDescriptor(tools, 'replace')?.value === undefined ? 'add' : 'replace';
+    } else if (
+      type === 'additional_tools' &&
+      Object.getOwnPropertyDescriptor(item, 'role')?.value === 'developer'
+    ) {
+      operation = 'developer';
+    } else {
+      continue;
+    }
+    const entries =
+      operation === 'developer' ? tools : Object.getOwnPropertyDescriptor(tools, operation)?.value;
+    collect(localDeclarations(entries, operation !== 'developer'));
+  }
+  const inline = new Set(groups.keys());
+  collect(localDeclarations(topLevel));
+  return { groups, inline };
+}
+
+// Both views describe the same pre-hook JSON, so each name's occurrences still
+// line up. Keep the observer's local parsers, but never re-run nested serializers.
+function useEncodedToolFields(observed: FunctionInput, encoded: FunctionInput) {
+  const snapshots = functionDeclarations(encoded).groups;
+  for (const [key, tools] of functionDeclarations(observed).groups) {
+    const group = snapshots.get(key);
+    for (const [index, tool] of tools.entries()) {
+      const snapshot = group?.[index];
+      if (snapshot) {
+        for (const field of ['parameters', 'output_schema', 'allowed_callers']) {
+          tool[field] = snapshot[field];
+        }
+      }
+    }
+  }
+}
+
+// Visit each object in the serialized snapshot once. Sort only its own keys,
+// keeping arrays in order and avoiding additional getter or serializer calls.
+function schemaKey(value: SerializedToolFields | NamespaceTool.Function['parameters']) {
+  const json = JSON.stringify(value);
+  if (json === undefined) {
+    return json;
+  }
+  return JSON.stringify(JSON.parse(json), (_key, item) => {
+    if (!isObj(item)) {
+      return item;
+    }
+    const keys = Object.keys(item);
+    if (keys.length < 2) {
+      return item;
+    }
+    keys.sort();
+    return Object.fromEntries(keys.map((key) => [key, item[key]]));
+  });
+}
+
+// Two functions can share a schema but use different local refinements.
+// Compare their declared fields, excluding parser metadata and serializers.
+function declarationKey(tool: LocalTool) {
+  const fields: SerializedToolFields = {};
+  for (const key of [
+    'description',
+    'parameters',
+    'strict',
+    'defer_loading',
+    'async',
+    'allowed_callers',
+    'output_schema',
+  ]) {
+    const value = Object.getOwnPropertyDescriptor(tool, key)?.value;
+    if (isToolField(key, value)) {
+      fields[key] = value;
+    }
+  }
+  return schemaKey(fields);
+}
+
+function rejectAmbiguousToolCall(): never {
+  throw new OpenAIError(
+    'Ambiguous tool call. Cannot match identical tool definitions to an argument parser. Preserve the original tool objects when preparing the request.',
+  );
+}
+
+function matchDeclarations(declarations: LocalTool[], tools: LocalTool[]) {
+  const matches = new Map<
+    string,
+    { source: LocalTool; count: number; ambiguous: boolean; copies: LocalTool[] }
+  >();
+  for (const source of declarations) {
+    const id = declarationKey(source);
+    const match = matches.get(id);
+    if (match) {
+      match.count += 1;
+      match.ambiguous ||= parserIdentity(match.source) !== parserIdentity(source);
+    } else {
+      matches.set(id, { source, count: 1, ambiguous: false, copies: [] });
+    }
+  }
+  for (const tool of tools) {
+    matches.get(declarationKey(tool))?.copies.push(tool);
+  }
+  return matches.values();
+}
+
+function resolveFunctionParsers(request: FunctionInput, original?: FunctionInput) {
+  if (!original || (!Array.isArray(original.input) && !Array.isArray(request.input))) {
+    return withLocalParser;
+  }
+  const locals = new WeakMap<object, ReturnType<typeof localTool>>();
+  const sources = functionDeclarations(original);
+  const targets = functionDeclarations(request);
+  // Leave purely top-level tools to the existing unique-name lookup.
+  for (const key of new Set([...sources.inline, ...targets.inline])) {
+    const tools = targets.groups.get(key);
+    const declarations = sources.groups.get(key);
+    if (!tools || !declarations || tools.every(isAutoParsableTool)) {
+      continue;
+    }
+    if (declarations.length === 1 && tools.length === 1 && tools[0]) {
+      locals.set(tools[0], declarations[0]);
+      continue;
+    }
+    // An unmatched or intact plain tool must not inherit the previous top-level parser.
+    for (const tool of tools) {
+      locals.set(tool, undefined);
+    }
+    const intact = new Set<object>(declarations);
+    for (const { source, count, ambiguous, copies } of matchDeclarations(declarations, tools)) {
+      // An extra copy could be a new plain definition or a clone of a parsed tool.
+      const reject = ambiguous || (copies.length > count && isAutoParsableTool(source));
+      for (const tool of copies) {
+        if (intact.has(tool[originalTool] ?? tool) || isAutoParsableTool(tool)) {
+          continue;
+        }
+        if (reject) {
+          // Defer the error until the response actually calls this function.
+          Object.assign(tool, { $brand: 'auto-parseable-tool', $parseRaw: rejectAmbiguousToolCall });
+        } else {
+          locals.set(tool, source);
+        }
+      }
+    }
+  }
+  return (tool: NamespaceTool.Function, topLevel?: ReturnType<typeof localTool>) =>
+    withLocalParser(tool, locals.has(tool) ? locals.get(tool) : topLevel);
+}
+
+function withLocalParser(tool: NamespaceTool.Function, local?: ReturnType<typeof localTool>) {
+  if (isAutoParsableTool(tool) || !isAutoParsableTool(local) || local.name !== tool.name) {
+    return tool;
+  }
+  // The serializer already read accessors. Only compare locally stored flags.
+  for (const key of ['strict', 'defer_loading'] as const) {
+    const flag = Object.getOwnPropertyDescriptor(local, key);
+    if (!flag?.get && flag?.value !== tool[key]) {
+      return tool;
+    }
+  }
+  if (local.parameters !== tool.parameters && schemaKey(local.parameters) !== schemaKey(tool.parameters)) {
+    return tool;
+  }
+  // Only detached serializer snapshots and decoded JSON have a local source.
+  // Keep a recovered parser on that declaration for subsequent hook edits.
+  return Object.assign(tool, {
+    [originalTool]: local,
+    $brand: local.$brand,
+    $parseRaw: local.$parseRaw.bind(local),
+  });
+}
+
+// Keep disabled definitions available for later references. Only the active set
+// participates in parsing, and neither map mutates the request or copies branded tools.
+function activeFunctions({ tools, input }: FunctionInput, original?: FunctionInput): FunctionScopes {
+  const known: FunctionScopes = new Map();
+  const active: FunctionScopes = new Map();
+  const resolveParser = resolveFunctionParsers({ tools, input }, original);
+  // Defer removals until replay ends. Restoring a namespace then only has
+  // to forget its pending removals, even for a large catalog.
+  const removed = new WeakMap<FunctionScope, Set<string>>();
+
+  function setFunction(scopes: FunctionScopes, tool: NamespaceTool.Function, namespace?: string) {
+    let scope = scopes.get(namespace);
+    if (!scope) {
+      scope = new Map();
+      scopes.set(namespace, scope);
+    }
+    scope.set(tool.name, tool);
+    removed.get(scope)?.delete(tool.name);
+  }
+
+  function define(tool: Tool | ToolDefinition | ReplayTool, local?: ReturnType<typeof localTool>) {
+    if (tool.type === 'function') {
+      const selected = resolveParser(tool, local);
+      setFunction(known, selected);
+      setFunction(active, selected);
+    } else if (tool.type === 'namespace') {
+      const functions = new Map<string, NamespaceTool.Function>();
+      if (!Array.isArray(tool.tools)) {
+        return;
+      }
+      const members =
+        local && Object.getOwnPropertyDescriptor(local, 'name')?.value === tool.name
+          ? Object.getOwnPropertyDescriptor(local, 'tools')?.value
+          : undefined;
+      const sources = uniqueLocalTools(members);
+      for (const nested of tool.tools) {
+        if (nested.type === 'function' && !functions.has(nested.name)) {
+          functions.set(nested.name, resolveParser(nested, sources.get(`function:${nested.name}`)));
+        }
+      }
+      known.set(tool.name, functions);
+      active.set(tool.name, functions);
+    }
+  }
+
+  function remove(refs?: ToolReference[]) {
+    for (const ref of refs ?? []) {
+      if (ref.type === 'function') {
+        const scope = active.get(ref.namespace);
+        if (scope?.has(ref.name)) {
+          const names = removed.get(scope) ?? new Set<string>();
+          names.add(ref.name);
+          removed.set(scope, names);
+        }
+      }
+      if (ref.type === 'namespace') {
+        active.delete(ref.name);
+      }
+    }
+  }
+
+  function restore(ref: ToolReference) {
+    if (ref.type === 'function') {
+      const tool = known.get(ref.namespace)?.get(ref.name);
+      if (tool) {
+        setFunction(active, tool, ref.namespace);
+      }
+    } else if (ref.type === 'namespace') {
+      const functions = known.get(ref.name);
+      if (functions) {
+        removed.delete(functions);
+        active.set(ref.name, functions);
+      }
+    }
+  }
+
+  function defineTopLevel() {
+    if (!Array.isArray(tools)) {
+      return;
+    }
+    const locals = uniqueLocalTools(original?.tools);
+    // The first matching declaration wins in the top-level array.
+    for (let i = tools.length - 1; i >= 0; i -= 1) {
+      const tool = tools[i];
+      if (tool?.type === 'function' || tool?.type === 'namespace') {
+        const key = `${tool.type}:${tool.name}`;
+        define(tool, locals.get(key));
+        locals.delete(key);
+      }
+    }
+  }
+
+  defineTopLevel();
+  if (Array.isArray(input)) {
+    for (const item of input) {
+      if (item.type === 'additional_tools' && item.role === 'developer' && Array.isArray(item.tools)) {
+        for (const tool of item.tools) {
+          define(tool);
+        }
+        continue;
+      }
+      if (item.type !== 'configuration_update' || !item.tools) {
+        continue;
+      }
+      // JSON omits undefined properties. Only a supplied replacement clears the active set.
+      const update: IncrementalToolUpdate & Partial<ReplaceToolUpdate> = item.tools;
+      if (update.replace === undefined) {
+        remove(update.remove);
+      } else {
+        active.clear();
+      }
+      const operation = update.replace === undefined ? 'add' : 'replace';
+      for (const entry of update[operation] ?? []) {
+        if ('definition' in entry && entry.definition !== undefined) {
+          define(entry.definition);
+        } else if ('reference' in entry) {
+          restore(entry.reference);
+        }
+      }
+    }
+  }
+  for (const scope of active.values()) {
+    for (const name of removed.get(scope) ?? []) {
+      scope.delete(name);
+    }
+  }
+  return active;
+}
+
+function getInputToolByName(
+  tools: FunctionScopes,
+  { name, namespace }: ResponseFunctionToolCall,
+): NamespaceTool.Function | undefined {
+  const scope = tools.get(namespace ?? undefined);
+  // Hosted discovery exposes a deferred top-level function under its own name.
+  // A declared namespace owns that identity, even if it has no matching function.
+  if (!scope && namespace === name) {
+    const top = tools.get(undefined)?.get(name);
+    return top?.defer_loading ? top : undefined;
+  }
+  return scope?.get(name);
+}
+
+function parseToolCall(
+  tools: FunctionScopes,
   toolCall: ResponseFunctionToolCall,
 ): ParsedResponseFunctionToolCall {
-  const inputTool = getInputToolByName(params.tools ?? [], toolCall.name, toolCall.namespace);
+  const inputTool = getInputToolByName(tools, toolCall);
 
   // oxlint-disable-next-line anti-slop/no-known-value-widening -- Parsing replaces the initial null with an arbitrary caller-parser result, so unknown is required.
   let parsedArguments: unknown = null;
@@ -454,7 +1046,7 @@ export function shouldParseToolCall(
     return false;
   }
 
-  const inputTool = getInputToolByName(params.tools ?? [], toolCall.name, toolCall.namespace);
+  const inputTool = getInputToolByName(activeFunctions(params), toolCall);
   return isAutoParsableTool(inputTool) || inputTool?.strict || false;
 }
 

@@ -2,7 +2,7 @@ import OpenAI from 'openai';
 import { ResponsesToolRunner } from 'openai/helpers/responses-tool-runner';
 import type { ResponsesRunnerCheckpoint } from 'openai/helpers/responses-tool-runner';
 import type { ResponseCreateParamsNonStreaming } from 'openai/resources/responses/responses';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 const now = '2026-12-09T12:34:56.123456789Z';
 const cutoff = '2026-12-10T12:34:56.123456789Z';
@@ -123,6 +123,98 @@ const renewal = {
   type: 'configuration_update',
   reasoning: { experimental: { persistent: { deadline: '24h' } } },
 } as const;
+
+const mcp = {
+  definition: { type: 'mcp', server_label: 'demo', server_url: 'https://example.invalid/mcp' },
+} as const;
+
+test.each([
+  { add: [mcp] },
+  { replace: [mcp] },
+  { remove: [{ type: 'function', name: 'act' }] },
+  { replace: [] },
+] satisfies OpenAI.Responses.ToolUpdate[])(
+  'rejects tool updates before sending or saving %o',
+  async (tools) => {
+    const { client, runner, requests, actions } = fixture([local]);
+    const request = { input: [{ ...renewal, tools }] };
+    const ledger = { runId: 'tool-update', save: vi.fn() };
+    await expect(runner.run(client, request)).rejects.toThrow(/tool updates/u);
+    await expect(runner.run(client, request, { ledger })).rejects.toThrow(TypeError);
+    expect(requests).toEqual([]);
+    expect(ledger.save).not.toHaveBeenCalled();
+    expect(actions).toEqual([]);
+  },
+);
+
+test.each([false, true])(
+  'compacted reasoning updates replay without running as tools, stream=%s',
+  async (stream) => {
+    const update = { type: 'configuration_update', id: 'cnfu_1', reasoning: { effort: 'low' } };
+    const { client, runner, requests, actions } = fixture([update, local]);
+    const save = vi.fn<(checkpoint: ResponsesRunnerCheckpoint) => void>();
+    const result = await runner.run(
+      client,
+      { input: 'start', context_management: [{ type: 'compaction' }] },
+      { ledger: { runId: 'compacted-reasoning', save }, stream, eager: stream },
+    );
+    expect(result.id).toBe('resp_2');
+    expect(actions).toEqual(['act']);
+    expect(requests[1]?.input.slice(1)).toEqual([
+      update,
+      local,
+      expect.objectContaining({ type: 'function_call_output', call_id: 'local', output: 'done' }),
+    ]);
+    const boundary = save.mock.calls.find(
+      ([checkpoint]) => checkpoint.phase === 'boundary' && checkpoint.returned_call_ids.includes('local'),
+    );
+    expect(boundary?.[0].history).toContainEqual(update);
+  },
+);
+
+test.each([false, true])(
+  'compacted tool updates never enter the ledger or run sibling calls, stream=%s',
+  async (stream) => {
+    const update = { type: 'configuration_update', id: 'cnfu_1', tools: { add: [mcp] } };
+    const { client, runner, requests, actions } = fixture([update, local]);
+    const saved: ResponsesRunnerCheckpoint[] = [];
+    const ledger = {
+      runId: 'compacted-update',
+      save(checkpoint: ResponsesRunnerCheckpoint) {
+        saved.push(checkpoint);
+      },
+    };
+    const request: ResponseCreateParamsNonStreaming = {
+      input: 'start',
+      context_management: [{ type: 'compaction' }],
+    };
+    await expect(runner.run(client, request, { ledger, stream, eager: stream })).rejects.toThrow(
+      /tool updates/u,
+    );
+    expect(requests).toHaveLength(1);
+    expect(saved.flatMap((checkpoint) => checkpoint.pending_items)).toEqual([]);
+    expect(actions).toEqual([]);
+  },
+);
+
+test('resume rejects saved tool updates before saving or sending another request', async () => {
+  const { runner, client, requests } = fixture([answer]);
+  const save = vi.fn<(checkpoint: ResponsesRunnerCheckpoint) => void>();
+  const ledger = { runId: 'resume-update', save };
+  const request = { input: 'start' };
+  await runner.run(client, request, { ledger });
+  const boundary = save.mock.calls.find(([item]) => item.phase === 'boundary')?.[0];
+  if (!boundary) {
+    throw new Error('Missing initial boundary');
+  }
+  boundary.history.push({ type: 'configuration_update', tools: { replace: [] } });
+  save.mockClear();
+  await expect(runner.run(client, request, { ledger: { ...ledger, resumeFrom: boundary } })).rejects.toThrow(
+    /configuration update/u,
+  );
+  expect(save).not.toHaveBeenCalled();
+  expect(requests).toHaveLength(1);
+});
 
 test('a ledger replays saved configuration updates and a fresh deadline renewal in order', async () => {
   const { client, runner, requests, actions } = fixture([local]);

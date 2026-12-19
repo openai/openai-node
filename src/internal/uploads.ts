@@ -456,6 +456,11 @@ export const finalizeStreamingFormRequestOptions = (opts: RequestOptions): void 
   if (typeof opts.body !== 'object' || opts.body === null) {
     return;
   }
+  // The client also finalizes JSON stream selection here, after preparation can replace the body.
+  const observe = opts.__metadata?.['observeResponseParser'];
+  if (typeof observe === 'function') {
+    observe(opts.body);
+  }
   const finalize = streamingFormFinalizers.get(opts.body);
   if (finalize) {
     opts.stream = finalize();
