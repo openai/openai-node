@@ -8,7 +8,7 @@ import type {
 import type { RequestOptions } from '../../internal/request-options';
 import type { ReadableStream } from '../../internal/shim-types';
 import { CancelReadableStream } from '../../internal/shims';
-import { jsonStreams } from '../../internal/stream-utils';
+import { checkSSEAbort, jsonStreams } from '../../internal/stream-utils';
 import { APIPromise } from '../../core/api-promise';
 import { APIError, OpenAIError } from '../../error';
 import type OpenAI from '../../index';
@@ -714,9 +714,7 @@ export class ResponseStream<ParsedT = null>
     for await (const event of stream) {
       this.#addEvent(event, starting_after, json);
     }
-    if (stream.controller.signal?.aborted) {
-      throw this._userAbortError();
-    }
+    checkSSEAbort(stream.controller.signal, this.controller.signal, () => this._userAbortError());
     return this.#endRequest(format);
   }
 

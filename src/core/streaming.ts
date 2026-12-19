@@ -3,7 +3,7 @@ import type { ReadableStream } from '../internal/shim-types';
 import { makeReadableStream, ReadableStreamToAsyncIterable } from '../internal/shims';
 import { findDoubleNewlineIndex, LineDecoder } from '../internal/decoders/line';
 import { isAbortError } from '../internal/errors';
-import { jsonStreams, mappedSSEIterators, teeSources } from '../internal/stream-utils';
+import { jsonStreams, mappedSSEIterators, sseReaderAborts, teeSources } from '../internal/stream-utils';
 import { encodeUTF8 } from '../internal/utils/bytes';
 import { loggerFor } from '../internal/utils/log';
 import type { OpenAI } from '../client';
@@ -632,6 +632,9 @@ async function* iterateSSE<Item>(
     }
     if (sentinel) {
       // Cancellation failed after [DONE]. Preserve the final event and abort the request.
+      if (!signal.aborted) {
+        sseReaderAborts.set(signal, 'done');
+      }
       controller.abort();
       return;
     }
@@ -641,6 +644,9 @@ async function* iterateSSE<Item>(
     const aborted = claim ? isTransportAbortError(error) : signal.aborted && isAbortError(error);
     if (!aborted) {
       throw error;
+    }
+    if (claim && !signal.aborted) {
+      sseReaderAborts.set(signal, 'interrupted');
     }
   }
 
