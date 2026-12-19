@@ -1,3 +1,27 @@
+import { APIConnectionError } from '../core/error';
+import type { APIUserAbortError } from '../core/error';
+
+// The SSE reader can abort its controller for cleanup without a caller stop.
+export const sseReaderAborts = new WeakMap<AbortSignal, 'interrupted' | 'done'>();
+
+export function checkSSEAbort(
+  signal: AbortSignal,
+  caller: AbortSignal,
+  userAbortError: () => APIUserAbortError,
+): void {
+  if (!signal?.aborted) {
+    return;
+  }
+  const cause = caller.aborted ? undefined : sseReaderAborts.get(signal);
+  if (cause === 'done') {
+    return;
+  }
+  if (cause === 'interrupted') {
+    throw new APIConnectionError({ message: 'Response stream interrupted.' });
+  }
+  throw userAbortError();
+}
+
 /** Only undecorated SDK JSON decoders produce exclusively enumerable, cloneable wire data. */
 export const jsonStreams = new WeakSet<AsyncIterable<unknown>>();
 

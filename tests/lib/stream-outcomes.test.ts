@@ -1,9 +1,77 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import OpenAI, { APIError, APIUserAbortError } from 'openai';
+import OpenAI, { APIConnectionError, APIError, APIUserAbortError } from 'openai';
 import type { CallFinishedEvent } from 'openai';
 
 type SSEFixture = Record<string, unknown>;
+
+describe.each(['responses', 'chat'] as const)('%s stream helper', (route) => {
+  test.each(['interrupted', 'cleanup_failed', 'user_stop'] as const)('distinguishes %s', async (kind) => {
+    const caller = new AbortController();
+    const response = { id: 'resp_test', output: [] };
+    const chunk = { id: 'chatcmpl_test', object: 'chat.completion.chunk', created: 1, model: 'test' };
+    const [first, last] =
+      route === 'responses'
+        ? [
+            { type: 'response.created', response: { ...response, status: 'in_progress' } },
+            { type: 'response.completed', response: { ...response, status: 'completed' } },
+          ]
+        : [
+            {
+              ...chunk,
+              choices: [{ index: 0, delta: { role: 'assistant', content: 'Hi' }, finish_reason: null }],
+            },
+            { ...chunk, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] },
+          ];
+    const events = kind === 'interrupted' ? [first] : [first, last];
+    const data = events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('');
+    const body = new ReadableStream<Uint8Array>(
+      {
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(data + (kind === 'interrupted' ? '' : 'data: [DONE]\n\n')),
+          );
+        },
+        pull(controller) {
+          controller.error(new DOMException('Transport closed', 'AbortError'));
+        },
+        cancel() {
+          if (kind === 'user_stop') {
+            caller.abort();
+          }
+          throw new Error('Cleanup failed');
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    let sends = 0;
+    const client = new OpenAI({
+      apiKey: 'synthetic-key',
+      fetch: async () => {
+        sends += 1;
+        return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+      },
+    });
+    const stream =
+      route === 'responses'
+        ? client.responses.stream({ model: 'test', input: 'Hi' }, { signal: caller.signal })
+        : client.chat.completions.stream({ model: 'test', messages: [] }, { signal: caller.signal });
+    if (kind === 'user_stop') {
+      await expect(stream.done()).rejects.toBeInstanceOf(APIUserAbortError);
+    } else if (kind === 'interrupted') {
+      await expect(stream.done()).rejects.toBeInstanceOf(APIConnectionError);
+    } else if ('finalResponse' in stream) {
+      await expect(stream.finalResponse()).resolves.toMatchObject({ id: 'resp_test', status: 'completed' });
+    } else {
+      await expect(stream.finalChatCompletion()).resolves.toMatchObject({
+        choices: [{ finish_reason: 'stop', message: { content: 'Hi' } }],
+      });
+    }
+    expect(stream.aborted).toBe(kind === 'user_stop');
+    expect(sends).toBe(1);
+    expect(body.locked).toBe(false);
+  });
+});
 
 test.each([
   'completed',
