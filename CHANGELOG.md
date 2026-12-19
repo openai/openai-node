@@ -1,5 +1,29 @@
 # Changelog
 
+## [7.80.0](https://github.com/openai/openai-node/compare/v7.79.0...v7.80.0) (2026-12-19)
+
+
+### Features
+
+* **api:** support tool changes in Responses configuration updates ([#3336](https://github.com/openai/openai-node/issues/3336)) ([5e49c0f](https://github.com/openai/openai-node/commit/5e49c0fbe88aad708d3f4cd553f251e486207461))
+
+
+### Bug Fixes
+
+* **api:** enforce request timeouts while reading HTTP error bodies ([#3331](https://github.com/openai/openai-node/issues/3331)) ([db2a691](https://github.com/openai/openai-node/commit/db2a6916aa26b2114decdba68cdb9ea523cbace6))
+* **examples:** report missing targets for strict schema references ([#3341](https://github.com/openai/openai-node/issues/3341)) ([300a1e9](https://github.com/openai/openai-node/commit/300a1e9c60b47821d116b0fb6bd2ef44cad6aea1))
+* **streaming:** distinguish interrupted SSE reads from caller stops ([#3340](https://github.com/openai/openai-node/issues/3340)) ([37f3d4c](https://github.com/openai/openai-node/commit/37f3d4cea93d6fa172fabef3eda09f047eb298c1))
+
+
+### Performance Improvements
+
+* **streaming:** reduce CPU per server-sent event ([#3327](https://github.com/openai/openai-node/issues/3327)) ([0f3e3fe](https://github.com/openai/openai-node/commit/0f3e3fea19f34d80a0eca1da3852c83d15ef184b))
+
+
+### Chores
+
+* **api:** correct audio and image reference examples ([#3338](https://github.com/openai/openai-node/issues/3338)) ([14f7cab](https://github.com/openai/openai-node/commit/14f7cab3fe334f86df42d1ff18e53a4b822efa5e))
+
 ## [7.79.0](https://github.com/openai/openai-node/compare/v7.78.0...v7.79.0) (2026-12-18)
 
 
