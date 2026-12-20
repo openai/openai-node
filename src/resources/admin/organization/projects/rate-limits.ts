@@ -15,13 +15,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class RateLimits extends APIResource {
   /**
    * Returns the rate limits per model for a project.
@@ -59,7 +52,7 @@ export class RateLimits extends APIResource {
     return this._client.getAPIList(
       path`/organization/projects/${projectID}/rate_limits`,
       ConversationCursorPage<ProjectRateLimit>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -87,7 +80,7 @@ export class RateLimits extends APIResource {
     const { project_id, ...body } = params;
     return this._client.post(
       path`/organization/projects/${project_id}/rate_limits/${rateLimitID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },

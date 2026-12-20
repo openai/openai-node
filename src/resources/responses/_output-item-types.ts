@@ -12,6 +12,7 @@ export const outputItemTypes = Object.freeze({
   ['compaction']: true,
   ['computer_call']: true,
   ['computer_call_output']: true,
+  ['configuration_update']: true,
   ['current_time_reminder']: true,
   ['custom_tool_call']: true,
   ['custom_tool_call_output']: true,

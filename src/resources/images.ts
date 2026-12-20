@@ -8,13 +8,6 @@ import { type Uploadable } from '../core/uploads';
 import { RequestOptions } from '../internal/request-options';
 import { multipartFormRequestOptions } from '../internal/uploads';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
@@ -38,7 +31,7 @@ export class Images extends APIResource {
   createVariation(body: ImageCreateVariationParams, options?: RequestOptions): APIPromise<ImagesResponse> {
     return this._client.post(
       '/images/variations',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         multipartFormRequestOptions({ body, ...options, __security: { bearerAuth: true } }, this._client),
       ),
     );
@@ -71,7 +64,7 @@ export class Images extends APIResource {
   ): APIPromise<ImagesResponse> | APIPromise<Stream<ImageEditStreamEvent>> {
     return this._client.post(
       '/images/edits',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         multipartFormRequestOptions(
           withBodyFinalization(
             ((requestOptions) => {
@@ -139,7 +132,7 @@ export class Images extends APIResource {
   ): APIPromise<ImagesResponse> | APIPromise<Stream<ImageGenStreamEvent>> {
     return this._client.post(
       '/images/generations',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         withBodyFinalization(
           { body, ...options, stream: body.stream ?? false, __security: { bearerAuth: true } },
           { streamFromBody: true },

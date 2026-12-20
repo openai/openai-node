@@ -73,6 +73,7 @@ Types:
 - <code><a href="../../../src/resources/live/live.ts">SessionUpdatedEvent</a></code>
 - <code><a href="../../../src/resources/live/live.ts">SessionUsage</a></code>
 - <code><a href="../../../src/resources/live/live.ts">SessionUsageUpdatedEvent</a></code>
+- <code><a href="../../../src/resources/live/live.ts">SpeechEagerness</a></code>
 - <code><a href="../../../src/resources/live/live.ts">ThinkingAppendEvent</a></code>
 - <code><a href="../../../src/resources/live/live.ts">ThinkingAppendedEvent</a></code>
 - <code><a href="../../../src/resources/live/live.ts">LiveCreateResponse</a></code>

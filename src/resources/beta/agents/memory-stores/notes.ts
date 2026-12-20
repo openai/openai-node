@@ -12,13 +12,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Notes extends APIResource {
   /**
    * Create a memory note.
@@ -35,7 +28,7 @@ export class Notes extends APIResource {
   create(storeID: string, body: NoteCreateParams, options?: RequestOptions): APIPromise<MemoryNote> {
     return this._client.post(
       path`/agents/memory_stores/${storeID}/notes`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -60,7 +53,7 @@ export class Notes extends APIResource {
     const { store_id } = params;
     return this._client.get(
       path`/agents/memory_stores/${store_id}/notes/${noteID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -88,7 +81,7 @@ export class Notes extends APIResource {
     const { store_id, ...body } = params;
     return this._client.post(
       path`/agents/memory_stores/${store_id}/notes/${noteID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -133,7 +126,7 @@ export class Notes extends APIResource {
     return this._client.getAPIList(
       path`/agents/memory_stores/${storeID}/notes`,
       CursorPage<MemoryNoteMetadata>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -158,7 +151,7 @@ export class Notes extends APIResource {
     const { store_id, expected_revision } = params;
     return this._client.delete(
       path`/agents/memory_stores/${store_id}/notes/${noteID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query: { expected_revision },
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),

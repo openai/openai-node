@@ -36,6 +36,29 @@ async function observe(promise: Promise<unknown>): Promise<unknown> {
 }
 
 describe('OpenAI client request behavior', () => {
+  test('sends escaped query values and respects header overrides and removals', async () => {
+    const client = new OpenAI({
+      apiKey: 'test-key',
+      baseURL: 'https://example.test/v1',
+      defaultHeaders: { 'X-List': 'default', 'X-Remove': 'default' },
+      fetch: async (url, init) => {
+        const headers = new Headers(init?.headers);
+        return jsonResponse({ url, list: headers.get('x-list'), removed: headers.get('x-remove') });
+      },
+    });
+
+    await expect(
+      client.get('/files', {
+        query: { after: 'file_01.~a-b', filter: 'a+b&c=é' },
+        headers: { 'x-list': ['one', 'two'], 'x-remove': null },
+      }),
+    ).resolves.toEqual({
+      url: 'https://example.test/v1/files?after=file_01.~a-b&filter=a%2Bb%26c%3D%C3%A9',
+      list: 'one, two',
+      removed: null,
+    });
+  });
+
   test('keeps base, endpoint, default, and request queries in precedence order', async () => {
     const fetch = vi.fn(async () => jsonResponse({ ok: true }));
     const client = new OpenAI({
@@ -293,6 +316,29 @@ describe('OpenAI client request behavior', () => {
       }
     },
   );
+
+  test.each([400, 500])('times out a stalled HTTP %i error body', async (status) => {
+    vi.useFakeTimers();
+    try {
+      const cancel = vi.fn();
+      const body = new ReadableStream({ cancel });
+      const client = new OpenAI({
+        apiKey: 'test-key',
+        maxRetries: 0,
+        timeout: 100,
+        fetch: async () => new Response(body, { status }),
+      });
+      const observed = observe(client.get('/items'));
+
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(await observed).toBeInstanceOf(APIConnectionTimeoutError);
+      expect(body.locked).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   test('retries a response body timeout without treating it as a user abort', async () => {
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);

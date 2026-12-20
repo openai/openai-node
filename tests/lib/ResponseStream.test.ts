@@ -1078,6 +1078,93 @@ describe('.stream()', () => {
     expect(final.id).toBe('resp_123');
   });
 
+  it.each(
+    (['readable', 'client'] as const).flatMap((entrypoint) =>
+      (['none', 'raw', 'typed', 'both', 'reentrant'] as const).map((listeners) => ({
+        entrypoint,
+        listeners,
+      })),
+    ),
+  )(
+    'clones only observable JSON deltas with $listeners listeners ($entrypoint)',
+    async ({ entrypoint, listeners }) => {
+      const events: ResponseStreamEvent[] = [
+        {
+          type: 'response.created',
+          sequence_number: 0,
+          response: makeResponse({
+            output: [
+              {
+                id: 'msg_1',
+                type: 'message',
+                role: 'assistant',
+                status: 'in_progress',
+                content: [{ type: 'output_text', text: '', annotations: [] }],
+              },
+            ],
+          }),
+        },
+        {
+          type: 'response.output_text.delta',
+          sequence_number: 1,
+          item_id: 'msg_1',
+          output_index: 0,
+          content_index: 0,
+          delta: 'abc',
+          logprobs: [],
+        },
+      ];
+      const stream =
+        entrypoint === 'client'
+          ? new OpenAI({
+              apiKey: 'local-test',
+              fetch: async () =>
+                new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''), {
+                  headers: { 'content-type': 'text/event-stream' },
+                }),
+            }).responses.stream({ model: 'test', input: 'read' })
+          : ResponseStream.fromReadableStream(readableStreamFromEvents(events));
+      const typed = vi.fn();
+      const raw = vi.fn();
+      if (listeners === 'both' || listeners === 'typed') {
+        stream.on('response.output_text.delta', typed);
+      }
+      if (listeners === 'both' || listeners === 'raw' || listeners === 'reentrant') {
+        stream.on('event', (event) => {
+          if (event.type === 'response.output_text.delta') {
+            raw(event);
+            event.delta = 'modified';
+            if (listeners === 'reentrant') {
+              stream.once('response.output_text.delta', typed);
+            }
+          }
+        });
+      }
+      const clone = vi.spyOn(globalThis, 'structuredClone');
+      try {
+        const final = await stream.finalResponse();
+        expect(final.output_text).toBe('abc');
+        const wantsTyped = listeners !== 'none' && listeners !== 'raw';
+        const wantsRaw = listeners !== 'none' && listeners !== 'typed';
+        expect(typed).toHaveBeenCalledTimes(Number(wantsTyped));
+        expect(raw).toHaveBeenCalledTimes(Number(wantsRaw));
+        if (wantsTyped) {
+          expect(typed).toHaveBeenCalledWith(expect.objectContaining({ delta: 'abc', snapshot: 'abc' }));
+        }
+        const deltas = clone.mock.calls.filter(
+          ([value]) =>
+            value !== null &&
+            typeof value === 'object' &&
+            'type' in value &&
+            value.type === 'response.output_text.delta',
+        );
+        expect(deltas).toHaveLength(Number(wantsTyped) + Number(wantsRaw));
+      } finally {
+        clone.mockRestore();
+      }
+    },
+  );
+
   it('creates a response stream from a readable stream', async () => {
     const events: ResponseStreamEvent[] = [
       {
@@ -1319,13 +1406,22 @@ describe('.stream()', () => {
         output_index: { configurable: true, enumerable, get: readIndex },
         hiddenTransportCallback: { value: () => 'implementation detail' },
       });
+      const readType = vi.fn();
       const events: ResponseStreamEvent[] = [
         {
           type: 'response.created',
           sequence_number: 0,
           response: makeResponse({ output, output_text: 'firstforeign' }),
         },
-        delta,
+        new Proxy(delta, {
+          get(target, key, receiver) {
+            if (key === 'type') {
+              readType();
+            }
+            // oxlint-disable-next-line anti-slop/no-reflect-get -- Preserve the original transport accessor receiver.
+            return Reflect.get(target, key, receiver);
+          },
+        }),
       ];
       const transport = {
         controller: new AbortController(),
@@ -1344,6 +1440,7 @@ describe('.stream()', () => {
       await expect(stream.finalResponse()).resolves.toBeDefined();
 
       expect(readIndex).toHaveBeenCalledTimes(1);
+      expect(readType).toHaveBeenCalledTimes(1);
       expect(raw).toHaveBeenCalledWith(
         expect.objectContaining({
           type: 'response.output_text.delta',

@@ -4,13 +4,6 @@ import { APIResource } from '../../../core/resource';
 import { APIPromise } from '../../../core/api-promise';
 import { RequestOptions } from '../../../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class APIKeySettings extends APIResource {
   /**
    * Retrieve the organization policy for creating new project-attached keys.
@@ -24,7 +17,7 @@ export class APIKeySettings extends APIResource {
   retrieve(options?: RequestOptions): APIPromise<OrganizationAPIKeySettings> {
     return this._client.get(
       '/organization/api_key_settings',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -48,7 +41,7 @@ export class APIKeySettings extends APIResource {
   update(body: APIKeySettingUpdateParams, options?: RequestOptions): APIPromise<OrganizationAPIKeySettings> {
     return this._client.post(
       '/organization/api_key_settings',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },

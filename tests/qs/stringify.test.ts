@@ -6,6 +6,21 @@ import { empty_test_cases } from './empty-keys-cases';
 import assert from 'node:assert';
 
 describe('stringify()', () => {
+  test('only leaves RFC 3986 unreserved ASCII characters unescaped in keys and values', () => {
+    for (let code = 0; code < 128; code += 1) {
+      const character = String.fromCodePoint(code);
+      const encoded = /[\w.~-]/.test(character)
+        ? character
+        : `%${code.toString(16).toUpperCase().padStart(2, '0')}`;
+      expect(stringify({ [`key${character}`]: `value${character}` })).toBe(`key${encoded}=value${encoded}`);
+    }
+  });
+
+  test.each([255, 256, 257])('encodes a reserved suffix in a %i-character cursor', (length) => {
+    const prefix = 'a'.repeat(length - 1);
+    expect(stringify({ after: `${prefix}&` })).toBe(`after=${prefix}%26`);
+  });
+
   test('stringifies a querystring object', () => {
     expect(stringify({ a: 'b' })).toBe('a=b');
     expect(stringify({ a: 1 })).toBe('a=1');

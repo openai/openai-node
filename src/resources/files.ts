@@ -15,13 +15,6 @@ import {
   type QueryRequestOptions,
 } from '../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Files are used to upload documents that can be used with features like Assistants and Fine-tuning.
  */
@@ -58,7 +51,7 @@ export class Files extends APIResource {
   create(body: FileCreateParams, options?: RequestOptions): APIPromise<FileObject> {
     return this._client.post(
       '/files',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         multipartFormRequestOptions({ body, ...options, __security: { bearerAuth: true } }, this._client),
       ),
     );
@@ -70,7 +63,10 @@ export class Files extends APIResource {
   retrieve(fileID: string, options?: RequestOptions): APIPromise<FileObject> {
     return this._client.get(
       path`/files/${fileID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -99,7 +95,7 @@ export class Files extends APIResource {
     return this._client.getAPIList(
       '/files',
       CursorPage<FileObject>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -113,7 +109,10 @@ export class Files extends APIResource {
   delete(fileID: string, options?: RequestOptions): APIPromise<FileDeleted> {
     return this._client.delete(
       path`/files/${fileID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -123,7 +122,7 @@ export class Files extends APIResource {
   content(fileID: string, options?: RequestOptions): APIPromise<Response> {
     return this._client.get(
       path`/files/${fileID}/content`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ Accept: 'application/binary' }, options?.headers]),
         __security: { bearerAuth: true },

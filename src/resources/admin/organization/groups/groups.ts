@@ -37,13 +37,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Groups extends APIResource {
   users: UsersAPI.Users = new UsersAPI.Users(this._client);
   roles: RolesAPI.Roles = new RolesAPI.Roles(this._client);
@@ -61,7 +54,7 @@ export class Groups extends APIResource {
   create(body: GroupCreateParams, options?: RequestOptions): APIPromise<Group> {
     return this._client.post(
       '/organization/groups',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -83,7 +76,7 @@ export class Groups extends APIResource {
   retrieve(groupID: string, options?: RequestOptions): APIPromise<Group> {
     return this._client.get(
       path`/organization/groups/${groupID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -108,7 +101,7 @@ export class Groups extends APIResource {
   ): APIPromise<GroupUpdateResponse> {
     return this._client.post(
       path`/organization/groups/${groupID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -145,7 +138,7 @@ export class Groups extends APIResource {
     return this._client.getAPIList(
       '/organization/groups',
       NextCursorPage<Group>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -166,7 +159,7 @@ export class Groups extends APIResource {
   delete(groupID: string, options?: RequestOptions): APIPromise<GroupDeleteResponse> {
     return this._client.delete(
       path`/organization/groups/${groupID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),

@@ -35,6 +35,11 @@ jobs:
       - name: Run benchmarks
         run: pnpm bench:json
 
+      - name: Benchmark packed SDK in fresh Node processes
+        run: |
+          pnpm build
+          node scripts/benchmark-package.mts
+
       - name: Record benchmark environment
         run: node scripts/benchmark-environment.mts
 
@@ -44,6 +49,7 @@ jobs:
           name: openai-node-benchmarks-${{ github.run_id }}
           path: |
             benchmark-results.json
+            benchmark-package.json
             benchmark-environment.json
           if-no-files-found: error
           retention-days: 30

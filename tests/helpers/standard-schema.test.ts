@@ -2107,6 +2107,21 @@ describe('Standard Schema helpers', () => {
     );
   });
 
+  it('adds an empty properties map only to explicitly closed root objects', () => {
+    const closed = { type: 'object', additionalProperties: false };
+    for (const input of [closed, { ...closed, required: [] }]) {
+      for (const schema of strictSchemasForAllHelpers(input)) {
+        expect(schema).toEqual({ ...closed, properties: {}, required: [] });
+      }
+    }
+    for (const input of [{ type: 'object' }, { ...closed, enum: [] }, { ...closed, const: null }]) {
+      for (const schema of strictSchemasForAllHelpers(input)) {
+        expect(schema).toEqual({ ...input, additionalProperties: false });
+      }
+    }
+    expect(closed).not.toHaveProperty('properties');
+  });
+
   it.each([
     ['true', true],
     ['schema-valued', { type: 'string' }],

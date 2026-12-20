@@ -11,13 +11,6 @@ import {
   type QueryRequestOptions,
 } from '../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Roles extends APIResource {
   /**
    * Creates a custom role for the organization.
@@ -33,7 +26,7 @@ export class Roles extends APIResource {
   create(body: RoleCreateParams, options?: RequestOptions): APIPromise<Role> {
     return this._client.post(
       '/organization/roles',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -54,7 +47,7 @@ export class Roles extends APIResource {
   retrieve(roleID: string, options?: RequestOptions): APIPromise<Role> {
     return this._client.get(
       path`/organization/roles/${roleID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -74,7 +67,7 @@ export class Roles extends APIResource {
   update(roleID: string, body: RoleUpdateParams, options?: RequestOptions): APIPromise<Role> {
     return this._client.post(
       path`/organization/roles/${roleID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -111,7 +104,7 @@ export class Roles extends APIResource {
     return this._client.getAPIList(
       '/organization/roles',
       NextCursorPage<Role>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -132,7 +125,7 @@ export class Roles extends APIResource {
   delete(roleID: string, options?: RequestOptions): APIPromise<RoleDeleteResponse> {
     return this._client.delete(
       path`/organization/roles/${roleID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),

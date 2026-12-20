@@ -14,13 +14,6 @@ import {
 } from '../../../../lib/beta/agents/files';
 import type { Uploadable } from '../../../../internal/uploads';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Files extends APIResource {
   /**
    * Writes inline bytes or a Files API file, replacing an existing regular file at
@@ -48,7 +41,7 @@ export class Files extends APIResource {
   ): APIPromise<EnvironmentFile> {
     return this._client.post(
       path`/agents/environments/${environmentID}/files`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -80,7 +73,7 @@ export class Files extends APIResource {
     return this._client.getAPIList(
       path`/agents/environments/${environmentID}/files`,
       TokenPage<EnvironmentFile>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),

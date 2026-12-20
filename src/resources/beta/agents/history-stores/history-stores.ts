@@ -14,13 +14,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class HistoryStores extends APIResource {
   sessions: SessionsAPI.Sessions = new SessionsAPI.Sessions(this._client);
 
@@ -38,7 +31,7 @@ export class HistoryStores extends APIResource {
   create(body: HistoryStoreCreateParams, options?: RequestOptions): APIPromise<HistoryStore> {
     return this._client.post(
       '/agents/history_stores',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -61,7 +54,7 @@ export class HistoryStores extends APIResource {
   retrieve(storeID: string, options?: RequestOptions): APIPromise<HistoryStore> {
     return this._client.get(
       path`/agents/history_stores/${storeID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -88,7 +81,7 @@ export class HistoryStores extends APIResource {
   ): APIPromise<HistoryStore> {
     return this._client.post(
       path`/agents/history_stores/${storeID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -126,7 +119,7 @@ export class HistoryStores extends APIResource {
     return this._client.getAPIList(
       '/agents/history_stores',
       TokenPage<HistoryStore>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -147,7 +140,7 @@ export class HistoryStores extends APIResource {
   delete(storeID: string, options?: RequestOptions): APIPromise<HistoryStoreDeleted> {
     return this._client.delete(
       path`/agents/history_stores/${storeID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },

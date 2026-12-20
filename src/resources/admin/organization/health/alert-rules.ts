@@ -11,13 +11,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class AlertRules extends APIResource {
   /**
    * Create an organization-owned health alert rule.
@@ -38,7 +31,7 @@ export class AlertRules extends APIResource {
   create(body: AlertRuleCreateParams, options?: RequestOptions): APIPromise<HealthAlertRule> {
     return this._client.post(
       '/organization/health/alert_rules',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -60,7 +53,7 @@ export class AlertRules extends APIResource {
   retrieve(alertRuleID: string, options?: RequestOptions): APIPromise<HealthAlertRule> {
     return this._client.get(
       path`/organization/health/alert_rules/${alertRuleID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -87,7 +80,7 @@ export class AlertRules extends APIResource {
   ): APIPromise<HealthAlertRule> {
     return this._client.post(
       path`/organization/health/alert_rules/${alertRuleID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -131,7 +124,7 @@ export class AlertRules extends APIResource {
     return this._client.getAPIList(
       '/organization/health/alert_rules',
       TokenPage<HealthAlertRule>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -158,7 +151,7 @@ export class AlertRules extends APIResource {
   ): APIPromise<DeletedHealthAlertRule> {
     return this._client.delete(
       path`/organization/health/alert_rules/${alertRuleID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },

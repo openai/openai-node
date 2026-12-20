@@ -11,7 +11,7 @@ const client = new OpenAI({
 describe('resource live', () => {
   test('create: only required params', async () => {
     const responsePromise = client.live.create({
-      session: { model: 'gpt-live-1.1' },
+      session: { model: 'gpt-live-1.2' },
       transport: { sdp: 'x', type: 'webrtc' },
     });
     const rawResponse = await responsePromise.asResponse();
@@ -26,7 +26,7 @@ describe('resource live', () => {
   test('create: required and optional params', async () => {
     await client.live.create({
       session: {
-        model: 'gpt-live-1.1',
+        model: 'gpt-live-1.2',
         audio: { output: { voice: 'string' } },
         client: { data_channel: { allowed_client_events: 'all', allowed_server_events: 'all' } },
         delegation: { type: 'client', acknowledgement_delay_ms: 0 },
@@ -42,6 +42,7 @@ describe('resource live', () => {
         ],
         instructions: 'instructions',
         safety_identifier: 'safety_identifier',
+        speech_eagerness: 'low',
         store: true,
         triggers: [
           {

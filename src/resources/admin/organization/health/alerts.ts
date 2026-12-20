@@ -5,13 +5,6 @@ import { APIPromise } from '../../../../core/api-promise';
 import { RequestOptions } from '../../../../internal/request-options';
 import { path } from '../../../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Alerts extends APIResource {
   /**
    * Retrieve an immutable trigger or recovery snapshot, retained for 30 days.
@@ -27,7 +20,7 @@ export class Alerts extends APIResource {
   retrieve(alertID: string, options?: RequestOptions): APIPromise<HealthAlert> {
     return this._client.get(
       path`/organization/health/alerts/${alertID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),

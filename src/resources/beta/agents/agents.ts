@@ -2,6 +2,7 @@
 
 import { APIResource } from '../../../core/resource';
 import * as AgentsAPI from './agents';
+import * as OutcomeEvaluationsAPI from './sessions/outcome-evaluations';
 import * as TurnsAPI from './sessions/turns/turns';
 import * as AutomationsAPI from './automations/automations';
 import {
@@ -81,13 +82,6 @@ import {
   type QueryRequestOptions,
 } from '../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Agents extends APIResource {
   automations: AutomationsAPI.Automations = new AutomationsAPI.Automations(this._client);
   environments: EnvironmentsAPI.Environments = new EnvironmentsAPI.Environments(this._client);
@@ -110,7 +104,7 @@ export class Agents extends APIResource {
   create(body: AgentCreateParams, options?: RequestOptions): APIPromise<Agent> {
     return this._client.post(
       '/agents',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -131,7 +125,7 @@ export class Agents extends APIResource {
   retrieve(agentID: string, options?: RequestOptions): APIPromise<Agent> {
     return this._client.get(
       path`/agents/${agentID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -155,7 +149,7 @@ export class Agents extends APIResource {
   ): APIPromise<Agent> {
     return this._client.post(
       path`/agents/${agentID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -194,7 +188,7 @@ export class Agents extends APIResource {
     return this._client.getAPIList(
       '/agents',
       CursorPage<Agent>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -217,7 +211,7 @@ export class Agents extends APIResource {
   delete(agentID: string, options?: RequestOptions): APIPromise<AgentDeleted> {
     return this._client.delete(
       path`/agents/${agentID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -235,7 +229,7 @@ export type SubagentsPage = CursorPage<Subagent>;
 export type AgentSessionItemsPage = CursorPage<AgentSessionItem>;
 
 /**
- * A reusable agent scoped to the caller's project.
+ * A reusable agent saved in your project or published by OpenAI.
  */
 export interface Agent {
   /**
@@ -310,6 +304,14 @@ export interface Agent {
   compaction?: Agent.Compaction;
 
   /**
+   * The agent's default environment, or null if no default is saved.
+   */
+  default_environment?:
+    | Agent.AgentEnvironmentResourceNone
+    | Agent.AgentEnvironmentResourceOpenAIHosted
+    | null;
+
+  /**
    * The effective experimental settings for the agent.
    */
   experimental?: Agent.Experimental;
@@ -324,6 +326,143 @@ export namespace Agent {
      * Always false. Context compaction is blocking.
      */
     async: boolean;
+  }
+
+  /**
+   * Sessions run without a sandbox.
+   */
+  export interface AgentEnvironmentResourceNone {
+    /**
+     * The type of the object. Always `none`.
+     */
+    type: 'none';
+  }
+
+  /**
+   * Sessions start in a fresh OpenAI-hosted sandbox.
+   */
+  export interface AgentEnvironmentResourceOpenAIHosted {
+    /**
+     * The CPU and memory tier, or null to use the project default.
+     */
+    container_size: 'small' | 'medium' | 'large' | null;
+
+    /**
+     * Desktop provisioning, when configured.
+     */
+    desktop: AgentEnvironmentResourceOpenAIHosted.Desktop | null;
+
+    /**
+     * Network access after setup, or null to use the session default.
+     */
+    network: AgentEnvironmentResourceOpenAIHosted.Network | null;
+
+    /**
+     * Packages installed before setup commands run.
+     */
+    packages: AgentEnvironmentResourceOpenAIHosted.Packages;
+
+    /**
+     * All setup commands for an agent published by OpenAI, or null for a project
+     * agent.
+     */
+    setup_commands: Array<AgentEnvironmentResourceOpenAIHosted.SetupCommand> | null;
+
+    /**
+     * The type of the object. Always `openai_hosted`.
+     */
+    type: 'openai_hosted';
+
+    /**
+     * Skill references in order, or null if any skill uses a private inline archive.
+     */
+    skills?: Array<AgentEnvironmentResourceOpenAIHosted.Skill> | null;
+  }
+
+  export namespace AgentEnvironmentResourceOpenAIHosted {
+    /**
+     * Desktop provisioning, when configured.
+     */
+    export interface Desktop {
+      /**
+       * Whether the environment provisions a desktop and browser proxy.
+       */
+      enabled: boolean;
+    }
+
+    /**
+     * Network access after setup, or null to use the session default.
+     */
+    export interface Network {
+      /**
+       * The environment's network access mode.
+       *
+       * - `enabled` - Allows unrestricted network access.
+       * - `disabled` - Disables network access.
+       * - `restricted` - Applies the configured domain restrictions.
+       */
+      access: 'enabled' | 'disabled' | 'restricted';
+
+      /**
+       * Domains the environment may access when network access is restricted.
+       */
+      allowed_domains: Array<string>;
+    }
+
+    /**
+     * Packages installed before setup commands run.
+     */
+    export interface Packages {
+      /**
+       * npm packages installed globally in the environment.
+       */
+      npm: Array<string>;
+
+      /**
+       * Python packages installed in the environment.
+       */
+      python: Array<string>;
+
+      /**
+       * System packages installed in the environment.
+       */
+      system: Array<string>;
+    }
+
+    /**
+     * A setup command published by OpenAI.
+     */
+    export interface SetupCommand {
+      /**
+       * The shell command to execute.
+       */
+      command: string;
+
+      /**
+       * The working directory, or null to use the default of `/workspace`.
+       */
+      cwd: string | null;
+    }
+
+    /**
+     * A project skill or a skill published by OpenAI.
+     */
+    export interface Skill {
+      /**
+       * The referenced skill ID.
+       */
+      skill_id: string;
+
+      /**
+       * The type of the object. Always `skill_reference`.
+       */
+      type: 'skill_reference';
+
+      /**
+       * A version number, `latest`, or null to use the default version.
+       */
+      version: string | null;
+    }
   }
 
   /**
@@ -2138,7 +2277,158 @@ export type AgentSessionEvent =
   | AgentSessionTurnReasoningSummaryPartAddedEvent
   | AgentSessionTurnReasoningSummaryPartDoneEvent
   | AgentSessionTurnReasoningSummaryTextDeltaEvent
-  | AgentSessionTurnReasoningSummaryTextDoneEvent;
+  | AgentSessionTurnReasoningSummaryTextDoneEvent
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeSet
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeCleared
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationStarted
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationHeartbeat
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationCompleted
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationFailed
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationInterrupted;
+
+export namespace AgentSessionEvent {
+  /**
+   * The outcome is available for evaluation lookups, even before the first turn.
+   */
+  export interface SessionEventAgentSessionOutcomeSet {
+    event_id: string;
+
+    outcome_id: string;
+
+    session_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.set`.
+     */
+    type: 'agent.session.outcome.set';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+
+  /**
+   * The outcome removed by a clear_outcome command.
+   */
+  export interface SessionEventAgentSessionOutcomeCleared {
+    event_id: string;
+
+    outcome_id: string;
+
+    session_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.cleared`.
+     */
+    type: 'agent.session.outcome.cleared';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+
+  export interface SessionEventAgentSessionOutcomeEvaluationStarted {
+    evaluation: OutcomeEvaluationsAPI.OutcomeEvaluation;
+
+    event_id: string;
+
+    session_id: string;
+
+    turn_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.evaluation.started`.
+     */
+    type: 'agent.session.outcome.evaluation.started';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+
+  export interface SessionEventAgentSessionOutcomeEvaluationHeartbeat {
+    evaluation: OutcomeEvaluationsAPI.OutcomeEvaluation;
+
+    event_id: string;
+
+    session_id: string;
+
+    turn_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.evaluation.heartbeat`.
+     */
+    type: 'agent.session.outcome.evaluation.heartbeat';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+
+  export interface SessionEventAgentSessionOutcomeEvaluationCompleted {
+    evaluation: OutcomeEvaluationsAPI.OutcomeEvaluation;
+
+    event_id: string;
+
+    session_id: string;
+
+    turn_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.evaluation.completed`.
+     */
+    type: 'agent.session.outcome.evaluation.completed';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+
+  export interface SessionEventAgentSessionOutcomeEvaluationFailed {
+    evaluation: OutcomeEvaluationsAPI.OutcomeEvaluation;
+
+    event_id: string;
+
+    session_id: string;
+
+    turn_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.evaluation.failed`.
+     */
+    type: 'agent.session.outcome.evaluation.failed';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+
+  export interface SessionEventAgentSessionOutcomeEvaluationInterrupted {
+    evaluation: OutcomeEvaluationsAPI.OutcomeEvaluation;
+
+    event_id: string;
+
+    session_id: string;
+
+    turn_id: string;
+
+    /**
+     * The type of the object. Always `agent.session.outcome.evaluation.interrupted`.
+     */
+    type: 'agent.session.outcome.evaluation.interrupted';
+
+    /**
+     * Random alphanumeric padding. Present when stream obfuscation is enabled.
+     */
+    obfuscation?: string;
+  }
+}
 
 export interface AgentSessionExpiration {
   /**
@@ -2288,6 +2578,8 @@ export interface AgentSessionInputMessageParam {
  * Input submitted to an existing session.
  */
 export type AgentSessionInputParam =
+  | AgentSessionInputParam.SessionInputParamAgentSessionInputSetOutcome
+  | AgentSessionInputParam.SessionInputParamAgentSessionInputClearOutcome
   | AgentSessionInputParam.SessionInputParamAgentSessionInputMcpApprovalRequestResult
   | AgentSessionInputParam.SessionInputParamAgentSessionInputComputerUseApprovalRequestResult
   | AgentSessionInputParam.SessionInputParamAgentSessionInputMessage
@@ -2295,6 +2587,53 @@ export type AgentSessionInputParam =
   | AgentSessionInputParam.SessionInputParamAgentSessionInputToolResult;
 
 export namespace AgentSessionInputParam {
+  /**
+   * Install an outcome for the current and subsequent turns, replacing any previous
+   * outcome.
+   */
+  export interface SessionInputParamAgentSessionInputSetOutcome {
+    /**
+     * An outcome is evaluated after successful root turns until its iteration limit is
+     * reached.
+     */
+    outcome: SessionInputParamAgentSessionInputSetOutcome.Outcome;
+
+    /**
+     * The type of the object. Always `agent.session.input.set_outcome`.
+     */
+    type: 'agent.session.input.set_outcome';
+  }
+
+  export namespace SessionInputParamAgentSessionInputSetOutcome {
+    /**
+     * An outcome is evaluated after successful root turns until its iteration limit is
+     * reached.
+     */
+    export interface Outcome {
+      /**
+       * The evaluation criteria, optionally accompanied by reference images.
+       */
+      input: string | Array<AgentsAPI.InputContentParam>;
+
+      /**
+       * Maximum number of evaluations, from 1 to 10.
+       */
+      max_iterations: number;
+
+      model: string;
+    }
+  }
+
+  /**
+   * Stop pending evaluations and leave the writer running.
+   */
+  export interface SessionInputParamAgentSessionInputClearOutcome {
+    /**
+     * The type of the object. Always `agent.session.input.clear_outcome`.
+     */
+    type: 'agent.session.input.clear_outcome';
+  }
+
   /**
    * Responds to a pending MCP tool-call approval request.
    */
@@ -4713,11 +5052,12 @@ export type HostedSkillParam =
 
 export namespace HostedSkillParam {
   /**
-   * References a skill uploaded through the Skills API.
+   * References a skill by ID.
    */
   export interface HostedSkillParamSkillReference {
     /**
-     * The ID of the skill created through `/v1/skills`.
+     * A project skill ID from `/v1/skills`. Beta agent environments also accept OpenAI
+     * skills by ID, such as `openai/diagnose-ci-jobs`.
      */
     skill_id: string;
 
@@ -4759,7 +5099,7 @@ export namespace HostedSkillParam {
 }
 
 /**
- * A skill installed from the Skills API.
+ * A skill installed by reference.
  */
 export interface HostedSkillReference {
   /**
@@ -6059,6 +6399,15 @@ export interface AgentCreateParams {
   compaction?: AgentCreateParams.Compaction | null;
 
   /**
+   * The default environment for new sessions. Omit it to choose an environment at
+   * session creation.
+   */
+  default_environment?:
+    | AgentCreateParams.AgentEnvironmentParamNone
+    | AgentCreateParams.AgentEnvironmentParamOpenAIHosted
+    | null;
+
+  /**
    * Experimental agent settings. All experimental features default to disabled.
    */
   experimental?: AgentCreateParams.Experimental;
@@ -6128,6 +6477,141 @@ export namespace AgentCreateParams {
   }
 
   /**
+   * Run without a sandbox.
+   */
+  export interface AgentEnvironmentParamNone {
+    /**
+     * The type of the object. Always `none`.
+     */
+    type: 'none';
+  }
+
+  /**
+   * Provision a new OpenAI-hosted sandbox for each session.
+   */
+  export interface AgentEnvironmentParamOpenAIHosted {
+    /**
+     * The type of the object. Always `openai_hosted`.
+     */
+    type: 'openai_hosted';
+
+    /**
+     * Directories that contain capabilities exposed to the agent. Defaults to an empty
+     * list.
+     */
+    capability_directories?: Array<string> | null;
+
+    /**
+     * The container size. Omit or pass null to inherit the saved size or use the
+     * project default.
+     */
+    container_size?: 'small' | 'medium' | 'large' | null;
+
+    /**
+     * Desktop provisioning. Omission or null inherits the template setting, or
+     * defaults to disabled.
+     */
+    desktop?: AgentEnvironmentParamOpenAIHosted.Desktop | null;
+
+    /**
+     * Environment variables made available to the agent.
+     */
+    env?: { [key: string]: string } | null;
+
+    /**
+     * Files available before the agent starts. Defaults to an empty list.
+     */
+    files?: Array<AgentsAPI.HostedEnvironmentFileParam> | null;
+
+    /**
+     * Network access policy for the environment. If omitted, the API version
+     * determines whether network access is enabled or disabled.
+     */
+    network?: AgentEnvironmentParamOpenAIHosted.Network | null;
+
+    /**
+     * Packages to install in the environment. Defaults to empty package lists.
+     */
+    packages?: AgentEnvironmentParamOpenAIHosted.Packages | null;
+
+    /**
+     * Plugins provided as inline ZIP archives. Defaults to an empty list.
+     */
+    plugins?: Array<AgentsAPI.HostedPluginParam> | null;
+
+    /**
+     * Ordered, confidential setup commands. Command bodies are never returned.
+     */
+    setup_commands?: Array<AgentsAPI.SetupCommandParam> | null;
+
+    /**
+     * Skills referenced by ID or provided as inline ZIP archives. Defaults to an empty
+     * list.
+     */
+    skills?: Array<AgentsAPI.HostedSkillParam> | null;
+  }
+
+  export namespace AgentEnvironmentParamOpenAIHosted {
+    /**
+     * Desktop provisioning. Omission or null inherits the template setting, or
+     * defaults to disabled.
+     */
+    export interface Desktop {
+      /**
+       * Whether to provision the desktop and its browser proxy.
+       */
+      enabled: boolean;
+    }
+
+    /**
+     * Network access policy for the environment. If omitted, the API version
+     * determines whether network access is enabled or disabled.
+     */
+    export interface Network {
+      /**
+       * The environment's network access mode.
+       *
+       * - `enabled` - Allows unrestricted network access.
+       * - `disabled` - Disables network access.
+       * - `restricted` - Applies the configured domain restrictions.
+       */
+      access: 'enabled' | 'disabled' | 'restricted';
+
+      /**
+       * Domains the environment may access when network access is restricted.
+       */
+      allowed_domains?: Array<string> | null;
+
+      /**
+       * Domains blocked for both executor and browser when access is restricted. A
+       * nonempty list requires `access: restricted` and cannot be combined with nonempty
+       * `allowed_domains`. Wildcard domains are not supported.
+       */
+      blocked_domains?: Array<string> | null;
+    }
+
+    /**
+     * Packages to install in the environment. Defaults to empty package lists.
+     */
+    export interface Packages {
+      /**
+       * npm packages to install globally. Defaults to an empty list.
+       */
+      npm?: Array<string> | null;
+
+      /**
+       * Python packages to install. Defaults to an empty list.
+       */
+      python?: Array<string> | null;
+
+      /**
+       * System packages to install. Defaults to an empty list.
+       */
+      system?: Array<string> | null;
+    }
+  }
+
+  /**
    * Experimental agent settings. All experimental features default to disabled.
    */
   export interface Experimental {
@@ -6143,6 +6627,18 @@ export interface AgentUpdateParams {
    * Context compaction settings.
    */
   compaction?: AgentUpdateParams.Compaction | null;
+
+  /**
+   * Change the default environment for future sessions. Omit to keep it or pass null
+   * to remove it. With the same environment type, omitted or null fields keep their
+   * saved values. Each supplied value replaces the whole field. Supplying `env`
+   * replaces even the variables hidden by GET. Changing the type replaces the whole
+   * environment.
+   */
+  default_environment?:
+    | AgentUpdateParams.AgentEnvironmentParamNone
+    | AgentUpdateParams.AgentEnvironmentParamOpenAIHosted
+    | null;
 
   /**
    * Experimental settings to merge by key. Omitted settings keep their current
@@ -6217,6 +6713,141 @@ export namespace AgentUpdateParams {
      * Accepted for compatibility and ignored. Context compaction is always blocking.
      */
     async?: boolean | null;
+  }
+
+  /**
+   * Run without a sandbox.
+   */
+  export interface AgentEnvironmentParamNone {
+    /**
+     * The type of the object. Always `none`.
+     */
+    type: 'none';
+  }
+
+  /**
+   * Provision a new OpenAI-hosted sandbox for each session.
+   */
+  export interface AgentEnvironmentParamOpenAIHosted {
+    /**
+     * The type of the object. Always `openai_hosted`.
+     */
+    type: 'openai_hosted';
+
+    /**
+     * Directories that contain capabilities exposed to the agent. Defaults to an empty
+     * list.
+     */
+    capability_directories?: Array<string> | null;
+
+    /**
+     * The container size. Omit or pass null to inherit the saved size or use the
+     * project default.
+     */
+    container_size?: 'small' | 'medium' | 'large' | null;
+
+    /**
+     * Desktop provisioning. Omission or null inherits the template setting, or
+     * defaults to disabled.
+     */
+    desktop?: AgentEnvironmentParamOpenAIHosted.Desktop | null;
+
+    /**
+     * Environment variables made available to the agent.
+     */
+    env?: { [key: string]: string } | null;
+
+    /**
+     * Files available before the agent starts. Defaults to an empty list.
+     */
+    files?: Array<AgentsAPI.HostedEnvironmentFileParam> | null;
+
+    /**
+     * Network access policy for the environment. If omitted, the API version
+     * determines whether network access is enabled or disabled.
+     */
+    network?: AgentEnvironmentParamOpenAIHosted.Network | null;
+
+    /**
+     * Packages to install in the environment. Defaults to empty package lists.
+     */
+    packages?: AgentEnvironmentParamOpenAIHosted.Packages | null;
+
+    /**
+     * Plugins provided as inline ZIP archives. Defaults to an empty list.
+     */
+    plugins?: Array<AgentsAPI.HostedPluginParam> | null;
+
+    /**
+     * Ordered, confidential setup commands. Command bodies are never returned.
+     */
+    setup_commands?: Array<AgentsAPI.SetupCommandParam> | null;
+
+    /**
+     * Skills referenced by ID or provided as inline ZIP archives. Defaults to an empty
+     * list.
+     */
+    skills?: Array<AgentsAPI.HostedSkillParam> | null;
+  }
+
+  export namespace AgentEnvironmentParamOpenAIHosted {
+    /**
+     * Desktop provisioning. Omission or null inherits the template setting, or
+     * defaults to disabled.
+     */
+    export interface Desktop {
+      /**
+       * Whether to provision the desktop and its browser proxy.
+       */
+      enabled: boolean;
+    }
+
+    /**
+     * Network access policy for the environment. If omitted, the API version
+     * determines whether network access is enabled or disabled.
+     */
+    export interface Network {
+      /**
+       * The environment's network access mode.
+       *
+       * - `enabled` - Allows unrestricted network access.
+       * - `disabled` - Disables network access.
+       * - `restricted` - Applies the configured domain restrictions.
+       */
+      access: 'enabled' | 'disabled' | 'restricted';
+
+      /**
+       * Domains the environment may access when network access is restricted.
+       */
+      allowed_domains?: Array<string> | null;
+
+      /**
+       * Domains blocked for both executor and browser when access is restricted. A
+       * nonempty list requires `access: restricted` and cannot be combined with nonempty
+       * `allowed_domains`. Wildcard domains are not supported.
+       */
+      blocked_domains?: Array<string> | null;
+    }
+
+    /**
+     * Packages to install in the environment. Defaults to empty package lists.
+     */
+    export interface Packages {
+      /**
+       * npm packages to install globally. Defaults to an empty list.
+       */
+      npm?: Array<string> | null;
+
+      /**
+       * Python packages to install. Defaults to an empty list.
+       */
+      python?: Array<string> | null;
+
+      /**
+       * System packages to install. Defaults to an empty list.
+       */
+      system?: Array<string> | null;
+    }
   }
 
   /**

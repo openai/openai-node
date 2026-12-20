@@ -14,13 +14,6 @@ import {
   type QueryRequestOptions,
 } from '../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
@@ -40,7 +33,7 @@ export class Videos extends APIResource {
   create(body: VideoCreateParams, options?: RequestOptions): APIPromise<Video> {
     return this._client.post(
       '/videos',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         multipartFormRequestOptions({ body, ...options, __security: { bearerAuth: true } }, this._client),
       ),
     );
@@ -54,7 +47,10 @@ export class Videos extends APIResource {
   retrieve(videoID: string, options?: RequestOptions): APIPromise<Video> {
     return this._client.get(
       path`/videos/${videoID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -81,7 +77,7 @@ export class Videos extends APIResource {
     return this._client.getAPIList(
       '/videos',
       ConversationCursorPage<Video>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -97,7 +93,10 @@ export class Videos extends APIResource {
   delete(videoID: string, options?: RequestOptions): APIPromise<VideoDeleteResponse> {
     return this._client.delete(
       path`/videos/${videoID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -112,7 +111,7 @@ export class Videos extends APIResource {
   ): APIPromise<VideoCreateCharacterResponse> {
     return this._client.post(
       '/videos/characters',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         multipartFormRequestOptions({ body, ...options, __security: { bearerAuth: true } }, this._client),
       ),
     );
@@ -147,7 +146,7 @@ export class Videos extends APIResource {
     query = query as VideoDownloadContentParams | null | undefined;
     return this._client.get(
       path`/videos/${videoID}/content`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ Accept: 'application/binary' }, options?.headers]),
@@ -166,7 +165,7 @@ export class Videos extends APIResource {
   edit(body: VideoEditParams, options?: RequestOptions): APIPromise<Video> {
     return this._client.post(
       '/videos/edits',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         multipartFormRequestOptions({ body, ...options, __security: { bearerAuth: true } }, this._client),
       ),
     );
@@ -180,7 +179,7 @@ export class Videos extends APIResource {
   extend(body: VideoExtendParams, options?: RequestOptions): APIPromise<Video> {
     return this._client.post(
       '/videos/extensions',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         multipartFormRequestOptions({ body, ...options, __security: { bearerAuth: true } }, this._client),
       ),
     );
@@ -194,7 +193,10 @@ export class Videos extends APIResource {
   getCharacter(characterID: string, options?: RequestOptions): APIPromise<VideoGetCharacterResponse> {
     return this._client.get(
       path`/videos/characters/${characterID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -206,7 +208,7 @@ export class Videos extends APIResource {
   remix(videoID: string, body: VideoRemixParams, options?: RequestOptions): APIPromise<Video> {
     return this._client.post(
       path`/videos/${videoID}/remix`,
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         maybeMultipartFormRequestOptions(
           withBodyFinalization(
             { body, ...options, __security: { bearerAuth: true } },

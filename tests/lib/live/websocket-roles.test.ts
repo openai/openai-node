@@ -4,6 +4,15 @@ import OpenAI from 'openai';
 import { LiveWS } from 'openai/resources/live/ws';
 import { ForksWS } from 'openai/resources/live/forks/ws';
 import { SidebandWS } from 'openai/resources/live/sideband/ws';
+import { expectType } from '../../utils/typing';
+
+test('existing Live model lookup tables and new model IDs remain valid', () => {
+  expectType<Record<OpenAI.Live.SessionResource['model'], string>>({
+    'gpt-live-1': 'Original',
+    'gpt-live-1.1': 'Update',
+  });
+  expectType<OpenAI.Live.SessionConfig>({ model: 'gpt-live-1.2' });
+});
 
 describe.each(['primary', 'fork', 'sideband'] as const)('Live %s wire contract', (role) => {
   test.each(['', '?tenant=sample&scope=read&scope=write&trace=old&trace=older'])(
@@ -18,7 +27,12 @@ describe.each(['primary', 'fork', 'sideband'] as const)('Live %s wire contract',
       const failures: unknown[] = [];
       let connections = 0;
       let requests = 0;
-      const session = { id: 'live_fixture', model: 'gpt-live-1', status: 'active', expires_at: 123 };
+      const session: OpenAI.Live.SessionResource = {
+        id: 'live_fixture',
+        model: 'gpt-live-1',
+        status: 'active',
+        expires_at: 123,
+      };
       server.on('connection', (socket, request) => {
         connections += 1;
         try {

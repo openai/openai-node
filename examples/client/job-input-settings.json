@@ -1,0 +1,18 @@
+[
+  {
+    "check": "settings",
+    "model": "gpt-5.4",
+    "value": {
+      "reasoning_effort": "high",
+      "temperature": 0.3
+    }
+  },
+  {
+    "check": "settings",
+    "model": "gpt-5.4",
+    "value": {
+      "reasoning_effort": "none",
+      "temperature": 0.3
+    }
+  }
+]

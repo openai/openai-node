@@ -3,6 +3,7 @@ import { APIError, ContentFilterFinishReasonError, LengthFinishReasonError, Open
 import type OpenAI from '../index';
 import { observeJSONRequestBody, type RequestOptions } from '../internal/request-options';
 import type { ReadableStream } from '../internal/shim-types';
+import { checkSSEAbort } from '../internal/stream-utils';
 import { uuid4 } from '../internal/utils/uuid';
 import { hasOwn } from '../internal/utils/values';
 import {
@@ -1815,9 +1816,7 @@ export class ChatCompletionStream<ParsedT = null>
     for await (const chunk of stream) {
       this.#addChunk(chunk);
     }
-    if (stream.controller.signal?.aborted) {
-      throw this._userAbortError();
-    }
+    checkSSEAbort(stream.controller.signal, this.controller.signal, () => this._userAbortError());
     return this._addChatCompletion(this.#endRequest());
   }
 

@@ -512,6 +512,7 @@ export function decode(str: string, _: any, charset: string) {
 }
 
 const limit = 1024;
+const needsEncoding = /[^a-zA-Z0-9._~-]/;
 
 export const encode: (
   str: any,
@@ -538,6 +539,11 @@ export const encode: (
       /%u[0-9a-f]{4}/gi,
       ($0) => '%26%23' + Number.parseInt($0.slice(2), 16) + '%3B',
     );
+  }
+
+  // Common keys and IDs are already RFC 3986 unreserved. Bound the extra scan on long values.
+  if (string.length <= 256 && !needsEncoding.test(string)) {
+    return string;
   }
 
   let out = '';

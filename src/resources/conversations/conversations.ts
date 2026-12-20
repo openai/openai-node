@@ -18,13 +18,6 @@ import { APIPromise } from '../../core/api-promise';
 import { RequestOptions } from '../../internal/request-options';
 import { path } from '../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Manage conversations and conversation items.
  */
@@ -40,7 +33,7 @@ export class Conversations extends APIResource {
   ): APIPromise<Conversation> {
     return this._client.post(
       '/conversations',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -54,7 +47,10 @@ export class Conversations extends APIResource {
   retrieve(conversationID: string, options?: RequestOptions): APIPromise<Conversation> {
     return this._client.get(
       path`/conversations/${conversationID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -68,7 +64,7 @@ export class Conversations extends APIResource {
   ): APIPromise<Conversation> {
     return this._client.post(
       path`/conversations/${conversationID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -82,7 +78,10 @@ export class Conversations extends APIResource {
   delete(conversationID: string, options?: RequestOptions): APIPromise<ConversationDeletedResource> {
     return this._client.delete(
       path`/conversations/${conversationID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 }
@@ -318,7 +317,11 @@ export namespace ConversationInputItem {
    */
   export interface FunctionCallOutput {
     /**
-     * Text, image, or file output of the function tool call.
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
      */
     output: string | ResponsesAPI.ResponseFunctionCallOutputItemList;
 

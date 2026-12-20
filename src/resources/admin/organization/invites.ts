@@ -15,13 +15,6 @@ import {
   type QueryRequestOptions,
 } from '../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Invites extends APIResource {
   /**
    * Create an invite for a user to the organization. The invite must be accepted by
@@ -45,7 +38,7 @@ export class Invites extends APIResource {
   create(body: InviteCreateParams, options?: RequestOptions): APIPromise<Invite> {
     return this._client.post(
       '/organization/invites',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -67,7 +60,7 @@ export class Invites extends APIResource {
   retrieve(inviteID: string, options?: RequestOptions): APIPromise<Invite> {
     return this._client.get(
       path`/organization/invites/${inviteID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -103,7 +96,7 @@ export class Invites extends APIResource {
     return this._client.getAPIList(
       '/organization/invites',
       ConversationCursorPage<Invite>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -125,7 +118,7 @@ export class Invites extends APIResource {
   delete(inviteID: string, options?: RequestOptions): APIPromise<InviteDeleteResponse> {
     return this._client.delete(
       path`/organization/invites/${inviteID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),

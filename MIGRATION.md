@@ -418,8 +418,8 @@ The `for await` syntax **is not affected**. This still works as-is:
 
 ```ts
 // Automatically fetches more pages as needed.
-for await (const fineTuningJob of client.fineTuning.jobs.list()) {
-  console.log(fineTuningJob);
+for await (const file of client.files.list()) {
+  console.log(file.id);
 }
 ```
 
@@ -441,10 +441,10 @@ Page classes for individual methods are now type aliases:
 
 ```ts
 // Before
-export class FineTuningJobsPage extends CursorPage<FineTuningJob> {}
+export class FileObjectsPage extends CursorPage<FileObject> {}
 
 // After
-export type FineTuningJobsPage = CursorPage<FineTuningJob>;
+export type FileObjectsPage = CursorPage<FileObject>;
 ```
 
 If you were importing these classes at runtime, you'll need to switch to importing the base class or only import them at the type-level.

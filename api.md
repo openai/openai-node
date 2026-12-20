@@ -791,6 +791,17 @@ Methods:
 
 - <code title="get /agents/sessions/{session_id}/turns/{turn_id}/items">client.beta.agents.sessions.turns.items.<a href="./src/resources/beta/agents/sessions/turns/items.ts">list</a>(turnID, { ...params }) -> AgentSessionItemsConversationCursorPage</code>
 
+#### OutcomeEvaluations
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">OutcomeEvaluation</a></code>
+
+Methods:
+
+- <code title="get /agents/sessions/{session_id}/outcomes/{outcome_id}/evaluations/{evaluation_id}">client.beta.agents.sessions.outcomeEvaluations.<a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">retrieve</a>(evaluationID, { ...params }) -> OutcomeEvaluation</code>
+- <code title="get /agents/sessions/{session_id}/outcomes/{outcome_id}/evaluations">client.beta.agents.sessions.outcomeEvaluations.<a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">list</a>(outcomeID, { ...params }) -> OutcomeEvaluationsPage</code>
+
 ### HistoryStores
 
 Types:
@@ -858,17 +869,24 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaContainerNetworkPolicyDomainSecret</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaContainerReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaCustomTool</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaCustomToolReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaEasyInputMessage</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaFileSearchTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaFunctionShellTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaFunctionTool</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaFunctionToolReference</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaHostedToolReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaImageDetail</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaIncrementalToolUpdate</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaInlineSkill</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaInlineSkillSource</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaLocalEnvironment</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaLocalSkill</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaMcpToolCallError</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaMcpToolReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaNamespaceTool</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaNamespaceToolReference</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaReplaceToolUpdate</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaReplayTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponse</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseApplyPatchToolCall</a></code>
@@ -1023,6 +1041,7 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseTextConfig</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseTextDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseTextDoneEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolAudio</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolSearchCall</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolSearchOutputItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolSearchOutputItemParam</a></code>
@@ -1060,8 +1079,14 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaToolChoiceOptions</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaToolChoiceShell</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaToolChoiceTypes</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaToolDefinition</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaToolDefinitionEntry</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaToolReference</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaToolReferenceEntry</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaToolSearchOutputNamespaceTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaToolSearchTool</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaToolUpdate</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaToolUpdateEntry</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaWebSearchPreviewTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaWebSearchTool</a></code>
 

@@ -13,13 +13,6 @@ import { path } from '../../internal/utils/path';
 import { uploadAndPollVectorStoreFileBatch } from '../../lib/vector-store-upload';
 import { Uploadable } from '../../core/uploads';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class FileBatches extends APIResource {
   /**
    * Create a vector store file batch.
@@ -31,7 +24,7 @@ export class FileBatches extends APIResource {
   ): APIPromise<VectorStoreFileBatch> {
     return this._client.post(
       path`/vector_stores/${vectorStoreID}/file_batches`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -51,7 +44,7 @@ export class FileBatches extends APIResource {
     const { vector_store_id } = params;
     return this._client.get(
       path`/vector_stores/${vector_store_id}/file_batches/${batchID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -71,7 +64,7 @@ export class FileBatches extends APIResource {
     const { vector_store_id } = params;
     return this._client.post(
       path`/vector_stores/${vector_store_id}/file_batches/${batchID}/cancel`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -103,7 +96,7 @@ export class FileBatches extends APIResource {
     return this._client.getAPIList(
       path`/vector_stores/${vector_store_id}/file_batches/${batchID}/files`,
       CursorPage<FilesAPI.VectorStoreFile>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),

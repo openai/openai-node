@@ -13,13 +13,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Webhooks extends APIResource {
   eventTypes: EventTypesAPI.EventTypes = new EventTypesAPI.EventTypes(this._client);
 
@@ -44,7 +37,7 @@ export class Webhooks extends APIResource {
   ): APIPromise<OrganizationWebhookEndpointWithSecret> {
     return this._client.post(
       '/organization/webhook_endpoints',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         maxRetries: options?.maxRetries ?? 0,
@@ -67,7 +60,7 @@ export class Webhooks extends APIResource {
   retrieve(webhookEndpointID: string, options?: RequestOptions): APIPromise<OrganizationWebhookEndpoint> {
     return this._client.get(
       path`/organization/webhook_endpoints/${webhookEndpointID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -97,7 +90,7 @@ export class Webhooks extends APIResource {
   ): APIPromise<OrganizationWebhookEndpoint> {
     return this._client.post(
       path`/organization/webhook_endpoints/${webhookEndpointID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -136,7 +129,7 @@ export class Webhooks extends APIResource {
     return this._client.getAPIList(
       '/organization/webhook_endpoints',
       CursorPage<OrganizationWebhookEndpoint>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -158,7 +151,7 @@ export class Webhooks extends APIResource {
   delete(webhookEndpointID: string, options?: RequestOptions): APIPromise<OrganizationWebhookDeletion> {
     return this._client.delete(
       path`/organization/webhook_endpoints/${webhookEndpointID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -185,7 +178,7 @@ export class Webhooks extends APIResource {
   ): APIPromise<OrganizationWebhookEndpointWithSecret> {
     return this._client.post(
       path`/organization/webhook_endpoints/${webhookEndpointID}/rotate_secret`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         maxRetries: options?.maxRetries ?? 0,
@@ -212,7 +205,7 @@ export class Webhooks extends APIResource {
   ): APIPromise<OrganizationWebhookTestResult> {
     return this._client.post(
       path`/organization/webhook_endpoints/${webhookEndpointID}/test`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         maxRetries: options?.maxRetries ?? 0,

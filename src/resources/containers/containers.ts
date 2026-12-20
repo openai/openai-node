@@ -25,13 +25,6 @@ import {
   type QueryRequestOptions,
 } from '../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Containers extends APIResource {
   files: FilesAPI.Files = new FilesAPI.Files(this._client);
 
@@ -41,7 +34,7 @@ export class Containers extends APIResource {
   create(body: ContainerCreateParams, options?: RequestOptions): APIPromise<ContainerCreateResponse> {
     return this._client.post(
       '/containers',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -55,7 +48,10 @@ export class Containers extends APIResource {
   retrieve(containerID: string, options?: RequestOptions): APIPromise<ContainerRetrieveResponse> {
     return this._client.get(
       path`/containers/${containerID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -86,7 +82,7 @@ export class Containers extends APIResource {
     return this._client.getAPIList(
       '/containers',
       CursorPage<ContainerListResponse>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -100,7 +96,7 @@ export class Containers extends APIResource {
   delete(containerID: string, options?: RequestOptions): APIPromise<void> {
     return this._client.delete(
       path`/containers/${containerID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
         __security: { bearerAuth: true },

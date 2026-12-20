@@ -13,13 +13,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Templates extends APIResource {
   /**
    * Creates reusable environment configuration without returning confidential setup
@@ -38,7 +31,7 @@ export class Templates extends APIResource {
   ): APIPromise<EnvironmentTemplate> {
     return this._client.post(
       '/agents/environments/templates',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -63,7 +56,7 @@ export class Templates extends APIResource {
   retrieve(environmentTemplateID: string, options?: RequestOptions): APIPromise<EnvironmentTemplate> {
     return this._client.get(
       path`/agents/environments/templates/${environmentTemplateID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -91,7 +84,7 @@ export class Templates extends APIResource {
   ): APIPromise<EnvironmentTemplate> {
     return this._client.post(
       path`/agents/environments/templates/${environmentTemplateID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -132,7 +125,7 @@ export class Templates extends APIResource {
     return this._client.getAPIList(
       '/agents/environments/templates',
       CursorPage<EnvironmentTemplate>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -157,7 +150,7 @@ export class Templates extends APIResource {
   delete(environmentTemplateID: string, options?: RequestOptions): APIPromise<EnvironmentTemplateDeleted> {
     return this._client.delete(
       path`/agents/environments/templates/${environmentTemplateID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },

@@ -8,6 +8,7 @@ import type {
 import type { RequestOptions } from '../../internal/request-options';
 import type { ReadableStream } from '../../internal/shim-types';
 import { CancelReadableStream } from '../../internal/shims';
+import { checkSSEAbort, jsonStreams } from '../../internal/stream-utils';
 import { APIPromise } from '../../core/api-promise';
 import { APIError, OpenAIError } from '../../error';
 import type OpenAI from '../../index';
@@ -32,6 +33,19 @@ import type {
 } from '../ResponsesParser';
 import { addOutputText, maybeParseResponse, resolveResponseParseOptions } from '../ResponsesParser';
 import { Stream } from '../../streaming';
+
+const emit = EventStream.prototype._emit;
+const iterate = Stream.prototype[Symbol.asyncIterator];
+
+// Reading a custom iterator getter here would invoke it twice.
+function isJSONStream(stream: Stream<ResponseStreamEvent>): boolean {
+  return (
+    jsonStreams.has(stream) &&
+    !hasOwn(stream, Symbol.asyncIterator) &&
+    Object.getPrototypeOf(stream) === Stream.prototype &&
+    Object.getOwnPropertyDescriptor(Stream.prototype, Symbol.asyncIterator)?.value === iterate
+  );
+}
 
 type EventField<Event> = Event extends unknown ? keyof Event : never;
 
@@ -172,7 +186,7 @@ export class ResponseStream<ParsedT = null>
     options?: ResponseParseOptions,
   ): ResponseStream<ParsedT> {
     const { getTextFormat, requestOptions } = resolveResponseParseOptions(params, options);
-    const runner = new ResponseStream<ParsedT>(Array.isArray(params.tools) ? { tools: params.tools } : {});
+    const runner = new ResponseStream<ParsedT>({});
     runner._run(() =>
       runner._createOrRetrieveResponse(
         client,
@@ -207,15 +221,32 @@ export class ResponseStream<ParsedT = null>
     this.#unfinishedOutput.clear();
   }
 
+  // Delta listeners see the current content part. Matched interim updates
+  // can keep the combined text deferred until the stream ends.
+  #flushOutputText() {
+    const context = this.#accumulatorContext;
+    if (context.deferOutputText && this.#currentResponseSnapshot) {
+      context.deferOutputText = false;
+      // Even an empty delta makes the message content authoritative.
+      ensureCanonicalOutputText(context, this.#currentResponseSnapshot);
+      context.outputTextDirty = false;
+    }
+  }
+
   #prepareEvent(event: ResponseStreamEvent): ResponseStreamEvent | null {
+    const terminal =
+      event.type === 'response.completed' ||
+      event.type === 'response.failed' ||
+      event.type === 'response.incomplete';
     if (
       event.type === 'response.created' ||
       event.type === 'response.queued' ||
       event.type === 'response.in_progress' ||
-      event.type === 'response.completed' ||
-      event.type === 'response.failed' ||
-      event.type === 'response.incomplete'
+      terminal
     ) {
+      if (terminal) {
+        this.#flushOutputText();
+      }
       if (!hasOwn(event, 'response')) {
         throw new OpenAIError('Lifecycle events require their own response field.');
       }
@@ -243,11 +274,7 @@ export class ResponseStream<ParsedT = null>
           output = [];
         }
         response = { ...response, output };
-        if (
-          event.type === 'response.completed' ||
-          event.type === 'response.failed' ||
-          event.type === 'response.incomplete'
-        ) {
+        if (terminal) {
           addOutputText(response);
         }
       }
@@ -397,11 +424,15 @@ export class ResponseStream<ParsedT = null>
     // oxlint-disable-next-line unicorn/no-array-sort -- Sort the fresh map entries; the source supports ES2020.
     ordered.sort(([left], [right]) => left - right);
     if (ordered.some(([, oldPosition], newPosition) => oldPosition !== newPosition)) {
-      const derivedText = this.#accumulatorContext.canonicalSnapshot === response;
+      const previous = this.#accumulatorContext;
       response.output = ordered.map(([, oldPosition]) => response.output[oldPosition]!);
       this.#outputPositions = new Map(ordered.map(([wireIndex], newPosition) => [wireIndex, newPosition]));
       this.#accumulatorContext = createResponseContext();
-      if (derivedText) {
+      if (previous.deferOutputText) {
+        // The old offsets are invalid, but the pending text still belongs to this snapshot.
+        this.#accumulatorContext.deferOutputText = true;
+        this.#accumulatorContext.outputTextDirty = previous.outputTextDirty ?? false;
+      } else if (previous.canonicalSnapshot === response) {
         ensureCanonicalOutputText(this.#accumulatorContext, response);
       }
     }
@@ -422,14 +453,15 @@ export class ResponseStream<ParsedT = null>
         const wire = this.#wireByIdentity.get(outputIdentity(item));
         const position = wire === undefined ? undefined : this.#outputPositions.get(wire);
         if (wire === undefined || position === undefined) {
+          this.#flushOutputText();
           return false;
         }
         replacements.push({ wire, position, item });
       }
-      const updateText = suppliedText == null;
+      // A deferred aggregate will be rebuilt from the updated items. Avoid
+      // scanning retained text or maintaining offsets that will be discarded.
+      const updateText = suppliedText == null && !this.#accumulatorContext.deferOutputText;
       if (!updateText) {
-        // Explicit interim text replaces the full aggregate after any required
-        // reorder; deriving text from retained messages here would be discarded.
         this.#accumulatorContext.canonicalSnapshot = undefined;
       }
       for (const { wire, position, item } of replacements) {
@@ -446,6 +478,9 @@ export class ResponseStream<ParsedT = null>
       ensureCanonicalOutputText(this.#accumulatorContext, snapshot);
       outputText = snapshot.output_text;
     } else {
+      // Supplied text, including an empty string, supersedes pending deltas.
+      this.#accumulatorContext.deferOutputText = false;
+      this.#accumulatorContext.outputTextDirty = false;
       this.#accumulatorContext.canonicalSnapshot = undefined;
     }
     for (const key of Object.keys(snapshot)) {
@@ -461,7 +496,12 @@ export class ResponseStream<ParsedT = null>
   }
 
   // oxlint-disable-next-line complexity -- Accumulate one native event, preserve admitted routing fields, then dispatch its matching enriched event.
-  #addEvent(this: ResponseStream<ParsedT>, event: ResponseStreamEvent, starting_after: number | null) {
+  #addEvent(
+    this: ResponseStream<ParsedT>,
+    event: ResponseStreamEvent,
+    starting_after: number | null,
+    json: boolean,
+  ) {
     if (this.ended) {
       return;
     }
@@ -491,6 +531,10 @@ export class ResponseStream<ParsedT = null>
       true,
       (sanitizedEvent) => {
         dispatchEvent = sanitizedEvent;
+        if (sanitizedEvent.type === 'response.output_text.delta') {
+          this.#accumulatorContext.deferOutputText = true;
+        }
+
         const prepared = this.#prepareEvent(sanitizedEvent);
         if (prepared) {
           if (hasOwn(prepared, 'output_index') && 'output_index' in prepared) {
@@ -528,18 +572,25 @@ export class ResponseStream<ParsedT = null>
       return;
     }
     const wireSnapshot = { ...dispatchEvent };
-    for (const key of Object.keys(nativeEventFields)) {
-      const descriptor = Object.getOwnPropertyDescriptor(dispatchEvent, key);
-      if (descriptor && !descriptor.enumerable) {
-        Object.defineProperty(wireSnapshot, key, {
-          // oxlint-disable-next-line anti-slop/no-reflect-get -- Read accepted non-enumerable fields from the sanitized Proxy, never the original transport.
-          value: Reflect.get(dispatchEvent, key, dispatchEvent),
-          enumerable: true,
-        });
+    // Custom streams can have non-enumerable fields, getters and uncloneable
+    // data. Preserve their snapshot and error behavior even without listeners.
+    if (!json) {
+      for (const key of Object.keys(nativeEventFields)) {
+        const descriptor = Object.getOwnPropertyDescriptor(dispatchEvent, key);
+        if (descriptor && !descriptor.enumerable) {
+          Object.defineProperty(wireSnapshot, key, {
+            // oxlint-disable-next-line anti-slop/no-reflect-get -- Read accepted non-enumerable fields from the sanitized Proxy, never the original transport.
+            value: Reflect.get(dispatchEvent, key, dispatchEvent),
+            enumerable: true,
+          });
+        }
       }
     }
-    const eventSnapshot = structuredClone(wireSnapshot);
-    maybeEmit('event', eventSnapshot);
+    const observed = (name: keyof ResponseEvents) => !json || this._emit !== emit || this._hasListeners(name);
+    const eventSnapshot = observed('event') ? structuredClone(wireSnapshot) : undefined;
+    if (eventSnapshot) {
+      maybeEmit('event', eventSnapshot);
+    }
 
     switch (wireSnapshot.type) {
       case 'response.output_text.delta': {
@@ -556,10 +607,13 @@ export class ResponseStream<ParsedT = null>
             throw new OpenAIError(`expected content to be 'output_text', got ${content.type}`);
           }
 
-          maybeEmit('response.output_text.delta', {
-            ...structuredClone(wireSnapshot),
-            snapshot: content.text,
-          });
+          // A generic listener can register or remove a typed listener synchronously.
+          if (observed(wireSnapshot.type)) {
+            maybeEmit('response.output_text.delta', {
+              ...structuredClone(wireSnapshot),
+              snapshot: content.text,
+            });
+          }
         }
         break;
       }
@@ -568,7 +622,7 @@ export class ResponseStream<ParsedT = null>
         if (!output) {
           throw new OpenAIError(`missing output at index ${wireSnapshot.output_index}`);
         }
-        if (output.type === 'function_call') {
+        if (output.type === 'function_call' && observed(wireSnapshot.type)) {
           maybeEmit('response.function_call_arguments.delta', {
             ...structuredClone(wireSnapshot),
             snapshot: output.arguments,
@@ -577,7 +631,9 @@ export class ResponseStream<ParsedT = null>
         break;
       }
       default: {
-        maybeEmit(wireSnapshot.type, eventSnapshot);
+        if (eventSnapshot || observed(wireSnapshot.type)) {
+          maybeEmit(wireSnapshot.type, eventSnapshot ?? structuredClone(wireSnapshot));
+        }
         break;
       }
     }
@@ -591,6 +647,7 @@ export class ResponseStream<ParsedT = null>
     if (!snapshot) {
       throw new OpenAIError(`request ended without sending any events`);
     }
+    this.#flushOutputText();
     this.#reorderInterimOutput(snapshot);
     this.#currentResponseSnapshot = undefined;
     this.#accumulatorContext = createResponseContext();
@@ -653,12 +710,11 @@ export class ResponseStream<ParsedT = null>
     }
 
     this._connected();
+    const json = isJSONStream(stream);
     for await (const event of stream) {
-      this.#addEvent(event, starting_after);
+      this.#addEvent(event, starting_after, json);
     }
-    if (stream.controller.signal?.aborted) {
-      throw this._userAbortError();
-    }
+    checkSSEAbort(stream.controller.signal, this.controller.signal, () => this._userAbortError());
     return this.#endRequest(format);
   }
 
@@ -670,8 +726,9 @@ export class ResponseStream<ParsedT = null>
     this.#beginRequest();
     this._connected();
     const stream = Stream.fromReadableStream<ResponseStreamEvent>(readableStream, this.controller);
+    const json = isJSONStream(stream);
     for await (const event of stream) {
-      this.#addEvent(event, null);
+      this.#addEvent(event, null, json);
     }
     if (stream.controller.signal?.aborted) {
       throw this._userAbortError();

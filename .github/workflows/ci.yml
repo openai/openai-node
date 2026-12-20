@@ -201,7 +201,7 @@ jobs:
       - name: Set up test Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '${{ matrix.node-version }}'
+          node-version: ${{ matrix.node-version == '26' && '^26.15.1' || matrix.node-version }}
 
       - name: Check Steady downloads and cache lifecycle
         run: |
@@ -222,6 +222,19 @@ jobs:
         run: |
           ./scripts/build
           node --experimental-strip-types scripts/test-packed-package.ts
+
+      - name: Benchmark packed SDK in fresh Node processes
+        if: matrix.experimental == false
+        run: node scripts/benchmark-package.mts
+
+      - name: Upload packed SDK measurements
+        if: matrix.experimental == false
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: packed-sdk-node-${{ matrix.node-version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: benchmark-package.json
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Prepare isolated minimum-runtime package and synthetic certificate
         if: matrix.node-version == 22

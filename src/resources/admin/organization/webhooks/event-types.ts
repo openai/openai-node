@@ -5,13 +5,6 @@ import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../../../../core/api-promise';
 import { RequestOptions } from '../../../../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class EventTypes extends APIResource {
   /**
    * Returns webhook event types visible to the authenticated organization.
@@ -25,7 +18,7 @@ export class EventTypes extends APIResource {
   list(options?: RequestOptions): APIPromise<WebhooksAPI.OrganizationWebhookEventTypeList> {
     return this._client.get(
       '/organization/webhook_event_types',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),

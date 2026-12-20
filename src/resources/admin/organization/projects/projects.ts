@@ -138,13 +138,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Projects extends APIResource {
   users: UsersAPI.Users = new UsersAPI.Users(this._client);
   serviceAccounts: ServiceAccountsAPI.ServiceAccounts = new ServiceAccountsAPI.ServiceAccounts(this._client);
@@ -183,7 +176,7 @@ export class Projects extends APIResource {
   create(body: ProjectCreateParams, options?: RequestOptions): APIPromise<Project> {
     return this._client.post(
       '/organization/projects',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -205,7 +198,7 @@ export class Projects extends APIResource {
   retrieve(projectID: string, options?: RequestOptions): APIPromise<Project> {
     return this._client.get(
       path`/organization/projects/${projectID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -226,7 +219,7 @@ export class Projects extends APIResource {
   update(projectID: string, body: ProjectUpdateParams, options?: RequestOptions): APIPromise<Project> {
     return this._client.post(
       path`/organization/projects/${projectID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -267,7 +260,7 @@ export class Projects extends APIResource {
     return this._client.getAPIList(
       '/organization/projects',
       ConversationCursorPage<Project>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -290,7 +283,7 @@ export class Projects extends APIResource {
   archive(projectID: string, options?: RequestOptions): APIPromise<Project> {
     return this._client.post(
       path`/organization/projects/${projectID}/archive`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),

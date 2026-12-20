@@ -3,6 +3,7 @@ import type { ReadableStream } from '../internal/shim-types';
 import { makeReadableStream, ReadableStreamToAsyncIterable } from '../internal/shims';
 import { findDoubleNewlineIndex, LineDecoder } from '../internal/decoders/line';
 import { isAbortError } from '../internal/errors';
+import { jsonStreams, mappedSSEIterators, sseReaderAborts, teeSources } from '../internal/stream-utils';
 import { encodeUTF8 } from '../internal/utils/bytes';
 import { loggerFor } from '../internal/utils/log';
 import type { OpenAI } from '../client';
@@ -14,7 +15,6 @@ function isTransportAbortError(error: unknown): boolean {
 }
 
 type StreamTeeQueue<Item> = {
-  readonly length: number;
   readonly canceled: boolean;
   enqueue: (value: Promise<IteratorResult<Item>>) => void;
   dequeue: () => Promise<IteratorResult<Item>> | undefined;
@@ -27,9 +27,6 @@ function createStreamTeeQueue<Item>(): StreamTeeQueue<Item> {
   let canceled = false;
 
   return {
-    get length() {
-      return entries.length - head;
-    },
     get canceled() {
       return canceled;
     },
@@ -116,75 +113,58 @@ export class Stream<Item> implements AsyncIterable<Item> {
     let consumed = false;
     const logger = client ? loggerFor(client) : console;
 
-    async function* iterator(): AsyncIterator<Item, any, undefined> {
+    function claim(): undefined {
       if (consumed) {
         throw new OpenAIError('Cannot iterate over a consumed stream, use `.tee()` to split the stream.');
       }
       consumed = true;
-      let done = false;
-      let receivedCompletionSentinel = false;
-      const messages = _iterSSEMessages(response, controller);
-      const closeMessages = messages.return.bind(messages);
-      messages.return = (value) => {
-        // Abort before nested iterator cleanup can wait on the response body's cancellation.
-        if (!receivedCompletionSentinel) {
-          controller.abort();
-        }
-        return closeMessages(value);
-      };
-      try {
-        for await (const sse of messages) {
-          if (sse.data === '[DONE]') {
-            receivedCompletionSentinel = true;
-            break;
-          }
-
-          let data;
-          try {
-            data = JSON.parse(sse.data);
-          } catch {
-            logger.error(`Could not parse message into JSON:`);
-            logger.error(`From chunk:`);
-            throw new SyntaxError('Error reading response: malformed server-sent event JSON.');
-          }
-
-          if (streamMode === 'legacy') {
-            if (sse.event?.startsWith('thread.')) {
-              // SAFETY: Named SSE events use the public stream's event/data envelope; Item is the caller-selected API event contract.
-              yield { event: sse.event, data } as any;
-              continue;
-            }
-
-            if (sse.event === 'error') {
-              throw new APIError(undefined, data?.error ?? data, undefined, response.headers);
-            }
-
-            if (data && data.error) {
-              throw new APIError(undefined, data.error, undefined, response.headers);
-            }
-          }
-          yield synthesizeEventData ? { event: sse.event, data } : data;
-        }
-        done = true;
-      } catch (e) {
-        // Abort errors and cleanup failures after the completion sentinel are non-fatal.
-        if (
-          receivedCompletionSentinel ||
-          isTransportAbortError(e) ||
-          (controller.signal.aborted && e === controller.signal.reason)
-        ) {
-          return;
-        }
-        throw e;
-      } finally {
-        // If the user `break`s, abort the ongoing request.
-        if (!done) {
-          controller.abort();
-        }
-      }
+      return undefined;
     }
 
-    return new Stream(iterator, controller, client);
+    function parse(sse: ServerSentEvent) {
+      let data;
+      try {
+        data = JSON.parse(sse.data);
+      } catch {
+        logger.error(`Could not parse message into JSON:`);
+        logger.error(`From chunk:`);
+        throw new SyntaxError('Error reading response: malformed server-sent event JSON.');
+      }
+
+      if (streamMode === 'legacy') {
+        if (sse.event?.startsWith('thread.')) {
+          // SAFETY: Named SSE events use the public stream's event/data envelope; Item is the caller-selected API event contract.
+          return { event: sse.event, data } as any;
+        }
+
+        if (sse.event === 'error') {
+          throw new APIError(undefined, data?.error ?? data, undefined, response.headers);
+        }
+
+        if (data && data.error) {
+          throw new APIError(undefined, data.error, undefined, response.headers);
+        }
+      }
+      return synthesizeEventData ? { event: sse.event, data } : data;
+    }
+
+    const stream = new Stream<Item>(() => iterateSSE(response, controller, parse, claim), controller, client);
+    jsonStreams.add(stream);
+    mappedSSEIterators.set(stream, (start, transform, fallback) => {
+      if (start !== defaultStreamIterator) {
+        return fallback();
+      }
+      // A beta helper can install an iterator even after a caller obtains
+      // one. Honor the decoration at the first next(), before claiming the body.
+      function startMapped() {
+        if (!mappedSSEIterators.has(stream)) {
+          return fallback();
+        }
+        return claim();
+      }
+      return iterateSSE(response, controller, (event) => transform(parse(event)), startMapped, 'mapped');
+    });
+    return stream;
   }
 
   /**
@@ -290,7 +270,9 @@ export class Stream<Item> implements AsyncIterable<Item> {
       }
     }
 
-    return new Stream(iterator, controller, client);
+    const stream = new Stream(iterator, controller, client);
+    jsonStreams.add(stream);
+    return stream;
   }
 
   /** Starts consuming this stream; attempting to consume it again throws. */
@@ -305,6 +287,8 @@ export class Stream<Item> implements AsyncIterable<Item> {
     transform: (iterator: () => AsyncIterator<Item>) => () => AsyncIterator<Item>,
   ): void {
     this.iterator = transform(this.iterator.bind(this));
+    jsonStreams.delete(this);
+    mappedSSEIterators.delete(this);
   }
 
   /**
@@ -321,25 +305,36 @@ export class Stream<Item> implements AsyncIterable<Item> {
     const { controller } = this;
     const left = createStreamTeeQueue<Item>();
     const right = createStreamTeeQueue<Item>();
-    const iterator = this.iterator();
+    const iterator = this[Symbol.asyncIterator]();
+    const source = teeSources.get(iterator)?.() ?? iterator;
 
     const teeIterator = (queue: StreamTeeQueue<Item>): AsyncIterator<Item> => ({
       next: () => {
         if (queue.canceled) {
           return Promise.resolve({ value: undefined, done: true });
         }
-        if (queue.length === 0) {
-          const result = iterator.next();
-          left.enqueue(result);
-          right.enqueue(result);
+        const buffered = queue.dequeue();
+        if (buffered) {
+          return buffered;
         }
-        return queue.dequeue()!;
+
+        // A synchronous pull can call the sibling's next(). Reserve its place
+        // before starting the read, while still starting the read synchronously.
+        let result: Promise<IteratorResult<Item>>;
+        const shared = Promise.resolve().then(() => result);
+        (queue === left ? right : left).enqueue(shared);
+        try {
+          result = iterator.next();
+        } catch (error) {
+          result = Promise.reject(error);
+        }
+        return shared;
       },
       return: async () => {
         if (!queue.canceled) {
           queue.cancel();
           if (left.canceled && right.canceled) {
-            await this.#cancelIterator(iterator, controller);
+            await this.#cancelIterator(source, controller);
           }
         }
         return { value: undefined, done: true };
@@ -393,7 +388,7 @@ export class Stream<Item> implements AsyncIterable<Item> {
     });
   }
 
-  async #cancelIterator(iterator: AsyncIterator<Item>, controller: AbortController): Promise<void> {
+  async #cancelIterator(iterator: AsyncIterator<unknown>, controller: AbortController): Promise<void> {
     const returnMethod = iterator.return;
     if (returnMethod) {
       if (!this.#isTeeBranch) {
@@ -405,7 +400,33 @@ export class Stream<Item> implements AsyncIterable<Item> {
   }
 }
 
-function createAbortableSSESource(body: NonNullable<Response['body']>, signal: AbortSignal) {
+const { [Symbol.asyncIterator]: defaultStreamIterator } = Stream.prototype;
+
+// A wrapped read or cancellation can stay pending after abort. Keep its
+// handlers outside the request scope so it cannot retain the stream.
+const ignoreCancellationError = () => undefined;
+
+async function forwardResult<T>(
+  pending: Promise<T>,
+  resolve: (value: T) => void,
+  reject: (error: unknown) => void,
+) {
+  try {
+    resolve(await pending);
+  } catch (error) {
+    reject(error);
+  }
+}
+
+// A suspended for-await loop keeps its last iterator result alive. Reuse a
+// private slot so the decoder can drop the transport bytes before yielding.
+type SSERead = { bytes: Bytes };
+
+function createAbortableSSESource(
+  body: NonNullable<Response['body']>,
+  signal: AbortSignal,
+  beforeReturn: () => void,
+) {
   const reader = typeof body.getReader === 'function' ? body.getReader() : undefined;
   const source = reader
     ? {
@@ -413,16 +434,21 @@ function createAbortableSSESource(body: NonNullable<Response['body']>, signal: A
         return: () => reader.cancel(),
       }
     : ReadableStreamToAsyncIterable<Bytes>(body)[Symbol.asyncIterator]();
-  const ended: IteratorResult<Bytes> = { value: undefined, done: true };
+  type ReadResult = Awaited<ReturnType<typeof source.next>>;
+  const ended: IteratorReturnResult<undefined> = { value: undefined, done: true };
+  const ready: IteratorYieldResult<SSERead> = { value: { bytes: undefined }, done: false };
   let closed = false;
   let canceled = false;
   let cancellation: Promise<unknown> | undefined;
   let interrupt: (() => void) | undefined;
 
-  const waitForAbort = () =>
+  // Settle one promise from either the transport or abort. A separate abort
+  // promise and Promise.race would allocate several promises per fragment.
+  const interruptible = <T>(pending: Promise<T>, onAbort: T) =>
     // oxlint-disable-next-line promise/avoid-new -- AbortSignal callbacks need a portable Promise bridge.
-    new Promise<void>((resolve) => {
-      interrupt = resolve;
+    new Promise<T>((resolve, reject) => {
+      interrupt = () => resolve(onAbort);
+      void forwardResult(pending, resolve, reject);
     });
 
   const cancel = () => {
@@ -435,48 +461,45 @@ function createAbortableSSESource(body: NonNullable<Response['body']>, signal: A
     } catch (error) {
       cancellation = Promise.reject(error);
     }
-    cancellation.catch(() => undefined);
+    cancellation.catch(ignoreCancellationError);
     return cancellation;
   };
   const abort = () => {
     queueMicrotask(() => {
-      interrupt?.();
+      const resume = interrupt;
+      if (resume) {
+        // Preserve the ordering of competing transport failures. Cancellation
+        // had one promise reaction before abort won the race. A read had two
+        // because it also mapped abort to the end-of-stream result.
+        queueMicrotask(canceled ? resume : () => queueMicrotask(resume));
+      }
       cancel();
     });
   };
-  const iterator: AsyncIterableIterator<Bytes> = {
-    async next() {
+  const iterator = {
+    async next(): Promise<IteratorResult<SSERead>> {
       if (signal.aborted) {
         return ended;
       }
-      const aborted = waitForAbort().then(() => ended);
+      // Even a native reader can have an instrumented read or cancel method.
+      // Interrupt the read independently, before inspecting a custom result.
       try {
-        const result = await Promise.race([source.next(), aborted]);
-        if (signal.aborted) {
+        const result = await interruptible<ReadResult>(source.next(), ended);
+        if (signal.aborted || result.done) {
           return ended;
         }
-        if (result.done) {
-          closed = true;
-          return ended;
-        }
-        return { value: result.value, done: false };
-      } catch (error) {
-        if (signal.aborted && (isAbortError(error) || error === signal.reason)) {
-          return ended;
-        }
-        throw error;
+        ready.value.bytes = result.value;
+        return ready;
       } finally {
         interrupt = undefined;
       }
     },
     async return() {
+      beforeReturn();
       const pending = cancel();
       if (pending && !signal.aborted) {
-        const aborted = waitForAbort();
         try {
-          if (!signal.aborted) {
-            await Promise.race([pending, aborted]);
-          }
+          await interruptible(pending, undefined);
         } finally {
           interrupt = undefined;
         }
@@ -490,6 +513,9 @@ function createAbortableSSESource(body: NonNullable<Response['body']>, signal: A
 
   return {
     iterator,
+    finish() {
+      closed = true;
+    },
     start() {
       signal.addEventListener('abort', abort, { once: true });
       if (signal.aborted) {
@@ -533,10 +559,14 @@ function createAbortableSSESource(body: NonNullable<Response['body']>, signal: A
  *
  * @yields {ServerSentEvent} Each decoded server-sent event in wire order.
  */
-export async function* _iterSSEMessages(
+export function _iterSSEMessages(
   response: Response,
   controller: AbortController,
 ): AsyncGenerator<ServerSentEvent, void, unknown> {
+  return iterateSSE(response, controller, (event) => event);
+}
+
+function requireSSEBody(response: Response, controller: AbortController) {
   if (!response.body) {
     controller.abort();
     // SAFETY: navigator is optional across SDK runtimes; this compatibility branch checks its presence before identifying React Native.
@@ -550,87 +580,200 @@ export async function* _iterSSEMessages(
     }
     throw new OpenAIError(`Attempted to iterate over a response with no body`);
   }
+  return response.body;
+}
 
-  const sseDecoder = new SSEDecoder();
-  const lineDecoder = new LineDecoder();
+// Parse a record in the same turn that decodes it. Only parsed streams own the
+// request and treat [DONE] as a sentinel. Raw consumers receive every record.
+async function* iterateSSE<Item>(
+  response: Response,
+  controller: AbortController,
+  project: (event: ServerSentEvent) => Item,
+  claim?: () => undefined | AsyncGenerator<Item>,
+  delivery?: 'mapped',
+): AsyncGenerator<Item, void, unknown> {
+  const override = claim?.();
+  if (override) {
+    // Delegation can turn a rejected return value into another pull.
+    for await (const item of override) {
+      yield item;
+    }
+    return;
+  }
+  const sseDecoder = new SSEDecoder(claim === undefined);
   const { signal } = controller;
-  const source = createAbortableSSESource(response.body, signal);
-  let failed = false;
+  const chunks = createSSEChunkDecoder(signal);
+  let sentinel = false;
+  let completed = false;
+  let yielding = false;
+
+  function abortIfIncomplete() {
+    if (claim && !sentinel && !completed && !signal.aborted) {
+      controller.abort();
+    }
+  }
+
+  function atEnd(sse: ServerSentEvent) {
+    sentinel = claim !== undefined && sse.data === '[DONE]';
+    return sentinel;
+  }
+
+  function deliver(event: ServerSentEvent) {
+    const item = project(event);
+    yielding = true;
+    return item;
+  }
+
+  function handleError(error: unknown) {
+    // Throwing into the outer mapper must reject even for AbortError. Only
+    // cancellation from the transport should end a mapped stream silently.
+    if (delivery === 'mapped' && yielding) {
+      throw error;
+    }
+    if (sentinel) {
+      // Cancellation failed after [DONE]. Preserve the final event and abort the request.
+      if (!signal.aborted) {
+        sseReaderAborts.set(signal, 'done');
+      }
+      controller.abort();
+      return;
+    }
+    if (signal.aborted && error === signal.reason) {
+      return;
+    }
+    const aborted = claim ? isTransportAbortError(error) : signal.aborted && isAbortError(error);
+    if (!aborted) {
+      throw error;
+    }
+    if (claim && !signal.aborted) {
+      sseReaderAborts.set(signal, 'interrupted');
+    }
+  }
 
   try {
-    source.start();
-    for await (const sseChunk of iterSSEChunks(source.iterator)) {
+    const body = requireSSEBody(response, controller);
+    const source = createAbortableSSESource(body, signal, abortIfIncomplete);
+    let failed = false;
+    try {
+      source.start();
+      for await (const read of source.iterator) {
+        for (let lines = chunks.decode(read); lines; lines = chunks.next()) {
+          if (signal.aborted) {
+            return;
+          }
+          const single = sseDecoder.singleDataEvent(lines);
+          if (single) {
+            if (atEnd(single)) {
+              return;
+            }
+            yield deliver(single);
+            yielding = false;
+            continue;
+          }
+          for (const line of lines) {
+            if (signal.aborted) {
+              return;
+            }
+            const sse = sseDecoder.decode(line);
+            if (sse) {
+              if (atEnd(sse)) {
+                return;
+              }
+              yield deliver(sse);
+              yielding = false;
+            }
+          }
+        }
+      }
       if (signal.aborted) {
         return;
       }
-      for (const line of lineDecoder.decode(sseChunk)) {
+      source.finish();
+      // A final blank line delivers a pending event when the server omitted it.
+      for (const line of [...chunks.flush(), '']) {
         if (signal.aborted) {
           return;
         }
         const sse = sseDecoder.decode(line);
         if (sse) {
-          yield sse;
+          if (atEnd(sse)) {
+            return;
+          }
+          yield deliver(sse);
+          yielding = false;
         }
       }
-    }
-    if (signal.aborted) {
-      return;
-    }
-    for (const line of lineDecoder.flush()) {
-      if (signal.aborted) {
-        return;
-      }
-      const sse = sseDecoder.decode(line);
-      if (sse) {
-        yield sse;
-      }
-    }
-    // Servers sometimes omit the trailing blank line that normally
-    // terminates the last event. Flush any in-progress event exactly once.
-    if (signal.aborted) {
-      return;
-    }
-    const pending = sseDecoder.flush();
-    if (pending) {
-      yield pending;
-    }
-  } catch (error) {
-    failed = true;
-    if (!signal.aborted || (!isAbortError(error) && error !== signal.reason)) {
+    } catch (error) {
+      failed = true;
       throw error;
+    } finally {
+      await source.cleanup(failed);
     }
+    completed = true;
+  } catch (error) {
+    handleError(error);
   } finally {
-    await source.cleanup(failed);
+    abortIfIncomplete();
   }
 }
 
 // A `\r\n\r\n` separator may retain up to three bytes from the previous chunk.
 const DOUBLE_NEWLINE_DELIMITER_MAX_OVERLAP_BYTES = 3;
 
-/**
- * Given an async iterable iterator, iterates over it and yields full
- * SSE chunks, i.e. yields when a double new-line is encountered.
- *
- * @yields {Uint8Array} A complete SSE chunk.
- */
-async function* iterSSEChunks(iterator: AsyncIterableIterator<Bytes>): AsyncGenerator<Uint8Array> {
+function isSingleSSERecord(chunk: Uint8Array): boolean {
+  const { length } = chunk;
+  const last = chunk[length - 1];
+  if (last !== 0x0a && last !== 0x0d) {
+    return false;
+  }
+
+  // Native searches pay off on long lines. Only scan a fresh read this way.
+  // Repeatedly scanning the remaining bytes of a packed read can be quadratic.
+  if (
+    length >= 4096 &&
+    last === 0x0a &&
+    chunk[length - 2] === 0x0a &&
+    chunk.indexOf(0x0a, 0) === length - 2 &&
+    !chunk.includes(0x0d, 0)
+  ) {
+    return true;
+  }
+  return findDoubleNewlineIndex(chunk) === length;
+}
+
+const SSE_BUFFER_BYTES = 64 * 1024;
+
+function resizeSSEBuffer(data: Uint8Array, start: number, end: number, capacity: number) {
+  const next = new Uint8Array(capacity);
+  next.set(data.subarray(start, end));
+  return next;
+}
+
+// Split each read lazily so the consumer can stop before decoding the next record.
+function createSSEChunkDecoder(signal: AbortSignal) {
+  const decoder = new LineDecoder();
   let data = new Uint8Array();
   let dataStart = 0;
   let dataEnd = 0;
   let searchStartIndex = 0;
 
-  for await (const chunk of iterator) {
-    if (chunk == null) {
-      continue;
+  function decode(read: SSERead): string[] | undefined {
+    const chunk = read.bytes;
+    read.bytes = undefined;
+    if (signal.aborted || chunk == null) {
+      return;
     }
 
     let binaryChunk: Uint8Array;
-    if (chunk instanceof ArrayBuffer) {
-      binaryChunk = new Uint8Array(chunk);
-    } else if (typeof chunk === 'string') {
+    if (typeof chunk === 'string') {
       binaryChunk = encodeUTF8(chunk);
     } else {
-      binaryChunk = chunk;
+      binaryChunk = ArrayBuffer.isView(chunk) ? chunk : new Uint8Array(chunk);
+    }
+
+    // The caller decodes a complete record synchronously before yielding to the consumer.
+    if (dataStart === dataEnd && isSingleSSERecord(binaryChunk)) {
+      return decoder.decode(binaryChunk);
     }
 
     if (dataEnd + binaryChunk.length > data.length) {
@@ -640,9 +783,8 @@ async function* iterSSEChunks(iterator: AsyncIterableIterator<Bytes>): AsyncGene
       if (dataStart >= data.length / 2 && bufferedLength + binaryChunk.length <= data.length) {
         data.copyWithin(0, dataStart, dataEnd);
       } else {
-        const newData = new Uint8Array(Math.max(data.length * 2, bufferedLength + binaryChunk.length));
-        newData.set(data.subarray(dataStart, dataEnd));
-        data = newData;
+        const capacity = Math.max(data.length * 2, bufferedLength + binaryChunk.length);
+        data = resizeSSEBuffer(data, dataStart, dataEnd, capacity);
       }
 
       searchStartIndex -= dataStart;
@@ -653,20 +795,56 @@ async function* iterSSEChunks(iterator: AsyncIterableIterator<Bytes>): AsyncGene
     data.set(binaryChunk, dataEnd);
     dataEnd += binaryChunk.length;
 
-    let patternIndex;
-    while ((patternIndex = findDoubleNewlineIndex(data.subarray(searchStartIndex, dataEnd))) !== -1) {
-      patternIndex += searchStartIndex;
-      yield data.slice(dataStart, patternIndex);
-      dataStart = patternIndex;
-      searchStartIndex = dataStart;
+    return next();
+  }
+
+  function next(): string[] | undefined {
+    if (signal.aborted) {
+      return;
+    }
+    // Most small fragments contain no line ending. Skip them without creating
+    // a view, leaving a possible delimiter at the end for the next read.
+    while (searchStartIndex < dataEnd) {
+      const byte = data[searchStartIndex];
+      if (byte === 0x0a || byte === 0x0d) {
+        break;
+      }
+      searchStartIndex += 1;
+    }
+    if (searchStartIndex === dataEnd) {
+      return;
     }
 
-    searchStartIndex = Math.max(dataStart, dataEnd - DOUBLE_NEWLINE_DELIMITER_MAX_OVERLAP_BYTES);
+    const index = findDoubleNewlineIndex(data.subarray(searchStartIndex, dataEnd));
+    if (index === -1) {
+      searchStartIndex = Math.max(dataStart, dataEnd - DOUBLE_NEWLINE_DELIMITER_MAX_OVERLAP_BYTES);
+      return;
+    }
+    const end = searchStartIndex + index;
+    // Leave room to grow and avoid repeatedly moving a large packed tail.
+    const remaining = dataEnd - end;
+    const shrink = data.length > SSE_BUFFER_BYTES * 2 && remaining <= data.length / 4;
+    // A view is safe only if we retire the buffer before any further writes.
+    const lines = decoder.decode(shrink ? data.subarray(dataStart, end) : data.slice(dataStart, end));
+    dataStart = end;
+    if (shrink) {
+      data = resizeSSEBuffer(data, dataStart, dataEnd, Math.max(SSE_BUFFER_BYTES, remaining * 2));
+      dataStart = 0;
+      dataEnd = remaining;
+    }
+    searchStartIndex = dataStart;
+    return lines;
   }
 
-  if (dataEnd > dataStart) {
-    yield data.slice(dataStart, dataEnd);
-  }
+  return {
+    decode,
+    next,
+    flush() {
+      const trailing = dataEnd > dataStart ? decoder.decode(data.subarray(dataStart, dataEnd)) : [];
+      data = new Uint8Array();
+      return [...trailing, ...decoder.flush()];
+    },
+  };
 }
 
 class SSEDecoder {
@@ -674,9 +852,29 @@ class SSEDecoder {
   private event: string | null = null;
   private chunks: string[];
 
-  constructor() {
+  private readonly keepRaw: boolean;
+
+  constructor(keepRaw: boolean) {
+    this.keepRaw = keepRaw;
     this.data = [];
     this.chunks = [];
+  }
+
+  // A complete data-only record needs no field accumulator. A prior comment or
+  // unknown field still belongs to the next raw event, even across blank lines.
+  singleDataEvent(lines: string[]): ServerSentEvent | undefined {
+    const [line, end] = lines;
+    if (
+      this.chunks.length ||
+      this.event !== null ||
+      this.data.length ||
+      lines.length !== 2 ||
+      end !== '' ||
+      !line?.startsWith('data:')
+    ) {
+      return;
+    }
+    return { event: null, data: line.slice(line[5] === ' ' ? 6 : 5), raw: [line] };
   }
 
   decode(line: string) {
@@ -703,7 +901,11 @@ class SSEDecoder {
       return sse;
     }
 
-    this.chunks.push(line);
+    // Parsed consumers never expose raw lines. Do not accumulate keepalives
+    // on a long-lived connection between data events.
+    if (this.keepRaw) {
+      this.chunks.push(line);
+    }
 
     if (line.startsWith(':')) {
       return null;
@@ -723,15 +925,6 @@ class SSEDecoder {
     }
 
     return null;
-  }
-
-  /**
-   * Emits a pending event at EOF when the stream omitted the trailing blank
-   * line. Returns `null` when no event is in progress so a record that already
-   * ended with a blank line is not delivered twice.
-   */
-  flush(): ServerSentEvent | null {
-    return this.decode('');
   }
 }
 

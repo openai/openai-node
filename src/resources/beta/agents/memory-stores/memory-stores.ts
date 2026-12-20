@@ -25,13 +25,6 @@ import {
   type QueryRequestOptions,
 } from '../../../../internal/query-request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class MemoryStores extends APIResource {
   notes: NotesAPI.Notes = new NotesAPI.Notes(this._client);
 
@@ -49,7 +42,7 @@ export class MemoryStores extends APIResource {
   create(body: MemoryStoreCreateParams, options?: RequestOptions): APIPromise<MemoryStore> {
     return this._client.post(
       '/agents/memory_stores',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -72,7 +65,7 @@ export class MemoryStores extends APIResource {
   retrieve(storeID: string, options?: RequestOptions): APIPromise<MemoryStore> {
     return this._client.get(
       path`/agents/memory_stores/${storeID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -94,7 +87,7 @@ export class MemoryStores extends APIResource {
   update(storeID: string, body: MemoryStoreUpdateParams, options?: RequestOptions): APIPromise<MemoryStore> {
     return this._client.post(
       path`/agents/memory_stores/${storeID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -132,7 +125,7 @@ export class MemoryStores extends APIResource {
     return this._client.getAPIList(
       '/agents/memory_stores',
       TokenPage<MemoryStore>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),

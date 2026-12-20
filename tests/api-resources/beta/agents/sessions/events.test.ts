@@ -13,9 +13,12 @@ describe('resource events', () => {
     const responsePromise = client.beta.agents.sessions.events.create('session_id', {
       events: [
         {
-          request_id: 'request_id',
-          response: { decision: 'approve', type: 'mcp_tool_call' },
-          type: 'agent.session.input.mcp_approval_request_result',
+          outcome: {
+            input: 'string',
+            max_iterations: 0,
+            model: 'model',
+          },
+          type: 'agent.session.input.set_outcome',
         },
       ],
     });
@@ -32,9 +35,12 @@ describe('resource events', () => {
     await client.beta.agents.sessions.events.create('session_id', {
       events: [
         {
-          request_id: 'request_id',
-          response: { decision: 'approve', type: 'mcp_tool_call' },
-          type: 'agent.session.input.mcp_approval_request_result',
+          outcome: {
+            input: 'string',
+            max_iterations: 0,
+            model: 'model',
+          },
+          type: 'agent.session.input.set_outcome',
         },
       ],
       'Idempotency-Key': 'x',
