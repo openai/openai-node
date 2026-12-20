@@ -886,6 +886,33 @@ function enqueueDefinitions(s: Record<string, unknown>, state: Traversal): void 
   }
 }
 
+function lintConstraints(
+  s: Record<string, unknown>,
+  entry: SchemaEntry,
+  types: unknown[],
+  issue: SchemaIssue,
+): void {
+  if (
+    entry.path === '/schema' ||
+    (!entry.directBranch && entry.path.includes('/anyOf/')) ||
+    hasSerializer(types)
+  ) {
+    return;
+  }
+  const format = Object.getOwnPropertyDescriptor(s, 'format');
+  if (format?.enumerable && format.value === 'uri' && types.includes('string')) {
+    issue('schema_uri_format', 'format', [
+      'omit format and check the returned string against your URI rules before use',
+    ]);
+  }
+  const unique = Object.getOwnPropertyDescriptor(s, 'uniqueItems');
+  if (unique?.enumerable && unique.value === true && types.includes('array')) {
+    issue('schema_unique_items', 'uniqueItems', [
+      'omit uniqueItems and check for duplicates before using the array or converting it to a set',
+    ]);
+  }
+}
+
 function lintNode(
   s: Record<string, unknown>,
   entry: SchemaEntry,
@@ -921,6 +948,9 @@ function lintNode(
   }
   if (lintLeaf(s, entry, kind, plain, state, issue)) {
     return;
+  }
+  if (plain) {
+    lintConstraints(s, entry, types, issue);
   }
   if (array && !isRecord(schemaField(s, 'items'))) {
     issue('schema_items', 'items', ['object schema']);
