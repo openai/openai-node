@@ -507,8 +507,11 @@ export function checkImageContent(content: unknown): Diagnostic[] {
     let url = Object.hasOwn(part, 'image_url') ? part['image_url'] : undefined;
     let path = `/content/${index}/image_url`;
     if (type === 'image_url') {
-      url = isRecord(url) && Object.hasOwn(url, 'url') ? url['url'] : undefined;
-      path += '/url';
+      // Check a legacy Chat URL string at its original path.
+      if (typeof url !== 'string') {
+        url = isRecord(url) && Object.hasOwn(url, 'url') ? url['url'] : undefined;
+        path += '/url';
+      }
     } else {
       const hasUrl = url !== null && url !== undefined;
       const hasFile = hasSetting(part, 'file_id');
