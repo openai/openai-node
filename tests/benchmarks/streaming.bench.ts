@@ -51,7 +51,7 @@ const FIXTURE_SPECS: readonly FixtureSpec[] = [
 ];
 
 const FIXTURES = [createDeltaFixture(), ...FIXTURE_SPECS.map(createFixture)];
-let benchmarkSink = 0;
+let _benchmarkSink = 0;
 
 function createDeltaFixture(): BenchmarkFixture {
   const encoder = new TextEncoder();
@@ -134,7 +134,7 @@ describe.each(FIXTURES)('SSE streaming: $label', (fixture) => {
       for await (const event of _iterSSEMessages(createResponse(fixture), new AbortController())) {
         consumed += event.data.length;
       }
-      benchmarkSink ^= consumed;
+      _benchmarkSink ^= consumed;
     }).run(BENCHMARK_OPTIONS);
   });
 
@@ -145,7 +145,7 @@ describe.each(FIXTURES)('SSE streaming: $label', (fixture) => {
       for await (const event of stream) {
         consumed += event.text.length + event.index;
       }
-      benchmarkSink ^= consumed;
+      _benchmarkSink ^= consumed;
     }).run(BENCHMARK_OPTIONS);
   });
 });

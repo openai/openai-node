@@ -1215,7 +1215,8 @@ describe('ResponseAccumulator lifecycle and error handling', () => {
     const [{ annotations }] = annotationOutput.content;
     // SAFETY: The test deliberately creates an array impostor with Array.prototype but no array slots to exercise descriptor-safe validation.
     const annotationPrototype = Object.create(Array.prototype) as Record<number, unknown>;
-    [annotationPrototype[0]] = annotations;
+    const [annotation] = annotations;
+    annotationPrototype[0] = annotation;
     delete annotations[0];
     Object.setPrototypeOf(annotations, annotationPrototype);
 
