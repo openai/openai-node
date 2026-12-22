@@ -920,7 +920,12 @@ describe('azure request building', () => {
 
           expect(buildRequest).toHaveBeenCalledWith(
             expect.objectContaining({
-              __metadata: { requestID: 'request_123', model: deployment, streamFromBody: true },
+              __metadata: {
+                requestID: 'request_123',
+                model: deployment,
+                streamFromBody: true,
+                finalizeMultipart: false,
+              },
             }),
             expect.objectContaining({ retryCount: 0 }),
           );

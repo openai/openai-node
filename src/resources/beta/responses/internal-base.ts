@@ -43,6 +43,11 @@ export class WebSocketError extends OpenAIError {
       enumerable: false,
     });
   }
+
+  // Node 26 inspects even non-enumerable Error.error properties.
+  [Symbol.for('nodejs.util.inspect.custom')](): string {
+    return this.stack ?? this.toString();
+  }
 }
 
 type Simplify<T> = { [KeyType in keyof T]: T[KeyType] } & {};
