@@ -6,7 +6,7 @@ import { APIPromise } from '../core/api-promise';
 import { Stream } from '../core/streaming';
 import { type Uploadable } from '../core/uploads';
 import { RequestOptions } from '../internal/request-options';
-import { multipartFormRequestOptions } from '../internal/uploads';
+import { maybeMultipartFormRequestOptions, multipartFormRequestOptions } from '../internal/uploads';
 
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
@@ -44,9 +44,9 @@ export class Images extends APIResource {
    * @example
    * ```ts
    * const imagesResponse = await client.images.edit({
-   *   image: fs.createReadStream('path/to/file'),
    *   prompt: 'Add a watercolor effect to this image',
    *   model: 'gpt-image-2.6-flare',
+   *   previous_request_id: 'req_123',
    *   quality: 'high',
    *   size: '1024x1024',
    * });
@@ -65,7 +65,7 @@ export class Images extends APIResource {
     return this._client.post(
       '/images/edits',
       Promise.resolve(options).then<RequestOptions>((options) =>
-        multipartFormRequestOptions(
+        maybeMultipartFormRequestOptions(
           withBodyFinalization(
             ((requestOptions) => {
               const omitNulls = (value: unknown, paths: ReadonlyArray<ReadonlyArray<string>>): unknown => {
@@ -97,7 +97,7 @@ export class Images extends APIResource {
               __metadata: { ...options?.__metadata, ...(body.model == null ? {} : { model: body.model }) },
               __security: { bearerAuth: true },
             }),
-            { streamFromBody: true },
+            { streamFromBody: true, finalizeMultipart: true },
           ),
           this._client,
         ),
@@ -152,6 +152,12 @@ export interface Image {
    * support that parameter.
    */
   b64_json?: string;
+
+  /**
+   * Eligible generations and edits can return encrypted edit state. To continue
+   * editing, send the image and its edit state unchanged to `POST /v1/images/edits`.
+   */
+  encrypted_edit_state?: string;
 
   /**
    * The revised prompt used to generate the image, for models that support prompt
@@ -687,12 +693,6 @@ export type ImageEditParams = ImageEditParamsNonStreaming | ImageEditParamsStrea
 
 export interface ImageEditParamsBase {
   /**
-   * Supply up to 16 input images. Each must be a PNG, WebP, or JPEG file smaller
-   * than 50 MB.
-   */
-  image: Uploadable | Array<Uploadable>;
-
-  /**
    * A text description of the desired image(s). The maximum length is 32000
    * characters for the GPT image models.
    */
@@ -719,6 +719,12 @@ export interface ImageEditParamsBase {
   complexity?: 'low' | 'medium' | 'high' | null;
 
   /**
+   * To help preserve details, send the latest image and its edit state unchanged.
+   * Put that image first.
+   */
+  encrypted_edit_state?: string;
+
+  /**
    * Number of frames for GIF output. Accepts integers from 2 through 16. Defaults to
    * 9 when omitted. Only supported with output_format=gif. The requested size must
    * satisfy the selected model's GIF size limits. GIF output does not support
@@ -733,6 +739,19 @@ export interface ImageEditParamsBase {
    * per frame. Only supported with output_format=gif.
    */
   frame_duration_ms?: number | null;
+
+  /**
+   * Supply up to 16 input images. Each must be a PNG, WebP, or JPEG file smaller
+   * than 50 MB.
+   */
+  image?: Uploadable | Array<Uploadable>;
+
+  /**
+   * The images to edit. This field is required unless you continue a stored edit
+   * with `previous_request_id`. For a standard edit, you can provide up to 16 images
+   * as URLs, base64 data URLs, or file IDs.
+   */
+  images?: Array<ImageEditParams.Image>;
 
   /**
    * Legacy control for matching the style and features of input images. Omit this
@@ -797,6 +816,15 @@ export interface ImageEditParamsBase {
   partial_images?: number | null;
 
   /**
+   * To continue a stored edit in the same project, use the value of its
+   * `x-request-id` response header. Send a new `prompt` in a JSON request. Omit
+   * `images` to reuse the stored images. Your organization must have access to
+   * stored edits. If Zero Data Retention (ZDR) applies to your organization or
+   * project, the API ignores `previous_request_id` and requires `images`.
+   */
+  previous_request_id?: string;
+
+  /**
    * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
    * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
    */
@@ -830,6 +858,19 @@ export interface ImageEditParamsBase {
   size?: (string & {}) | '1024x1024' | '1536x1024' | '1024x1536' | 'auto' | '256x256' | '512x512' | null;
 
   /**
+   * Set `store` to `true` to save this JSON edit for use with `previous_request_id`.
+   *
+   * When stored edits are enabled, the API saves eligible first edits on
+   * `gpt-image-2.6-sunburst` and edits with `previous_request_id` by default. Set
+   * `store` to `false` to skip saving this edit. Request IDs in a sequence expire 30
+   * days after the first saved edit.
+   *
+   * If Zero Data Retention (ZDR) applies to your organization or project, the API
+   * ignores `store` and does not save the edit.
+   */
+  store?: boolean;
+
+  /**
    * Edit the image in streaming mode. Defaults to `false`. See the
    * [Image generation guide](https://developers.openai.com/api/docs/guides/image-generation)
    * for more information.
@@ -854,6 +895,22 @@ export interface ImageEditParamsBase {
 }
 
 export namespace ImageEditParams {
+  /**
+   * Reference an input image by either URL or uploaded file ID. Provide exactly one
+   * of `image_url` or `file_id`.
+   */
+  export interface Image {
+    /**
+     * The File API ID of an uploaded image to use as input.
+     */
+    file_id?: string;
+
+    /**
+     * A fully qualified URL or base64-encoded data URL.
+     */
+    image_url?: string;
+  }
+
   /**
    * Selects the author model and reasoning effort for `output_format=svg`. Supply
    * `svg.model` when SVG model selection is enabled. Otherwise, omit this object.
