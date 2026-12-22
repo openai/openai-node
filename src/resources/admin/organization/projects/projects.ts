@@ -43,6 +43,7 @@ import {
 import * as RateLimitsAPI from './rate-limits';
 import {
   ProjectRateLimit,
+  ProjectRateLimitSource,
   ProjectRateLimitsPage,
   RateLimitListRateLimitsParams,
   RateLimitUpdateRateLimitParams,
@@ -518,6 +519,7 @@ export declare namespace Projects {
   export {
     RateLimits as RateLimits,
     type ProjectRateLimit as ProjectRateLimit,
+    type ProjectRateLimitSource as ProjectRateLimitSource,
     type ProjectRateLimitsPage as ProjectRateLimitsPage,
     type RateLimitListRateLimitsParams as RateLimitListRateLimitsParams,
     type RateLimitUpdateRateLimitParams as RateLimitUpdateRateLimitParams,

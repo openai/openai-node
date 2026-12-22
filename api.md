@@ -1731,6 +1731,7 @@ Methods:
 Types:
 
 - <code><a href="./src/resources/admin/organization/projects/rate-limits.ts">ProjectRateLimit</a></code>
+- <code><a href="./src/resources/admin/organization/projects/rate-limits.ts">ProjectRateLimitSource</a></code>
 
 Methods:
 
