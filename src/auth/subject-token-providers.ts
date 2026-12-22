@@ -1,3 +1,4 @@
+import { redactedSyntaxError } from '../internal/errors';
 import type * as FsPromises from 'node:fs/promises';
 import type { SubjectTokenProvider } from './types';
 import type { Fetch } from '../internal/builtin-types';
@@ -335,7 +336,7 @@ export function azureManagedIdentityTokenProvider(
           data = await response.json();
         } catch (error) {
           if (isMalformedAzureJSONError(error)) {
-            throw new SyntaxError('IMDS response contains invalid JSON');
+            throw redactedSyntaxError('IMDS response contains invalid JSON');
           }
           throw error;
         }
