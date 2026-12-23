@@ -40,19 +40,20 @@ exception may end early.
 
 ## Current compatibility
 
-| Node.js line | Upstream status on 2026-07-27      | OpenAI status             | Treatment                                                                                                                   |
-| ------------ | ---------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 20           | EOL since 2026-04-30               | Unsupported               | Remove from required CI. Previously published SDK releases remain available without guaranteed fixes or security backports. |
-| 22           | Maintenance LTS through 2027-04-30 | Supported minimum         | Blocking CI. Publish retirement notice by 2026-10-30.                                                                       |
-| 24           | Active LTS; EOL 2028-04-30         | Supported and recommended | Blocking CI and preferred repository toolchain.                                                                             |
-| 26           | Current; LTS planned 2026-10-28    | Forward-tested only       | Non-blocking CI on the latest patch; admit within 30 days after LTS promotion.                                              |
+| Node.js line | Upstream status on 2026-12-23      | OpenAI status             | Treatment                                                                                          |
+| ------------ | ---------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
+| 20           | EOL since 2026-04-30               | Unsupported               | Previously published SDK releases remain available without guaranteed fixes or security backports. |
+| 22           | Maintenance LTS through 2027-04-30 | Supported minimum         | Blocking CI. Support ends on 2027-04-30.                                                           |
+| 24           | Maintenance LTS through 2028-04-30 | Supported                 | Blocking CI.                                                                                       |
+| 26           | Active LTS; EOL 2029-04-30         | Supported and recommended | Blocking CI and preferred repository toolchain.                                                    |
 
-The Node.js 26 CI job requests `^26.15.1` so it skips cached releases affected by
-the [`JSON.parse()` vulnerability](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+[SDK 7.0.0](https://github.com/openai/openai-node/releases/tag/v7.0.0) raised
+the minimum to Node.js 22. [SDK 6.49.0](https://github.com/openai/openai-node/releases/tag/v6.49.0)
+was the last release compatible with Node.js 20.
 
-The next SDK major requires Node.js 22 or later. The final Node.js
-20-compatible SDK release is the last release published before that major; the
-exact version must be named in its release notes.
+The repository toolchain uses `26.15.1` and the Node.js 26 CI job requests
+`^26.15.1` to skip cached releases affected by the
+[`JSON.parse()` vulnerability](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
 
 ## Automation
 
