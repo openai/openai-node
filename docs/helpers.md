@@ -371,12 +371,19 @@ The event fired when a chunk contains part of a function tool call's arguments. 
 
 #### `.on('tool_calls.function.arguments.done', (props: FunctionToolCallArgumentsDoneEvent) => ...)`
 
-The event fired when a function tool call's arguments are complete. The `props` object contains:
+The stream emits this event after delivering the corresponding argument deltas.
+Strict tools and tools with automatic parsers wait until the choice finishes.
+For other tools, switching to another call can trigger an earlier event. If calls
+are interleaved, that event can contain partial JSON. Further arguments for the
+same index can trigger another event. To get the complete set of calls, await
+`stream.finalChatCompletion()` and read each choice's `message.tool_calls`.
+
+The `props` object contains the following fields.
 
 - `name`: The name of the function being called
 - `index`: The index of the tool call
-- `arguments`: The full raw JSON string of arguments
-- `parsed_arguments`: The fully parsed arguments object
+- `arguments`: The raw JSON string received for this call so far
+- `parsed_arguments`: The parsed arguments for strict or automatically parsed tools, otherwise `null`
 
 #### `.on('logprobs.content.delta', (props: LogProbsContentDeltaEvent) => ...)`
 
