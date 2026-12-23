@@ -44,8 +44,11 @@ jobs:
       - name: Check formatting and lint rules
         run: ./scripts/lint
 
-      - name: Check types
+      - name: Check types with TypeScript 6
         run: pnpm exec tsc
+
+      - name: Check types with TypeScript 7
+        run: pnpm --dir scripts/typescript-7 typecheck
 
   examples_types:
     name: examples types

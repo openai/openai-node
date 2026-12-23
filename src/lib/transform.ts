@@ -1351,7 +1351,7 @@ function rewriteLocalRefsIntoFilteredAnyOfBranches(root: JSONSchema): void {
         Array.isArray(resolvedRecord['anyOf'])
       ) {
         const branches = resolvedRecord['anyOf'];
-        const branchIndexPart = originalParts[index + 1]!;
+        const branchIndexPart: string = originalParts[index + 1]!;
         if (!/^(?:0|[1-9]\d*)$/.test(branchIndexPart)) {
           return ref;
         }

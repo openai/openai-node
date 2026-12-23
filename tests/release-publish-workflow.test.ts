@@ -43,6 +43,13 @@ function writeExecutable(filename: string, source: string) {
   writeFileSync(filename, `#!/usr/bin/env node\n${source}\n`, { mode: 0o755 });
 }
 
+test('release CI requires both TypeScript checks', () => {
+  const lintJob = ciWorkflow.split('\n  lint:\n')[1]?.split(/\n {2}[\w-]+:\n/u)[0] ?? '';
+  expect(lintJob).toContain('        run: pnpm exec tsc\n');
+  expect(lintJob).toContain('        run: pnpm --dir scripts/typescript-7 typecheck\n');
+  expect(lintJob).not.toContain('continue-on-error:');
+});
+
 describe('Windows build CI gate', () => {
   test('requires the contributor build on Windows in the aggregate CI check', () => {
     expect(windowsBuildJob).toContain('\n    runs-on: windows-latest\n');
