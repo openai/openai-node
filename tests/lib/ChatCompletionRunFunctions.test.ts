@@ -439,6 +439,12 @@ function _typeTests() {
   // @ts-expect-error context-bearing tools require toolContext
   ChatCompletionStreamingRunner.runTools(openai, streamingContextToolParams);
 
+  const propertyCounter = {
+    // oxlint-disable-next-line anti-slop/no-object-parameters -- This generic key-counting tool deliberately accepts object results and tests parser/callback type compatibility.
+    function: (obj: object) => String(Object.keys(obj).length),
+    parameters: { type: 'object' as const },
+    description: 'gets the number of properties on an object',
+  };
   openai.chat.completions.runTools({
     messages: [
       { role: 'user', content: 'can you tell me how many properties are in {"a": 1, "b": 2, "c": 3}' },
@@ -448,10 +454,8 @@ function _typeTests() {
       {
         type: 'function',
         function: {
+          ...propertyCounter,
           name: 'numProperties',
-          // oxlint-disable-next-line anti-slop/no-object-parameters -- This generic key-counting tool deliberately accepts object results and tests parser/callback type compatibility.
-          function: (obj: object) => String(Object.keys(obj).length),
-          parameters: { type: 'object' },
           parse: (str: string): object => {
             const result = JSON.parse(str);
             if (!(result instanceof Object) || Array.isArray(result)) {
@@ -459,7 +463,6 @@ function _typeTests() {
             }
             return result;
           },
-          description: 'gets the number of properties on an object',
         },
       },
       {
@@ -473,12 +476,7 @@ function _typeTests() {
       {
         type: 'function',
         // @ts-expect-error function must accept string if parse is omitted
-        function: {
-          // oxlint-disable-next-line anti-slop/no-object-parameters -- This generic key-counting tool deliberately accepts object results and tests parser/callback type compatibility.
-          function: (obj: object) => String(Object.keys(obj).length),
-          parameters: { type: 'object' },
-          description: 'gets the number of properties on an object',
-        },
+        function: propertyCounter,
       },
     ],
   });

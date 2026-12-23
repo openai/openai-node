@@ -1,6 +1,8 @@
 packages:
   - examples
   - examples/**
+  # Keep TypeScript 7's tsc off the root PATH. ts-node and tsc-multi need the TypeScript 6 API.
+  - scripts/typescript-7
   - '!ecosystem-tests/**'
 
 scriptShell: bash

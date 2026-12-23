@@ -74,6 +74,11 @@ $ pnpm build
 
 This will install all the required dependencies and build output files to `dist/`.
 
+Run `pnpm exec tsc` and `pnpm --dir scripts/typescript-7 typecheck` to check the
+same project with TypeScript 6 and 7. The build and test tools use the TypeScript
+6 compiler API. A separate workspace keeps TypeScript 7 from replacing the root
+`tsc` executable.
+
 Run one-off TypeScript tools directly with the Node.js version in `.nvmrc`. Use
 `.mts` for ES modules, `.cts` for CommonJS, and explicit extensions for local imports.
 Node strips types without checking them. After building, run
@@ -337,7 +342,8 @@ tests, benchmarks, credential-free ecosystem job, and Windows build to succeed.
 
 | Checks                                                             | PR             | Merge queue   | Push to `main`    | Release PR     | npm publication                             |
 | ------------------------------------------------------------------ | -------------- | ------------- | ----------------- | -------------- | ------------------------------------------- |
-| CI lint, build, Node.js tests, packed-package tests, benchmarks    | Runs¹          | Runs          | Runs              | Runs¹          | CI gate                                     |
+| Lint and type checks with TypeScript 6 and 7                       | Runs¹          | Runs          | Runs              | Runs¹          | CI gate                                     |
+| Build, Node.js tests, packed-package tests, benchmarks             | Runs¹          | Runs          | Runs              | Runs¹          | CI gate                                     |
 | Windows contributor bootstrap and SDK build                        | Runs¹          | Runs          | Runs              | Runs¹          | CI gate                                     |
 | Credential-free ecosystem startup/import and compatibility checks  | Runs           | Runs          | Runs              | Runs           | CI gate                                     |
 | Live examples and live ecosystem tests                             | Skipped        | Skipped       | Runs²             | Skipped        | CI gate²                                    |
