@@ -1,6 +1,6 @@
 {
   "name": "openai",
-  "version": "7.80.0",
+  "version": "7.82.1",
   "description": "The official TypeScript library for the OpenAI API",
   "author": "OpenAI <support@openai.com>",
   "types": "dist/index.d.ts",
@@ -51,7 +51,7 @@
     "google-auth-library": "^11.3.1",
     "iconv-lite": "^0.7.3",
     "oxfmt": "0.81.0",
-    "oxlint": "1.95.0",
+    "oxlint": "1.97.0",
     "p-all": "^3.0.0",
     "publint": "^0.3.22",
     "signal-exit": "^4.1.0",

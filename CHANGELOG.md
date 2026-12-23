@@ -1,5 +1,39 @@
 # Changelog
 
+## [7.82.1](https://github.com/openai/openai-node/compare/v7.82.0...v7.82.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **api:** remove source fields from project rate limits ([#3354](https://github.com/openai/openai-node/issues/3354)) ([b62c41c](https://github.com/openai/openai-node/commit/b62c41c22c075ac69b6276f700a26e6b654b39d6))
+
+## [7.82.0](https://github.com/openai/openai-node/compare/v7.81.0...v7.82.0) (2026-12-23)
+
+
+### Features
+
+* **api:** show which project rate limits inherit organization defaults ([#3353](https://github.com/openai/openai-node/issues/3353)) ([11ee62f](https://github.com/openai/openai-node/commit/11ee62fb14620238f8a148a86735f4debc95baf4))
+
+
+### Bug Fixes
+
+* **deps-dev:** bump oxlint from 1.95.0 to 1.97.0 ([#3348](https://github.com/openai/openai-node/issues/3348)) ([dccd948](https://github.com/openai/openai-node/commit/dccd948d69479a6cac53bf1d81d68d4a182c2574))
+
+## [7.81.0](https://github.com/openai/openai-node/compare/v7.80.0...v7.81.0) (2026-12-22)
+
+
+### Features
+
+* **api:** add model family and API source cost filters ([#3307](https://github.com/openai/openai-node/issues/3307)) ([207eafa](https://github.com/openai/openai-node/commit/207eafa1d53c7e9e9be01c934f24f7d8bdddc9bf))
+* **api:** support image edits by saved request ID or image reference ([#3350](https://github.com/openai/openai-node/issues/3350)) ([23a8d9e](https://github.com/openai/openai-node/commit/23a8d9eafca66213e25197bf6b6eaa4d29581264))
+
+
+### Bug Fixes
+
+* **deps-dev:** bump yargs from 18.2.0 to 18.2.1 ([#3349](https://github.com/openai/openai-node/issues/3349)) ([2e91126](https://github.com/openai/openai-node/commit/2e91126c0ce6dfd7b27e6b3d9832fbbfc79f1b3b))
+* **examples:** check legacy Chat image URLs at their original path ([#3344](https://github.com/openai/openai-node/issues/3344)) ([9fbad3a](https://github.com/openai/openai-node/commit/9fbad3a85d5f6ed5c36a32d5e698636bf4bb9198))
+* **examples:** warn about URI and uniqueness constraints in strict schemas ([#3343](https://github.com/openai/openai-node/issues/3343)) ([44480d6](https://github.com/openai/openai-node/commit/44480d62079282738c13d71d51ac93a1570f9ab2))
+
 ## [7.80.0](https://github.com/openai/openai-node/compare/v7.79.0...v7.80.0) (2026-12-19)
 
 
