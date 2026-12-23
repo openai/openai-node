@@ -9,7 +9,7 @@ import type {
   FunctionToolCallArgumentsDoneEvent,
 } from 'openai/lib/ChatCompletionStream';
 import { ChatCompletionStreamingRunner } from 'openai/lib/ChatCompletionStreamingRunner';
-import { makeParseableResponseFormat } from 'openai/lib/parser';
+import { makeParseableResponseFormat, makeParseableTool } from 'openai/lib/parser';
 import type { ChatCompletionTokenLogprob } from 'openai/resources';
 import { Stream } from 'openai/streaming';
 import { z } from 'zod/v4';
@@ -1521,6 +1521,121 @@ describe('.stream()', () => {
     },
   );
 
+  it.each(
+    [
+      { calls: 1, split: false, strict: true },
+      { calls: 1, split: true, strict: true },
+      { calls: 2, split: false, strict: false },
+      { calls: 2, split: true, strict: false },
+      { calls: 2, split: true, strict: true },
+    ].flatMap((layout) => [false, true].map((sharedFinish) => ({ ...layout, sharedFinish }))),
+  )(
+    'delivers each full arguments.done after its last delta (calls=$calls, split=$split, strict=$strict, shared finish=$sharedFinish)',
+    async ({ calls, split, strict, sharedFinish }) => {
+      const cities = ['SF', 'NY'].slice(0, calls);
+      const first = cities.map((city, index) => ({
+        index,
+        id: `call_${index}`,
+        type: 'function' as const,
+        function: { name: 'get_weather', arguments: split ? '{"city":' : JSON.stringify({ city }) },
+      }));
+      const last = cities.map((city, index) => ({ index, function: { arguments: `"${city}"}` } }));
+      const chunks = [customToolChunk({ role: 'assistant', content: '' })];
+      if (split) {
+        chunks.push(customToolChunk({ tool_calls: first }));
+      }
+      chunks.push(customToolChunk({ tool_calls: split ? last : first }, sharedFinish ? 'tool_calls' : null));
+      if (!sharedFinish) {
+        chunks.push(customToolChunk({}, 'tool_calls'));
+      }
+
+      const client = streamingClient(false, async () => responseWithAnnotations(chunks, 0));
+      const stream = client.chat.completions.stream({
+        model: 'gpt-test',
+        messages: [{ role: 'user', content: 'Check the weather' }],
+        tools: [{ type: 'function', function: { name: 'get_weather', strict, parameters: {} } }],
+      });
+      const events: { index: number; delta?: string; done?: string; parsed?: unknown }[] = [];
+      stream.on('tool_calls.function.arguments.delta', ({ index, arguments_delta }) =>
+        events.push({ index, delta: arguments_delta }),
+      );
+      stream.on('tool_calls.function.arguments.done', ({ index, arguments: args, parsed_arguments }) =>
+        events.push({ index, done: args, parsed: parsed_arguments }),
+      );
+
+      const completion = await stream.finalChatCompletion();
+      for (const [index, city] of cities.entries()) {
+        const args = JSON.stringify({ city });
+        const trace = events.filter((event) => event.index === index);
+        expect(trace).toEqual([
+          ...(split ? [{ index, delta: '{"city":' }] : []),
+          ...(split && !strict && index < calls - 1 ? [{ index, done: '{"city":', parsed: null }] : []),
+          { index, delta: split ? `"${city}"}` : args },
+          { index, done: args, parsed: strict ? { city } : null },
+        ]);
+        expect(completion.choices[0]?.message.tool_calls?.[index]).toMatchObject({
+          function: { arguments: args, ...(strict ? { parsed_arguments: { city } } : {}) },
+        });
+      }
+    },
+  );
+
+  it.each([
+    { initial: { name: 'lookup', arguments: '{' }, rest: '}' },
+    { initial: { arguments: '{' }, rest: '}' },
+    { initial: null, rest: '{}' },
+  ])(
+    'defers auto-parsing interleaved calls until finish (first function fragment=$initial)',
+    async ({ initial, rest }) => {
+      const chunks = [
+        customToolChunk({
+          role: 'assistant',
+          tool_calls: [
+            {
+              index: 0,
+              id: 'call_0',
+              type: 'function',
+              ...(initial && { function: initial }),
+            },
+          ],
+        }),
+        customToolChunk({
+          tool_calls: [
+            { index: 1, id: 'call_1', type: 'function', function: { name: 'lookup', arguments: '{}' } },
+          ],
+        }),
+        customToolChunk(
+          { tool_calls: [{ index: 0, function: { name: 'lookup', arguments: rest } }] },
+          'tool_calls',
+        ),
+      ];
+      const parser = vi.fn((raw: string) => ({ raw }));
+      const tool = makeParseableTool(
+        { type: 'function', function: { name: 'lookup', strict: false, parameters: {} } },
+        { parser, callback: undefined },
+      );
+      const client = streamingClient(false, async () => responseWithAnnotations(chunks, 2));
+      const stream = client.chat.completions.stream({
+        model: 'gpt-test',
+        messages: [{ role: 'user', content: 'Look up two items' }],
+        tools: [tool],
+      });
+      const done: FunctionToolCallArgumentsDoneEvent[] = [];
+      stream.on('tool_calls.function.arguments.done', (event) => done.push(event));
+      await stream.finalChatCompletion();
+      expect(parser.mock.calls.every(([raw]) => raw === '{}')).toBe(true);
+      expect(done).toHaveLength(2);
+      for (const index of [0, 1]) {
+        expect(done).toContainEqual({
+          index,
+          name: 'lookup',
+          arguments: '{}',
+          parsed_arguments: { raw: '{}' },
+        });
+      }
+    },
+  );
+
   it('preserves interleaved non-strict tool completion notifications', async () => {
     const fragments = [
       { index: 0, arguments: '{"city":' },
@@ -1550,16 +1665,25 @@ describe('.stream()', () => {
       messages: [{ role: 'user', content: 'Check two cities' }],
       tools: [{ type: 'function', function: { name: 'get_weather', parameters: {} } }],
     });
-    const done: FunctionToolCallArgumentsDoneEvent[] = [];
-    stream.on('tool_calls.function.arguments.done', (event) => done.push(event));
+    const events: { index: number; delta?: string; done?: string }[] = [];
+    stream.on('tool_calls.function.arguments.delta', ({ index, arguments_delta }) =>
+      events.push({ index, delta: arguments_delta }),
+    );
+    stream.on('tool_calls.function.arguments.done', ({ index, arguments: args }) =>
+      events.push({ index, done: args }),
+    );
 
     const completion = await stream.finalChatCompletion();
-    // Preserve existing switch notifications without suppressing the later complete arguments.
-    expect(done.map(({ index, arguments: args }) => ({ index, arguments: args }))).toEqual([
-      { index: 0, arguments: '{"city":' },
-      { index: 1, arguments: '{"city":' },
-      { index: 0, arguments: '{"city":"SF"}' },
-      { index: 1, arguments: '{"city":"NY"}' },
+    // A switch still notifies the previous call before the next call's first delta.
+    expect(events).toEqual([
+      { index: 0, delta: '{"city":' },
+      { index: 0, done: '{"city":' },
+      { index: 1, delta: '{"city":' },
+      { index: 1, done: '{"city":' },
+      { index: 0, delta: '"SF"}' },
+      { index: 0, done: '{"city":"SF"}' },
+      { index: 1, delta: '"NY"}' },
+      { index: 1, done: '{"city":"NY"}' },
     ]);
     expect(completion.choices[0]?.message.tool_calls).toMatchObject([
       { type: 'function', function: { arguments: '{"city":"SF"}' } },

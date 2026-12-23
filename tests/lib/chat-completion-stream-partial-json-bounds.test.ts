@@ -3293,8 +3293,7 @@ it('does not charge unmatched tool fragments against the actual structured JSON 
   expect(completion.choices[0]?.message.parsed).toEqual({ value: 'a'.repeat(32_768) });
 });
 
-it('charges repeated whole-snapshot strict-tool scans to the cumulative parse-work limit', async () => {
-  const toolCount = 16;
+function largeStrictToolStream(toolCount: number) {
   const argumentsJSON = JSON.stringify({ value: 'x'.repeat(512 * 1024) });
 
   async function* toolFragments(): AsyncGenerator<Chunk> {
@@ -3314,12 +3313,26 @@ it('charges repeated whole-snapshot strict-tool scans to the cumulative parse-wo
     yield chunk({}, 'tool_calls');
   }
 
-  const parse = vi.spyOn(partialJSONParser, 'partialParse');
-  const stream = ChatCompletionStream.createChatCompletion(createClient(toolFragments()), {
+  return ChatCompletionStream.createChatCompletion(createClient(toolFragments()), {
     model: 'gpt-test',
     messages: [{ role: 'user', content: 'Bound aggregate strict-tool validation work' }],
     tools: [strictTool],
   });
+}
+
+it('validates pending strict calls together before emitting their completed arguments', async () => {
+  // Nine 512 KiB calls fit the parse-work budget unless finishing each one rescans the whole batch.
+  const stream = largeStrictToolStream(9);
+  const done: number[] = [];
+  stream.on('tool_calls.function.arguments.done', ({ index }) => done.push(index));
+  await stream.finalChatCompletion();
+  expect(done).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+});
+
+it('charges repeated whole-snapshot strict-tool scans to the cumulative parse-work limit', async () => {
+  const toolCount = 16;
+  const parse = vi.spyOn(partialJSONParser, 'partialParse');
+  const stream = largeStrictToolStream(toolCount);
 
   // oxlint-disable-next-line promise/prefer-catch -- Keep fulfillment and rejection outcomes separate, including callback failures and settlement timing.
   const failure = await stream.finalChatCompletion().then(
