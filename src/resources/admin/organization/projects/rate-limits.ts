@@ -61,14 +61,23 @@ export class RateLimits extends APIResource {
   }
 
   /**
-   * Updates a project rate limit.
+   * Updates a project rate limit. Setting a limit to the current organization value
+   * saves a project override. A later increase in the organization limit leaves the
+   * override in place. Send `{"source": "organization_default"}` alone to check
+   * whether the project inherits its limits. This check never removes overrides. If
+   * the project has any stored rate-limit profile, even for another model, the API
+   * returns HTTP 400 with error code `rate_limit_reset_conflict`.
    *
    * @example
    * ```ts
    * const projectRateLimit =
    *   await client.admin.organization.projects.rateLimits.updateRateLimit(
    *     'rate_limit_id',
-   *     { project_id: 'project_id' },
+   *     {
+   *       project_id: 'project_id',
+   *       max_requests_per_1_minute: 500,
+   *       source: 'project_override',
+   *     },
    *   );
    * ```
    */
@@ -139,7 +148,14 @@ export interface ProjectRateLimit {
    * The maximum requests per day. Only present for relevant models.
    */
   max_requests_per_1_day?: number;
+
+  /**
+   * The source of each returned limit, keyed by the limit field name.
+   */
+  sources?: { [key: string]: ProjectRateLimitSource };
 }
+
+export type ProjectRateLimitSource = 'organization_default' | 'project_override';
 
 export interface RateLimitListRateLimitsParams extends ConversationCursorPageParams {
   /**
@@ -188,11 +204,19 @@ export interface RateLimitUpdateRateLimitParams {
    * Body param: The maximum tokens per minute.
    */
   max_tokens_per_1_minute?: number;
+
+  /**
+   * Body param: Send `organization_default` alone to confirm inheritance. To save an
+   * override, send at least one supported limit and either omit `source` or set it
+   * to `project_override`. Zero is a valid limit.
+   */
+  source?: ProjectRateLimitSource;
 }
 
 export declare namespace RateLimits {
   export {
     type ProjectRateLimit as ProjectRateLimit,
+    type ProjectRateLimitSource as ProjectRateLimitSource,
     type ProjectRateLimitsPage as ProjectRateLimitsPage,
     type RateLimitListRateLimitsParams as RateLimitListRateLimitsParams,
     type RateLimitUpdateRateLimitParams as RateLimitUpdateRateLimitParams,
