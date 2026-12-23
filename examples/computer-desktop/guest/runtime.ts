@@ -4,11 +4,10 @@ import { lstat, stat, realpath, open, access } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import pathUtils from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 
 const { delimiter, dirname, basename, isAbsolute, resolve: resolvePath } = pathUtils;
 
-export { isDeepStrictEqual as equal };
+export { isDeepStrictEqual as equal } from 'node:util';
 export function uid() {
   if (!process.getuid) {
     throw new Error('The desktop requires a POSIX host.');

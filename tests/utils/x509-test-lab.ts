@@ -9,7 +9,7 @@ import type { TLSSocket } from 'node:tls';
 import type { TestCertificate, X509TestLab } from './x509-certificates.mjs';
 
 export { createX509TestLab } from './x509-certificates.mjs';
-export type { TestCertificate, X509TestLab };
+export type { TestCertificate, X509TestLab } from './x509-certificates.mjs';
 
 export interface ObservedRequest {
   authority: string | undefined;
