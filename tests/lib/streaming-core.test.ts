@@ -316,12 +316,15 @@ describe('Stream.fromSSEResponse', () => {
     },
   );
 
-  test('finishes at the completion sentinel without waiting for the response body to close', async () => {
+  test.each([
+    ['a data event', ''],
+    ['an event-only block', 'event: ping\n\n'],
+  ])('finishes at [DONE] after %s while the response body is still open', async (_, beforeDone) => {
     const cancel = vi.fn();
     const body = new ReadableStream<Uint8Array>(
       {
         start(controller) {
-          controller.enqueue(encoder.encode('data: {"id":1}\n\ndata: [DONE]\n\n'));
+          controller.enqueue(encoder.encode(`data: {"id":1}\n\n${beforeDone}data: [DONE]\n\n`));
         },
         pull() {
           throw new Error('Attempted to read past the [DONE] completion sentinel');
