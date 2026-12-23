@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.82.1](https://github.com/openai/openai-node/compare/v7.82.0...v7.82.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **api:** remove source fields from project rate limits ([#3354](https://github.com/openai/openai-node/issues/3354)) ([b62c41c](https://github.com/openai/openai-node/commit/b62c41c22c075ac69b6276f700a26e6b654b39d6))
+
 ## [7.82.0](https://github.com/openai/openai-node/compare/v7.81.0...v7.82.0) (2026-12-23)
 
 
