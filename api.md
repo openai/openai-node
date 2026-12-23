@@ -495,6 +495,7 @@ Types:
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSendSubagentInputCallItem</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSession</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionAssistantMessage</a></code>
+- <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionBudgetConsumedPercentageEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionBudgetReachedEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionCreatedEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionDeleted</a></code>
@@ -509,6 +510,9 @@ Types:
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionEnvironmentSuspendedEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionErrorEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionEvent</a></code>
+- <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionExpiration</a></code>
+- <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionExpirationParam</a></code>
+- <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionExpiredEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionFailedEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionIdleEvent</a></code>
 - <code><a href="./src/resources/beta/agents/agents.ts">AgentSessionInProgressEvent</a></code>
@@ -787,11 +791,73 @@ Methods:
 
 - <code title="get /agents/sessions/{session_id}/turns/{turn_id}/items">client.beta.agents.sessions.turns.items.<a href="./src/resources/beta/agents/sessions/turns/items.ts">list</a>(turnID, { ...params }) -> AgentSessionItemsConversationCursorPage</code>
 
+#### OutcomeEvaluations
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">OutcomeEvaluation</a></code>
+
+Methods:
+
+- <code title="get /agents/sessions/{session_id}/outcomes/{outcome_id}/evaluations/{evaluation_id}">client.beta.agents.sessions.outcomeEvaluations.<a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">retrieve</a>(evaluationID, { ...params }) -> OutcomeEvaluation</code>
+- <code title="get /agents/sessions/{session_id}/outcomes/{outcome_id}/evaluations">client.beta.agents.sessions.outcomeEvaluations.<a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">list</a>(outcomeID, { ...params }) -> OutcomeEvaluationsPage</code>
+
+### HistoryStores
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/history-stores/history-stores.ts">HistoryStore</a></code>
+- <code><a href="./src/resources/beta/agents/history-stores/history-stores.ts">HistoryStoreDeleted</a></code>
+
+Methods:
+
+- <code title="post /agents/history_stores">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">create</a>({ ...params }) -> HistoryStore</code>
+- <code title="get /agents/history_stores/{store_id}">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">retrieve</a>(storeID) -> HistoryStore</code>
+- <code title="post /agents/history_stores/{store_id}">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">update</a>(storeID, { ...params }) -> HistoryStore</code>
+- <code title="get /agents/history_stores">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">list</a>({ ...params }) -> HistoryStoresPage</code>
+- <code title="delete /agents/history_stores/{store_id}">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">delete</a>(storeID) -> HistoryStoreDeleted</code>
+
+#### Sessions
+
+Methods:
+
+- <code title="get /agents/history_stores/{store_id}/sessions">client.beta.agents.historyStores.sessions.<a href="./src/resources/beta/agents/history-stores/sessions.ts">list</a>(storeID, { ...params }) -> AgentSessionsTokenPage</code>
+
+### MemoryStores
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">MemoryStore</a></code>
+
+Methods:
+
+- <code title="post /agents/memory_stores">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">create</a>({ ...params }) -> MemoryStore</code>
+- <code title="get /agents/memory_stores/{store_id}">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">retrieve</a>(storeID) -> MemoryStore</code>
+- <code title="post /agents/memory_stores/{store_id}">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">update</a>(storeID, { ...params }) -> MemoryStore</code>
+- <code title="get /agents/memory_stores">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">list</a>({ ...params }) -> MemoryStoresPage</code>
+
+#### Notes
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/memory-stores/notes.ts">MemoryNote</a></code>
+- <code><a href="./src/resources/beta/agents/memory-stores/notes.ts">MemoryNoteDeleted</a></code>
+- <code><a href="./src/resources/beta/agents/memory-stores/notes.ts">MemoryNoteMetadata</a></code>
+
+Methods:
+
+- <code title="post /agents/memory_stores/{store_id}/notes">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">create</a>(storeID, { ...params }) -> MemoryNote</code>
+- <code title="get /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">retrieve</a>(noteID, { ...params }) -> MemoryNote</code>
+- <code title="post /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">update</a>(noteID, { ...params }) -> MemoryNote</code>
+- <code title="get /agents/memory_stores/{store_id}/notes">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">list</a>(storeID, { ...params }) -> MemoryNoteMetadataPage</code>
+- <code title="delete /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">delete</a>(noteID, { ...params }) -> MemoryNoteDeleted</code>
+
 ## Responses
 
 Types:
 
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaApplyPatchTool</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaClockTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaCompactedResponse</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaComputerAction</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaComputerActionList</a></code>
@@ -803,17 +869,25 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaContainerNetworkPolicyDomainSecret</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaContainerReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaCustomTool</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaCustomToolReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaEasyInputMessage</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaFileSearchTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaFunctionShellTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaFunctionTool</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaFunctionToolReference</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaHostedToolReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaImageDetail</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaIncrementalToolUpdate</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaInlineSkill</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaInlineSkillSource</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaLocalEnvironment</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaLocalSkill</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaMcpToolCallError</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaMcpToolReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaNamespaceTool</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaNamespaceToolReference</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaReplaceToolUpdate</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaReplayTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponse</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseApplyPatchToolCall</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseApplyPatchToolCallOutput</a></code>
@@ -821,6 +895,11 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseAudioDoneEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseAudioTranscriptDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseAudioTranscriptDoneEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseClientVideoReference</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseClockCall</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseClockCallOutput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseClockCallOutputParam</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseClockCallParam</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCodeInterpreterCallCodeDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCodeInterpreterCallCodeDoneEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCodeInterpreterCallCompletedEvent</a></code>
@@ -839,9 +918,21 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContainerReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartAddedEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferAppendEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferAppendedEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferAudio</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferCreateEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferCreatedEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferDeleteEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferDeletedEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartBufferReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContentPartDoneEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContextInputItem</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseContextTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseConversationParam</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCreatedEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCurrentTimeReminder</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCurrentTimeReminderParam</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCustomToolCall</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCustomToolCallInputDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseCustomToolCallInputDoneEvent</a></code>
@@ -868,6 +959,7 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseFunctionToolCallItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseFunctionToolCallOutputItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseFunctionWebSearch</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseHostedVideoReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseImageGenCallCompletedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseImageGenCallGeneratingEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseImageGenCallInProgressEvent</a></code>
@@ -880,6 +972,10 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInjectFailedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInput</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputAudio</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputAudioContent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputAudioFile</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputAudioFormat</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputAudioURL</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputContent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputFile</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputFileContent</a></code>
@@ -890,6 +986,7 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputMessageItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputText</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputTextContent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseInputVideoReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseLocalEnvironment</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseMcpCallArgumentsDeltaEvent</a></code>
@@ -900,6 +997,7 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseMcpListToolsCompletedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseMcpListToolsFailedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseMcpListToolsInProgressEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseMediaUserMessage</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseOutputAudio</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseOutputItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseOutputItemAddedEvent</a></code>
@@ -910,6 +1008,8 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseOutputTextAnnotationAddedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponsePrompt</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseQueuedEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReasoningDeadline</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReasoningDeadlineParam</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReasoningItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReasoningSummaryPartAddedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReasoningSummaryPartDoneEvent</a></code>
@@ -919,6 +1019,9 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReasoningTextDoneEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseRefusalDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseRefusalDoneEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReturnedInputAudio</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReturnedInputContent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseReturnedVideoReference</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseShellCallCommandAddedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseShellCallCommandDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseShellCallCommandDoneEvent</a></code>
@@ -938,13 +1041,31 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseTextConfig</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseTextDeltaEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseTextDoneEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolAudio</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolSearchCall</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolSearchOutputItem</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseToolSearchOutputItemParam</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseUsage</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseUserInputContent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoFrameOptions</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMedia</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMediaInput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMetadata</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMetadataCall</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMetadataCallInput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMetadataCallOutput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMetadataCallOutputInput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoMetadataInput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoReadCall</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoReadCallInput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoReadCallOutput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoReadCallOutputInput</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseVideoReadTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseWebSearchCallCompletedEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseWebSearchCallInProgressEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseWebSearchCallSearchingEvent</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseWebsocketInputItem</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaResponseWebsocketUserMessage</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponsesClientEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaResponsesServerEvent</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaServiceTier</a></code>
@@ -958,8 +1079,14 @@ Types:
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaToolChoiceOptions</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaToolChoiceShell</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaToolChoiceTypes</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaToolDefinition</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaToolDefinitionEntry</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaToolReference</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaToolReferenceEntry</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaToolSearchOutputNamespaceTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaToolSearchTool</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaToolUpdate</a></code>
+- <code><a href="./src/resources/beta/responses/responses.ts">BetaToolUpdateEntry</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaWebSearchPreviewTool</a></code>
 - <code><a href="./src/resources/beta/responses/responses.ts">BetaWebSearchTool</a></code>
 
@@ -1214,6 +1341,15 @@ Methods:
 
 ## Organization
 
+Types:
+
+- <code><a href="./src/resources/admin/organization/organization.ts">OrganizationProfile</a></code>
+
+Methods:
+
+- <code title="get /organization">client.admin.organization.<a href="./src/resources/admin/organization/organization.ts">retrieve</a>() -> OrganizationProfile</code>
+- <code title="post /organization">client.admin.organization.<a href="./src/resources/admin/organization/organization.ts">update</a>({ ...params }) -> OrganizationProfile</code>
+
 ### AuditLogs
 
 Types:
@@ -1441,6 +1577,7 @@ Types:
 
 - <code><a href="./src/resources/admin/organization/external-storage.ts">AwsExternalStorageProvider</a></code>
 - <code><a href="./src/resources/admin/organization/external-storage.ts">AzureExternalStorageProvider</a></code>
+- <code><a href="./src/resources/admin/organization/external-storage.ts">CustomEndpointProvider</a></code>
 - <code><a href="./src/resources/admin/organization/external-storage.ts">ExternalStorageConfiguration</a></code>
 - <code><a href="./src/resources/admin/organization/external-storage.ts">ExternalStorageDeleted</a></code>
 - <code><a href="./src/resources/admin/organization/external-storage.ts">GcpExternalStorageProvider</a></code>
@@ -1507,6 +1644,7 @@ Methods:
 Types:
 
 - <code><a href="./src/resources/admin/organization/projects/projects.ts">Project</a></code>
+- <code><a href="./src/resources/admin/organization/projects/projects.ts">ProjectAPIKeySpendLimit</a></code>
 - <code><a href="./src/resources/admin/organization/projects/projects.ts">ProjectResidency</a></code>
 
 Methods:
@@ -1731,6 +1869,122 @@ Methods:
 - <code title="get /organization/projects/{project_id}/certificates">client.admin.organization.projects.certificates.<a href="./src/resources/admin/organization/projects/certificates.ts">list</a>(projectID, { ...params }) -> CertificateListResponsesPage</code>
 - <code title="post /organization/projects/{project_id}/certificates/activate">client.admin.organization.projects.certificates.<a href="./src/resources/admin/organization/projects/certificates.ts">activate</a>(projectID, { ...params }) -> CertificateActivateResponsesPage</code>
 - <code title="post /organization/projects/{project_id}/certificates/deactivate">client.admin.organization.projects.certificates.<a href="./src/resources/admin/organization/projects/certificates.ts">deactivate</a>(projectID, { ...params }) -> CertificateDeactivateResponsesPage</code>
+
+#### Health
+
+##### Alerts
+
+Methods:
+
+- <code title="get /organization/projects/{project_id}/health/alerts/{alert_id}">client.admin.organization.projects.health.alerts.<a href="./src/resources/admin/organization/projects/health/alerts.ts">retrieve</a>(alertID, { ...params }) -> HealthAlert</code>
+
+##### AlertRules
+
+Methods:
+
+- <code title="post /organization/projects/{project_id}/health/alert_rules">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">create</a>(projectID, { ...params }) -> HealthAlertRule</code>
+- <code title="get /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">retrieve</a>(alertRuleID, { ...params }) -> HealthAlertRule</code>
+- <code title="post /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">update</a>(alertRuleID, { ...params }) -> HealthAlertRule</code>
+- <code title="get /organization/projects/{project_id}/health/alert_rules">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">list</a>(projectID, { ...params }) -> HealthAlertRulesPage</code>
+- <code title="delete /organization/projects/{project_id}/health/alert_rules/{alert_rule_id}">client.admin.organization.projects.health.alertRules.<a href="./src/resources/admin/organization/projects/health/alert-rules.ts">delete</a>(alertRuleID, { ...params }) -> DeletedHealthAlertRule</code>
+
+#### TextWatermarking
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/projects/text-watermarking.ts">ProjectTextWatermarking</a></code>
+
+Methods:
+
+- <code title="get /organization/projects/{project_id}/text_watermarking">client.admin.organization.projects.textWatermarking.<a href="./src/resources/admin/organization/projects/text-watermarking.ts">retrieve</a>(projectID) -> ProjectTextWatermarking</code>
+- <code title="post /organization/projects/{project_id}/text_watermarking">client.admin.organization.projects.textWatermarking.<a href="./src/resources/admin/organization/projects/text-watermarking.ts">update</a>(projectID, { ...params }) -> ProjectTextWatermarking</code>
+
+### Health
+
+#### Alerts
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/health/alerts.ts">HealthAlert</a></code>
+
+Methods:
+
+- <code title="get /organization/health/alerts/{alert_id}">client.admin.organization.health.alerts.<a href="./src/resources/admin/organization/health/alerts.ts">retrieve</a>(alertID) -> HealthAlert</code>
+
+#### AlertRules
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/health/alert-rules.ts">DeletedHealthAlertRule</a></code>
+- <code><a href="./src/resources/admin/organization/health/alert-rules.ts">HealthAlertRule</a></code>
+
+Methods:
+
+- <code title="post /organization/health/alert_rules">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">create</a>({ ...params }) -> HealthAlertRule</code>
+- <code title="get /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">retrieve</a>(alertRuleID) -> HealthAlertRule</code>
+- <code title="post /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">update</a>(alertRuleID, { ...params }) -> HealthAlertRule</code>
+- <code title="get /organization/health/alert_rules">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">list</a>({ ...params }) -> HealthAlertRulesPage</code>
+- <code title="delete /organization/health/alert_rules/{alert_rule_id}">client.admin.organization.health.alertRules.<a href="./src/resources/admin/organization/health/alert-rules.ts">delete</a>(alertRuleID, { ...params }) -> DeletedHealthAlertRule</code>
+
+### ServiceTierSettings
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/service-tier-settings.ts">OrganizationServiceTierSettings</a></code>
+
+Methods:
+
+- <code title="get /organization/service_tier_settings">client.admin.organization.serviceTierSettings.<a href="./src/resources/admin/organization/service-tier-settings.ts">retrieve</a>() -> OrganizationServiceTierSettings</code>
+- <code title="post /organization/service_tier_settings">client.admin.organization.serviceTierSettings.<a href="./src/resources/admin/organization/service-tier-settings.ts">update</a>({ ...params }) -> OrganizationServiceTierSettings</code>
+
+### APIKeySettings
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/api-key-settings.ts">APIKeyCreationUpdate</a></code>
+- <code><a href="./src/resources/admin/organization/api-key-settings.ts">OrganizationAPIKeySettings</a></code>
+
+Methods:
+
+- <code title="get /organization/api_key_settings">client.admin.organization.apiKeySettings.<a href="./src/resources/admin/organization/api-key-settings.ts">retrieve</a>() -> OrganizationAPIKeySettings</code>
+- <code title="post /organization/api_key_settings">client.admin.organization.apiKeySettings.<a href="./src/resources/admin/organization/api-key-settings.ts">update</a>({ ...params }) -> OrganizationAPIKeySettings</code>
+
+### TextWatermarking
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/text-watermarking.ts">OrganizationTextWatermarking</a></code>
+
+Methods:
+
+- <code title="get /organization/text_watermarking">client.admin.organization.textWatermarking.<a href="./src/resources/admin/organization/text-watermarking.ts">retrieve</a>() -> OrganizationTextWatermarking</code>
+- <code title="post /organization/text_watermarking">client.admin.organization.textWatermarking.<a href="./src/resources/admin/organization/text-watermarking.ts">update</a>({ ...params }) -> OrganizationTextWatermarking</code>
+
+### Webhooks
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/webhooks/webhooks.ts">OrganizationWebhookDeletion</a></code>
+- <code><a href="./src/resources/admin/organization/webhooks/webhooks.ts">OrganizationWebhookEndpoint</a></code>
+- <code><a href="./src/resources/admin/organization/webhooks/webhooks.ts">OrganizationWebhookEndpointWithSecret</a></code>
+- <code><a href="./src/resources/admin/organization/webhooks/webhooks.ts">OrganizationWebhookEventTypeList</a></code>
+- <code><a href="./src/resources/admin/organization/webhooks/webhooks.ts">OrganizationWebhookTestResult</a></code>
+
+Methods:
+
+- <code title="post /organization/webhook_endpoints">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">create</a>({ ...params }) -> OrganizationWebhookEndpointWithSecret</code>
+- <code title="get /organization/webhook_endpoints/{webhook_endpoint_id}">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">retrieve</a>(webhookEndpointID) -> OrganizationWebhookEndpoint</code>
+- <code title="post /organization/webhook_endpoints/{webhook_endpoint_id}">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">update</a>(webhookEndpointID, { ...params }) -> OrganizationWebhookEndpoint</code>
+- <code title="get /organization/webhook_endpoints">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">list</a>({ ...params }) -> OrganizationWebhookEndpointsPage</code>
+- <code title="delete /organization/webhook_endpoints/{webhook_endpoint_id}">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">delete</a>(webhookEndpointID) -> OrganizationWebhookDeletion</code>
+- <code title="post /organization/webhook_endpoints/{webhook_endpoint_id}/rotate_secret">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">rotateSecret</a>(webhookEndpointID, { ...params }) -> OrganizationWebhookEndpointWithSecret</code>
+- <code title="post /organization/webhook_endpoints/{webhook_endpoint_id}/test">client.admin.organization.webhooks.<a href="./src/resources/admin/organization/webhooks/webhooks.ts">test</a>(webhookEndpointID, { ...params }) -> OrganizationWebhookTestResult</code>
+
+#### EventTypes
+
+Methods:
+
+- <code title="get /organization/webhook_event_types">client.admin.organization.webhooks.eventTypes.<a href="./src/resources/admin/organization/webhooks/event-types.ts">list</a>() -> OrganizationWebhookEventTypeList</code>
 
 # [Responses](src/resources/responses/api.md)
 

@@ -1,3 +1,4 @@
+import { redactedSyntaxError } from '../internal/errors';
 import { ContentFilterFinishReasonError, LengthFinishReasonError, OpenAIError } from '../error';
 import type {
   ChatCompletion,
@@ -185,7 +186,7 @@ export function parseResponseFormatContent<ParsedT>(format: unknown, content: st
     return JSON.parse(content) as ParsedT;
   } catch (error) {
     if (error instanceof SyntaxError) {
-      throw new SyntaxError('Error reading response: invalid structured output JSON.');
+      throw redactedSyntaxError('Error reading response: invalid structured output JSON.');
     }
 
     throw error;

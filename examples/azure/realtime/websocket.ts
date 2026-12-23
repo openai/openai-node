@@ -6,7 +6,10 @@ import 'dotenv/config';
 async function main() {
   const cred = new DefaultAzureCredential();
   const scope = 'https://cognitiveservices.azure.com/.default';
-  const deploymentName = 'gpt-4o-realtime-preview-1001';
+  const deploymentName = process.env['AZURE_OPENAI_REALTIME_DEPLOYMENT'];
+  if (!deploymentName) {
+    throw new Error('Set AZURE_OPENAI_REALTIME_DEPLOYMENT to your current Realtime model deployment name.');
+  }
   const azureADTokenProvider = getBearerTokenProvider(cred, scope);
   const client = new AzureOpenAI({
     azureADTokenProvider,
@@ -32,7 +35,7 @@ async function main() {
       item: {
         type: 'message',
         role: 'user',
-        content: [{ type: 'input_text', text: 'Say a couple paragraphs!' }],
+        content: [{ type: 'input_text', text: 'Reply with exactly: REALTIME_EXAMPLE_OK' }],
       },
     });
 

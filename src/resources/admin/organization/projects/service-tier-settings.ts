@@ -5,13 +5,6 @@ import { APIPromise } from '../../../../core/api-promise';
 import { RequestOptions } from '../../../../internal/request-options';
 import { path } from '../../../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class ServiceTierSettings extends APIResource {
   /**
    * Retrieve the configured default and enabled service tiers for a project.
@@ -27,7 +20,7 @@ export class ServiceTierSettings extends APIResource {
   retrieve(projectID: string, options?: RequestOptions): APIPromise<ProjectServiceTierSettings> {
     return this._client.get(
       path`/organization/projects/${projectID}/service_tier_settings`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -54,7 +47,7 @@ export class ServiceTierSettings extends APIResource {
   ): APIPromise<ProjectServiceTierSettings> {
     return this._client.post(
       path`/organization/projects/${projectID}/service_tier_settings`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },

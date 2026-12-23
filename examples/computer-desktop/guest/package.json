@@ -1,0 +1,10 @@
+{
+  "name": "openai-example-computer-desktop-guest",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "setup": "node setup.ts",
+    "test:live": "pnpm --dir .. test:live"
+  },
+  "type": "module"
+}

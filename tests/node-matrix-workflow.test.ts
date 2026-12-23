@@ -80,6 +80,24 @@ describeOnUnix('Node.js policy matrix workflow', () => {
     expect(readFileSync(outputFile, 'utf-8')).toBe(`${existingOutput}matrix=${checker.stdout}\n`);
   });
 
+  test('a toolchain patch pin produces the same matrix as its major', () => {
+    const nvmrc = path.join(fixture, '.nvmrc');
+    const [major] = readFileSync(nvmrc, 'utf-8').trim().split('.');
+    writeFileSync(nvmrc, `${major}\n`);
+    expect(runStep().status).toBe(0);
+    const matrix = readFileSync(outputFile, 'utf-8');
+    writeFileSync(outputFile, existingOutput);
+    writeFileSync(nvmrc, `${major}.15.1\n`);
+    expect(runStep().status).toBe(0);
+    expect(readFileSync(outputFile, 'utf-8')).toBe(matrix);
+  });
+
+  test.each(['1.2.3', '26.15', '26.15.1-beta', '26.01.0'])('rejects an invalid toolchain %s', (version) => {
+    writeFileSync(path.join(fixture, '.nvmrc'), `${version}\n`);
+    expect(runStep().status).toBe(1);
+    expect(readFileSync(outputFile, 'utf-8')).toBe(existingOutput);
+  });
+
   test('fails at the policy step without publishing a matrix when metadata drifts', () => {
     const packagePath = path.join(fixture, 'package.json');
     const metadata = JSON.parse(readFileSync(packagePath, 'utf-8'));

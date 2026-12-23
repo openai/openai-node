@@ -7,13 +7,6 @@ import { CursorPage, type CursorPageParams, PagePromise } from '../../../core/pa
 import { RequestOptions } from '../../../internal/request-options';
 import { path } from '../../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Manage and run evals in the OpenAI platform.
  *
@@ -23,8 +16,7 @@ export class OutputItems extends APIResource {
   /**
    * Get an evaluation run output item by ID.
    *
-   * Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30,
-   * 2026.
+   * The Evals API shut down on November 30, 2026.
    * [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
    *
    * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
@@ -37,15 +29,17 @@ export class OutputItems extends APIResource {
     const { eval_id, run_id } = params;
     return this._client.get(
       path`/evals/${eval_id}/runs/${run_id}/output_items/${outputItemID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
   /**
    * Get a list of output items for an evaluation run.
    *
-   * Deprecated. OpenAI scheduled the shutdown of the Evals API for November 30,
-   * 2026.
+   * The Evals API shut down on November 30, 2026.
    * [Migrate to Promptfoo](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo).
    *
    * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
@@ -59,7 +53,7 @@ export class OutputItems extends APIResource {
     return this._client.getAPIList(
       path`/evals/${eval_id}/runs/${runID}/output_items`,
       CursorPage<OutputItemListResponse>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },

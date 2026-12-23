@@ -5,7 +5,7 @@ STEADY_ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 source "$STEADY_ROOT/scripts/steady/settings"
 
 if [[ "${STEADY_CACHE_LEASE:-}" != 1 ]]; then
-  exec node "$STEADY_ROOT/scripts/steady/cache.cjs" "$STEADY_CACHE" "$STEADY_SOURCE" "$DENO_DIRECTORY" "$DENO_DIR" bash "$0" "$@"
+  exec node "$STEADY_ROOT/scripts/steady/cache.mts" "$STEADY_CACHE" "$STEADY_SOURCE" "$DENO_DIRECTORY" "$DENO_DIR" bash "$0" "$@"
 fi
 
 mkdir -p "$STEADY_CACHE"
@@ -14,7 +14,7 @@ temporary="$(mktemp -d "$STEADY_CACHE/install.XXXXXXXX")"
 trap 'rm -rf "$temporary"' EXIT
 
 publish_directory() {
-  node "$STEADY_ROOT/scripts/steady/publish.cjs" "$1" "$2"
+  node "$STEADY_ROOT/scripts/steady/publish.mts" "$1" "$2"
 }
 
 if [[ ! -e "$STEADY_SOURCE" ]]; then
@@ -31,7 +31,11 @@ if [[ ! -e "$DENO_DIRECTORY" ]]; then
     "https://github.com/denoland/deno/releases/download/v$DENO_VERSION/deno-$DENO_TARGET.zip" \
     "$temporary/deno/deno.zip"
   [[ "$(steady_sha256 < "$temporary/deno/deno.zip")" == "$DENO_SHA256" ]] || steady_fail 'Deno download checksum mismatch.'
-  unzip -q "$temporary/deno/deno.zip" -d "$temporary/deno"
+  if [[ "$DENO_TARGET" == *windows* ]] && ! command -v unzip >/dev/null 2>&1; then
+    "$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32/tar.exe" -xf "$temporary/deno/deno.zip" -C "$temporary/deno"
+  else
+    unzip -q "$temporary/deno/deno.zip" -d "$temporary/deno"
+  fi
   publish_directory "$temporary/deno" "$DENO_DIRECTORY"
 fi
 

@@ -5,38 +5,24 @@ import * as GraderModelsAPI from '../../graders/grader-models';
 import { APIPromise } from '../../../core/api-promise';
 import { RequestOptions } from '../../../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Manage fine-tuning jobs to tailor a model to your specific training data.
  */
 export class Graders extends APIResource {
   /**
+   * This operation shut down for self-serve fine-tuning on December 15, 2026.
+   * Existing fine-tuned models can serve requests until their base model shuts down.
+   * See the
+   * [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   *
    * Run a grader.
    *
-   * @example
-   * ```ts
-   * const response = await client.fineTuning.alpha.graders.run({
-   *   grader: {
-   *     input: 'input',
-   *     name: 'name',
-   *     operation: 'eq',
-   *     reference: 'reference',
-   *     type: 'string_check',
-   *   },
-   *   model_sample: 'model_sample',
-   * });
-   * ```
+   * @deprecated
    */
   run(body: GraderRunParams, options?: RequestOptions): APIPromise<GraderRunResponse> {
     return this._client.post(
       '/fine_tuning/alpha/graders/run',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -45,26 +31,19 @@ export class Graders extends APIResource {
   }
 
   /**
+   * This operation shut down for self-serve fine-tuning on December 15, 2026.
+   * Existing fine-tuned models can serve requests until their base model shuts down.
+   * See the
+   * [fine-tuning deprecation notice](https://developers.openai.com/api/docs/deprecations#update-to-openais-self-serve-fine-tuning).
+   *
    * Validate a grader.
    *
-   * @example
-   * ```ts
-   * const response =
-   *   await client.fineTuning.alpha.graders.validate({
-   *     grader: {
-   *       input: 'input',
-   *       name: 'name',
-   *       operation: 'eq',
-   *       reference: 'reference',
-   *       type: 'string_check',
-   *     },
-   *   });
-   * ```
+   * @deprecated
    */
   validate(body: GraderValidateParams, options?: RequestOptions): APIPromise<GraderValidateResponse> {
     return this._client.post(
       '/fine_tuning/alpha/graders/validate',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },

@@ -2,7 +2,7 @@
 
 import { APIResource } from '../../core/resource';
 import * as OrganizationAPI from './organization/organization';
-import { Organization } from './organization/organization';
+import { Organization, OrganizationProfile, OrganizationUpdateParams } from './organization/organization';
 
 export class Admin extends APIResource {
   organization: OrganizationAPI.Organization = new OrganizationAPI.Organization(this._client);
@@ -11,5 +11,9 @@ export class Admin extends APIResource {
 Admin.Organization = Organization;
 
 export declare namespace Admin {
-  export { Organization as Organization };
+  export {
+    Organization as Organization,
+    type OrganizationProfile as OrganizationProfile,
+    type OrganizationUpdateParams as OrganizationUpdateParams,
+  };
 }

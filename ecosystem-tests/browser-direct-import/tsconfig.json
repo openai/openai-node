@@ -2,6 +2,7 @@
   "compilerOptions": {
     "module": "commonjs",
     "strict": true,
+    "allowJs": true,
     "noImplicitReturns": true,
     "removeComments": true,
     "preserveConstEnums": true,

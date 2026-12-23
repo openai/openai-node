@@ -7,13 +7,6 @@ import { APIPromise } from '../core/api-promise';
 import { Stream } from '../core/streaming';
 import { RequestOptions } from '../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
@@ -26,18 +19,14 @@ function withBodyFinalization<T extends RequestOptions>(
  */
 export class Completions extends APIResource {
   /**
-   * Creates a completion for the provided prompt and parameters.
+   * All listed base models for this legacy endpoint shut down on September 28, 2026.
+   * [Migrate to Responses](https://developers.openai.com/api/docs/guides/migrate-to-responses).
+   * For short text tasks, send `input` instead of `prompt` to `POST /v1/responses`
+   * with `gpt-6-luna`. Read `output_text` in the SDK or handle
+   * `response.output_text.delta` events when streaming. The legacy `suffix`
+   * parameter has no direct equivalent.
    *
-   * Returns a completion object, or a sequence of completion objects if the request
-   * is streamed.
-   *
-   * @example
-   * ```ts
-   * const completion = await client.completions.create({
-   *   model: 'gpt-3.5-turbo-instruct',
-   *   prompt: 'This is a test.',
-   * });
-   * ```
+   * @deprecated
    */
   create(body: CompletionCreateParamsNonStreaming, options?: RequestOptions): APIPromise<Completion>;
   create(body: CompletionCreateParamsStreaming, options?: RequestOptions): APIPromise<Stream<Completion>>;
@@ -51,7 +40,7 @@ export class Completions extends APIResource {
   ): APIPromise<Completion> | APIPromise<Stream<Completion>> {
     return this._client.post(
       '/completions',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         withBodyFinalization(
           { body, ...options, stream: body.stream ?? false, __security: { bearerAuth: true } },
           { streamFromBody: true },
@@ -233,11 +222,9 @@ export type CompletionCreateParams = CompletionCreateParamsNonStreaming | Comple
 
 export interface CompletionCreateParamsBase {
   /**
-   * ID of the model to use. You can use the
-   * [List models](https://developers.openai.com/api/reference/resources/models/methods/list)
-   * API to see all of your available models, or see our
-   * [Model overview](https://developers.openai.com/api/docs/models) for descriptions
-   * of them.
+   * The named base models for this legacy endpoint have shut down. Use the
+   * [Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses)
+   * for new requests.
    */
   model: (string & {}) | 'gpt-3.5-turbo-instruct' | 'davinci-002' | 'babbage-002';
 
@@ -346,7 +333,8 @@ export interface CompletionCreateParamsBase {
   seed?: number | null;
 
   /**
-   * Not supported with reasoning models `o3` and `o4-mini`.
+   * Omit `stop` for models that do not support stop sequences, including
+   * `gpt-6.3-astra` and `gpt-6-luna`.
    *
    * Up to 4 sequences where the API will stop generating further tokens. The
    * returned text will not contain the stop sequence.

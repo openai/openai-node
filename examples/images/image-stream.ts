@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import OpenAI from 'openai';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ const client = new OpenAI();
 const main = async () => {
   const partialImages = 3;
   const stream = await client.images.generate({
-    model: 'gpt-image-1',
+    model: 'gpt-image-2.6-flare',
     prompt: 'A cute baby sea otter',
     n: 1,
     size: '1024x1024',

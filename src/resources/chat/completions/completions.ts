@@ -11,6 +11,11 @@ import { CursorPage, type CursorPageParams, PagePromise } from '../../../core/pa
 import { Stream } from '../../../core/streaming';
 import { RequestOptions } from '../../../internal/request-options';
 import { path } from '../../../internal/utils/path';
+import {
+  normalizeRequestOptionsForQuery,
+  type QueryParams,
+  type QueryRequestOptions,
+} from '../../../internal/query-request-options';
 
 import { ChatCompletionRunner } from '../../../lib/ChatCompletionRunner';
 import { ChatCompletionStreamingRunner } from '../../../lib/ChatCompletionStreamingRunner';
@@ -32,128 +37,11 @@ import {
   type ChatCompletionWireChunk,
 } from '../../../lib/chat-completions/streaming';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
 ): T {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
-}
-
-// Recognizable options across SDK runtime versions. Keep this independent of
-// private RequestOptions fields so older handwritten runtimes still compile.
-const normalizeRequestOptionsForQueryKeys = new Set([
-  'method',
-  'path',
-  'query',
-  'body',
-  'headers',
-  'maxRetries',
-  'stream',
-  'timeout',
-  'httpAgent',
-  'fetchOptions',
-  'signal',
-  'idempotencyKey',
-  'defaultBaseURL',
-  '__metadata',
-  '__binaryRequest',
-  '__binaryResponse',
-  '__streamClass',
-  '__streamMode',
-  '__security',
-  '__synthesizeEventData',
-]);
-
-function normalizeRequestOptionsForQuery(
-  value: unknown,
-  queryKeys: ReadonlyArray<string>,
-  options: RequestOptions | undefined,
-):
-  | ({
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    })
-  | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  // Optional never fields can still be explicitly undefined unless consumers
-  // enable exactOptionalPropertyTypes. Snapshot data without invoking getters.
-  const entries = Object.entries(Object.getOwnPropertyDescriptors(value)).filter(
-    ([, descriptor]) => descriptor.enumerable && (!('value' in descriptor) || descriptor.value !== undefined),
-  );
-  const keys = entries.map(([key]) => key);
-  const requestOnly = keys.some(
-    (key) => normalizeRequestOptionsForQueryKeys.has(key) && !queryKeys.includes(key),
-  );
-  if (!requestOnly) return undefined;
-  // Declared query fields, including stream, must use the query argument.
-  // Mixing them with request-only options is ambiguous and could change the return type.
-  if (
-    options !== undefined ||
-    keys.some((key) => !normalizeRequestOptionsForQueryKeys.has(key) || queryKeys.includes(key))
-  ) {
-    throw new TypeError('Query parameters and request options must be passed as separate arguments.');
-  }
-  // The query position must not gain authority to change the request destination
-  // or transport. Those overrides require the explicit request options argument.
-  if (
-    keys.some(
-      (key) => !['headers', 'maxRetries', 'timeout', 'signal', 'idempotencyKey', 'query'].includes(key),
-    )
-  ) {
-    throw new TypeError('Pass transport overrides in the explicit request options argument.');
-  }
-  // Copy only the validated fields. Spreading value would reintroduce undefined
-  // transport overrides, and deleting them would mutate the caller's object.
-  return Object.fromEntries(
-    entries.map(([key, descriptor]) => {
-      if ('value' in descriptor) return [key, descriptor.value];
-      return [key, descriptor.get ? Reflect.apply(descriptor.get, value, []) : undefined];
-    }),
-  ) as {
-    [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-  } & {
-    [
-      K in
-        | 'method'
-        | 'path'
-        | 'body'
-        | 'stream'
-        | 'httpAgent'
-        | 'fetchOptions'
-        | 'defaultBaseURL'
-        | '__metadata'
-        | '__binaryRequest'
-        | '__binaryResponse'
-        | '__streamClass'
-        | '__streamMode'
-        | '__security'
-        | '__synthesizeEventData'
-    ]?: never;
-  };
 }
 
 /**
@@ -188,7 +76,7 @@ export class Completions extends APIResource {
    * ```ts
    * const chatCompletion = await client.chat.completions.create(
    *   {
-   *     model: 'gpt-6.2-astra',
+   *     model: 'gpt-6.2-sol',
    *     messages: [
    *       {
    *         role: 'user',
@@ -215,7 +103,7 @@ export class Completions extends APIResource {
     return this._client
       .post<ChatCompletion | Stream<ChatCompletionWireChunk>>(
         '/chat/completions',
-        resolveResourceRequestOptions(options, (options) =>
+        Promise.resolve(options).then<RequestOptions>((options) =>
           withBodyFinalization(
             { body, ...options, stream: body.stream ?? false, __security: { bearerAuth: true } },
             { streamFromBody: true },
@@ -230,8 +118,9 @@ export class Completions extends APIResource {
   }
 
   /**
-   * Get a stored chat completion. Only Chat Completions that have been created with
-   * the `store` parameter set to `true` will be returned.
+   * Get a chat completion stored with `store: true` or by default through your
+   * project's
+   * [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
    *
    * @example
    * ```ts
@@ -242,14 +131,16 @@ export class Completions extends APIResource {
   retrieve(completionID: string, options?: RequestOptions): APIPromise<ChatCompletion> {
     return this._client.get(
       path`/chat/completions/${completionID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
   /**
-   * Modify a stored chat completion. Only Chat Completions that have been created
-   * with the `store` parameter set to `true` can be modified. Currently, the only
-   * supported modification is to update the `metadata` field.
+   * Update the `metadata` field of a stored chat completion. This is the only field
+   * you can modify.
    *
    * @example
    * ```ts
@@ -266,7 +157,7 @@ export class Completions extends APIResource {
   ): APIPromise<ChatCompletion> {
     return this._client.post(
       path`/chat/completions/${completionID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -275,8 +166,9 @@ export class Completions extends APIResource {
   }
 
   /**
-   * List stored Chat Completions. Only Chat Completions that have been stored with
-   * the `store` parameter set to `true` will be returned.
+   * List chat completions stored with `store: true` or by default through your
+   * project's
+   * [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
    *
    * @example
    * ```ts
@@ -287,108 +179,30 @@ export class Completions extends APIResource {
    * ```
    */
   list(
-    query?:
-      | (ChatCompletionListParams &
-          (
-            | {
-                [
-                  K in
-                    | 'method'
-                    | 'path'
-                    | 'query'
-                    | 'body'
-                    | 'headers'
-                    | 'maxRetries'
-                    | 'stream'
-                    | 'timeout'
-                    | 'httpAgent'
-                    | 'fetchOptions'
-                    | 'signal'
-                    | 'idempotencyKey'
-                    | 'defaultBaseURL'
-                    | '__metadata'
-                    | '__binaryRequest'
-                    | '__binaryResponse'
-                    | '__streamClass'
-                    | '__streamMode'
-                    | '__security'
-                    | '__synthesizeEventData'
-                ]?: never;
-              }
-            | null
-            | undefined
-          ))
-      | null
-      | undefined,
+    query?: QueryParams<ChatCompletionListParams> | null | undefined,
     options?: RequestOptions,
   ): PagePromise<ChatCompletionsPage, ChatCompletion>;
   list(
-    options?: {
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    },
+    options?: QueryRequestOptions<ChatCompletionListParams>,
   ): PagePromise<ChatCompletionsPage, ChatCompletion>;
   list(
-    query:
-      | ChatCompletionListParams
-      | ({
-          [
-            K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query'
-          ]?: RequestOptions[K];
-        } & {
-          [
-            K in
-              | 'method'
-              | 'path'
-              | 'body'
-              | 'stream'
-              | 'httpAgent'
-              | 'fetchOptions'
-              | 'defaultBaseURL'
-              | '__metadata'
-              | '__binaryRequest'
-              | '__binaryResponse'
-              | '__streamClass'
-              | '__streamMode'
-              | '__security'
-              | '__synthesizeEventData'
-          ]?: never;
-        })
-      | null
-      | undefined = {},
+    query: ChatCompletionListParams | QueryRequestOptions | null | undefined = {},
     options?: RequestOptions,
   ): PagePromise<ChatCompletionsPage, ChatCompletion> {
-    const normalizeRequestOptionsForQueryOptions = normalizeRequestOptionsForQuery(
+    const normalizedOptions = normalizeRequestOptionsForQuery(
       query,
       ['after', 'limit', 'metadata', 'model', 'order'],
       options,
     );
-    if (normalizeRequestOptionsForQueryOptions !== undefined) {
-      options = normalizeRequestOptionsForQueryOptions;
+    if (normalizedOptions !== undefined) {
+      options = normalizedOptions;
       query = {};
     }
     query = query as ChatCompletionListParams | null | undefined;
     return this._client.getAPIList(
       '/chat/completions',
       CursorPage<ChatCompletion>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -397,8 +211,7 @@ export class Completions extends APIResource {
   }
 
   /**
-   * Delete a stored chat completion. Only Chat Completions that have been created
-   * with the `store` parameter set to `true` can be deleted.
+   * Delete a stored chat completion.
    *
    * @example
    * ```ts
@@ -409,7 +222,10 @@ export class Completions extends APIResource {
   delete(completionID: string, options?: RequestOptions): APIPromise<ChatCompletionDeleted> {
     return this._client.delete(
       path`/chat/completions/${completionID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -1788,8 +1604,8 @@ export interface ChatCompletionDeleted {
 
 /**
  * Developer-provided instructions that the model should follow, regardless of
- * messages sent by the user. With o1 models and newer, `developer` messages
- * replace the previous `system` messages.
+ * messages sent by the user. On current reasoning models, `developer` messages
+ * replace `system` messages.
  */
 export interface ChatCompletionDeveloperMessageParam {
   /**
@@ -2038,8 +1854,8 @@ export namespace ChatCompletionMessageFunctionToolCall {
 
 /**
  * Developer-provided instructions that the model should follow, regardless of
- * messages sent by the user. With o1 models and newer, `developer` messages
- * replace the previous `system` messages.
+ * messages sent by the user. On current reasoning models, `developer` messages
+ * replace `system` messages.
  */
 export type ChatCompletionMessageParam =
   | ChatCompletionDeveloperMessageParam
@@ -2170,8 +1986,8 @@ export interface ChatCompletionStreamOptions {
 
 /**
  * Developer-provided instructions that the model should follow, regardless of
- * messages sent by the user. With o1 models and newer, use `developer` messages
- * for this purpose instead.
+ * messages sent by the user. Use `developer` messages for instructions on current
+ * reasoning models.
  */
 export interface ChatCompletionSystemMessageParam {
   /**
@@ -2353,11 +2169,15 @@ export interface ChatCompletionCreateParamsBase {
   messages: Array<ChatCompletionMessageParam>;
 
   /**
-   * Model ID used to generate the response, like `gpt-6.2-astra`. OpenAI offers a
+   * Model ID used to generate the response, like `gpt-6.3-astra`. OpenAI offers a
    * wide range of models with different capabilities, performance characteristics,
    * and price points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
    * compare available models.
+   *
+   * For
+   * [audio input or output](https://developers.openai.com/api/docs/guides/audio),
+   * use `gpt-audio-1.5` with Chat Completions.
    */
   model: (string & {}) | Shared.ChatModel;
 
@@ -2453,7 +2273,7 @@ export interface ChatCompletionCreateParamsBase {
    *
    * `["text"]`
    *
-   * The `gpt-4o-audio-preview` model can also be used to
+   * The `gpt-audio-1.5` model can also be used to
    * [generate audio](https://developers.openai.com/api/docs/guides/audio). To
    * request that this model generate both text and audio responses, you can use:
    *
@@ -2611,7 +2431,8 @@ export interface ChatCompletionCreateParamsBase {
   service_tier?: 'auto' | 'default' | 'flex' | 'scale' | 'priority' | 'fast' | null;
 
   /**
-   * Not supported with reasoning models `o3` and `o4-mini`.
+   * Omit `stop` for models that do not support stop sequences, including
+   * `gpt-6.3-astra` and `gpt-6-luna`.
    *
    * Up to 4 sequences where the API will stop generating further tokens. The
    * returned text will not contain the stop sequence.
@@ -2619,10 +2440,16 @@ export interface ChatCompletionCreateParamsBase {
   stop?: string | Array<string> | null;
 
   /**
-   * Whether or not to store the output of this chat completion request for use in
-   * our
-   * [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model)
-   * or [evals](https://developers.openai.com/api/docs/guides/evals) products.
+   * Whether to store this chat completion for later retrieval,
+   * [model distillation](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model),
+   * or [evals](https://developers.openai.com/api/docs/guides/evals).
+   *
+   * If you omit `store`, the API uses your project's
+   * [API call logging setting](https://developers.openai.com/api/docs/guides/your-data#v1chatcompletions).
+   * New organizations start with **Enabled per call**, so omitting `store` has the
+   * same effect as setting it to `false`. If logging is enabled by default for your
+   * project, omitting `store` has the same effect as setting it to `true`. Set
+   * `store` to `false` to opt out for this request.
    *
    * Supports text and image inputs. Note: image inputs over 8MB will be dropped.
    */

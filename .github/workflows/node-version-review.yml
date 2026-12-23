@@ -135,13 +135,13 @@ jobs:
         run: node --experimental-strip-types scripts/test-packed-package.ts
 
       - name: Check TypeScript types
-        run: pnpm exec tsc
-
-      - name: Generate package type analysis
-        run: pnpm exec attw --pack dist -f json > .attw.json || true
+        run: |
+          pnpm exec tsc
+          pnpm exec tsc -p tsconfig.scripts.json
+          pnpm exec tsc -p tsconfig.git-install.json
 
       - name: Check package types
-        run: node scripts/utils/attw-report.cjs
+        run: node scripts/utils/attw-report.mts
 
       - name: Check the published package
         run: pnpm exec publint dist

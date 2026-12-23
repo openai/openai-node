@@ -1,3 +1,18 @@
 {
-  "extends": "../tsconfig.json"
+  "extends": "../tsconfig.json",
+  "include": [
+    "**/*.ts",
+    "../scripts/check-examples.mts",
+    "../scripts/test-examples.mts",
+    "../scripts/example-process.mts"
+  ],
+  "exclude": ["**/node_modules/**"],
+  "compilerOptions": {
+    "module": "esnext",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "paths": {}
+  }
 }

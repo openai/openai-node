@@ -17,123 +17,11 @@ import { CursorPage, type CursorPageParams, PagePromise } from '../../../../core
 import { buildHeaders } from '../../../../internal/headers';
 import { RequestOptions } from '../../../../internal/request-options';
 import { path } from '../../../../internal/utils/path';
-
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
-// Recognizable options across SDK runtime versions. Keep this independent of
-// private RequestOptions fields so older handwritten runtimes still compile.
-const normalizeRequestOptionsForQueryKeys = new Set([
-  'method',
-  'path',
-  'query',
-  'body',
-  'headers',
-  'maxRetries',
-  'stream',
-  'timeout',
-  'httpAgent',
-  'fetchOptions',
-  'signal',
-  'idempotencyKey',
-  'defaultBaseURL',
-  '__metadata',
-  '__binaryRequest',
-  '__binaryResponse',
-  '__streamClass',
-  '__streamMode',
-  '__security',
-  '__synthesizeEventData',
-]);
-
-function normalizeRequestOptionsForQuery(
-  value: unknown,
-  queryKeys: ReadonlyArray<string>,
-  options: RequestOptions | undefined,
-):
-  | ({
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    })
-  | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  // Optional never fields can still be explicitly undefined unless consumers
-  // enable exactOptionalPropertyTypes. Snapshot data without invoking getters.
-  const entries = Object.entries(Object.getOwnPropertyDescriptors(value)).filter(
-    ([, descriptor]) => descriptor.enumerable && (!('value' in descriptor) || descriptor.value !== undefined),
-  );
-  const keys = entries.map(([key]) => key);
-  const requestOnly = keys.some(
-    (key) => normalizeRequestOptionsForQueryKeys.has(key) && !queryKeys.includes(key),
-  );
-  if (!requestOnly) return undefined;
-  // Declared query fields, including stream, must use the query argument.
-  // Mixing them with request-only options is ambiguous and could change the return type.
-  if (
-    options !== undefined ||
-    keys.some((key) => !normalizeRequestOptionsForQueryKeys.has(key) || queryKeys.includes(key))
-  ) {
-    throw new TypeError('Query parameters and request options must be passed as separate arguments.');
-  }
-  // The query position must not gain authority to change the request destination
-  // or transport. Those overrides require the explicit request options argument.
-  if (
-    keys.some(
-      (key) => !['headers', 'maxRetries', 'timeout', 'signal', 'idempotencyKey', 'query'].includes(key),
-    )
-  ) {
-    throw new TypeError('Pass transport overrides in the explicit request options argument.');
-  }
-  // Copy only the validated fields. Spreading value would reintroduce undefined
-  // transport overrides, and deleting them would mutate the caller's object.
-  return Object.fromEntries(
-    entries.map(([key, descriptor]) => {
-      if ('value' in descriptor) return [key, descriptor.value];
-      return [key, descriptor.get ? Reflect.apply(descriptor.get, value, []) : undefined];
-    }),
-  ) as {
-    [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-  } & {
-    [
-      K in
-        | 'method'
-        | 'path'
-        | 'body'
-        | 'stream'
-        | 'httpAgent'
-        | 'fetchOptions'
-        | 'defaultBaseURL'
-        | '__metadata'
-        | '__binaryRequest'
-        | '__binaryResponse'
-        | '__streamClass'
-        | '__streamMode'
-        | '__security'
-        | '__synthesizeEventData'
-    ]?: never;
-  };
-}
+import {
+  normalizeRequestOptionsForQuery,
+  type QueryParams,
+  type QueryRequestOptions,
+} from '../../../../internal/query-request-options';
 
 export class Automations extends APIResource {
   invocations: InvocationsAPI.Invocations = new InvocationsAPI.Invocations(this._client);
@@ -165,7 +53,7 @@ export class Automations extends APIResource {
   create(body: AutomationCreateParams, options?: RequestOptions): APIPromise<Automation> {
     return this._client.post(
       '/agents/automations',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -188,7 +76,7 @@ export class Automations extends APIResource {
   retrieve(automationID: string, options?: RequestOptions): APIPromise<Automation> {
     return this._client.get(
       path`/agents/automations/${automationID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -214,7 +102,7 @@ export class Automations extends APIResource {
   ): APIPromise<Automation> {
     return this._client.post(
       path`/agents/automations/${automationID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -235,108 +123,28 @@ export class Automations extends APIResource {
    * ```
    */
   list(
-    query?:
-      | (AutomationListParams &
-          (
-            | {
-                [
-                  K in
-                    | 'method'
-                    | 'path'
-                    | 'query'
-                    | 'body'
-                    | 'headers'
-                    | 'maxRetries'
-                    | 'stream'
-                    | 'timeout'
-                    | 'httpAgent'
-                    | 'fetchOptions'
-                    | 'signal'
-                    | 'idempotencyKey'
-                    | 'defaultBaseURL'
-                    | '__metadata'
-                    | '__binaryRequest'
-                    | '__binaryResponse'
-                    | '__streamClass'
-                    | '__streamMode'
-                    | '__security'
-                    | '__synthesizeEventData'
-                ]?: never;
-              }
-            | null
-            | undefined
-          ))
-      | null
-      | undefined,
+    query?: QueryParams<AutomationListParams> | null | undefined,
     options?: RequestOptions,
   ): PagePromise<AutomationsPage, Automation>;
+  list(options?: QueryRequestOptions<AutomationListParams>): PagePromise<AutomationsPage, Automation>;
   list(
-    options?: {
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    },
-  ): PagePromise<AutomationsPage, Automation>;
-  list(
-    query:
-      | AutomationListParams
-      | ({
-          [
-            K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query'
-          ]?: RequestOptions[K];
-        } & {
-          [
-            K in
-              | 'method'
-              | 'path'
-              | 'body'
-              | 'stream'
-              | 'httpAgent'
-              | 'fetchOptions'
-              | 'defaultBaseURL'
-              | '__metadata'
-              | '__binaryRequest'
-              | '__binaryResponse'
-              | '__streamClass'
-              | '__streamMode'
-              | '__security'
-              | '__synthesizeEventData'
-          ]?: never;
-        })
-      | null
-      | undefined = {},
+    query: AutomationListParams | QueryRequestOptions | null | undefined = {},
     options?: RequestOptions,
   ): PagePromise<AutomationsPage, Automation> {
-    const normalizeRequestOptionsForQueryOptions = normalizeRequestOptionsForQuery(
+    const normalizedOptions = normalizeRequestOptionsForQuery(
       query,
       ['after', 'limit', 'order', 'session_id'],
       options,
     );
-    if (normalizeRequestOptionsForQueryOptions !== undefined) {
-      options = normalizeRequestOptionsForQueryOptions;
+    if (normalizedOptions !== undefined) {
+      options = normalizedOptions;
       query = {};
     }
     query = query as AutomationListParams | null | undefined;
     return this._client.getAPIList(
       '/agents/automations',
       CursorPage<Automation>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -360,7 +168,7 @@ export class Automations extends APIResource {
   delete(automationID: string, options?: RequestOptions): APIPromise<AutomationDeleted> {
     return this._client.delete(
       path`/agents/automations/${automationID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -382,7 +190,7 @@ export class Automations extends APIResource {
   pause(automationID: string, options?: RequestOptions): APIPromise<Automation> {
     return this._client.post(
       path`/agents/automations/${automationID}/pause`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -405,7 +213,7 @@ export class Automations extends APIResource {
   resume(automationID: string, options?: RequestOptions): APIPromise<Automation> {
     return this._client.post(
       path`/agents/automations/${automationID}/resume`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -477,7 +285,7 @@ export namespace AutomationAgentConfig {
    */
   export interface Compaction {
     /**
-     * Whether context is compacted in the background. Defaults to false.
+     * Always false. Context compaction is blocking.
      */
     async: boolean;
   }
@@ -919,8 +727,7 @@ export namespace AutomationTargetParam {
      */
     export interface Agent {
       /**
-       * Context compaction settings. Omit to keep the current settings. A supplied
-       * object replaces the settings; null or an empty object uses blocking compaction.
+       * Context compaction settings.
        */
       compaction?: Agent.Compaction | null;
 
@@ -979,14 +786,11 @@ export namespace AutomationTargetParam {
 
     export namespace Agent {
       /**
-       * Context compaction settings. Omit to keep the current settings. A supplied
-       * object replaces the settings; null or an empty object uses blocking compaction.
+       * Context compaction settings.
        */
       export interface Compaction {
         /**
-         * Whether to compact context in the background. Omission or null defaults to
-         * false. Set to true to enable background compaction. Background compaction may
-         * increase token usage.
+         * Accepted for compatibility and ignored. Context compaction is always blocking.
          */
         async?: boolean | null;
       }

@@ -1,9 +1,14 @@
-const requireConfig = require('node:module').createRequire(__filename);
+import type * as Oxlint from 'oxlint';
+import type coreConfig from 'ultracite/oxlint/core';
+import type antiSlopConfig from 'ultracite/oxlint/anti-slop';
+import type generated from './scripts/generated-files.mts';
 
-const { defineConfig } = requireConfig('oxlint');
-const core = requireConfig('ultracite/oxlint/core').default;
-const antiSlop = requireConfig('ultracite/oxlint/anti-slop').default;
-const generatedFiles = requireConfig('./scripts/generated-files.cjs');
+const requireConfig: NodeJS.Require = require('node:module').createRequire(__filename);
+
+const { defineConfig }: typeof Oxlint = requireConfig('oxlint');
+const core: typeof coreConfig = requireConfig('ultracite/oxlint/core').default;
+const antiSlop: typeof antiSlopConfig = requireConfig('ultracite/oxlint/anti-slop').default;
+const generatedFiles: typeof generated = requireConfig('./scripts/generated-files.mts').default;
 
 // Existing handwritten SDK patterns predate these preset rules.
 const compatibilityRules = [
@@ -75,6 +80,15 @@ module.exports = defineConfig({
   ignorePatterns: [...core.ignorePatterns, 'dist/**', 'coverage/**', ...generatedFiles],
   overrides: [
     {
+      // Node strips types without rewriting require() or dynamic import() in the module-format fixtures.
+      files: [
+        'scripts/fixtures/*.cts',
+        'scripts/fixtures/computer-use-smoke.mts',
+        'ecosystem-tests/ts-browser-webpack/webpack.config.ts',
+      ],
+      rules: { 'typescript/consistent-type-imports': 'off' },
+    },
+    {
       // Test guards throw assertion failures when the observed value has the wrong type.
       files: ['tests/**', 'ecosystem-tests/**'],
       rules: {
@@ -135,7 +149,7 @@ module.exports = defineConfig({
       // These loops deliberately inspect one inherited key or interrupt a stream
       // to exercise cancellation; the queue-draining loop is also falsely flagged.
       files: [
-        'ecosystem-tests/cli.ts',
+        'ecosystem-tests/cli.mts',
         'src/_vendor/zod-to-json-schema/util.ts',
         'tests/internal/stream-utils.test.ts',
         'tests/lib/streaming-core.test.ts',
@@ -248,10 +262,10 @@ module.exports = defineConfig({
         'examples/chat-completions/tool-call-helpers.ts',
         'examples/chat-completions/tool-calls-stream.ts',
         'examples/images/picture.ts',
-        'examples/mtls/bun.mjs',
-        'examples/mtls/deno.mjs',
-        'examples/mtls/node.mjs',
-        'examples/mtls/x509-workload-identity.mjs',
+        'examples/mtls/bun.ts',
+        'examples/mtls/deno.ts',
+        'examples/mtls/node.ts',
+        'examples/mtls/x509-workload-identity.ts',
         'src/helpers/standard-schema.ts',
         'src/internal/decoders/line.ts',
         'src/internal/to-file.ts',
@@ -278,7 +292,7 @@ module.exports = defineConfig({
       // declaration ordering or recursive initialization that is risky to reorder.
       files: [
         'ecosystem-tests/bun/openai.test.ts',
-        'ecosystem-tests/cli.ts',
+        'ecosystem-tests/cli.mts',
         'ecosystem-tests/node-ts-cjs-auto/tests/test.ts',
         'ecosystem-tests/node-ts-cjs-web/tests/test-jsdom.ts',
         'ecosystem-tests/node-ts-cjs-web/tests/test-node.ts',
@@ -509,11 +523,9 @@ module.exports = defineConfig({
       // These promise callbacks are intentional entrypoint, memoization, deferred
       // execution, or Node stream callback boundaries whose timing must stay stable.
       files: [
-        'ecosystem-tests/cli.ts',
-        'examples/azure/assistants.ts',
+        'ecosystem-tests/cli.mts',
         'examples/azure/chat.ts',
         'examples/azure/responses.ts',
-        'examples/fine-tuning/fine-tuning.ts',
         'examples/images/image-stream.ts',
         'examples/images/picture.ts',
         'examples/responses/manual-conversation-state.ts',
@@ -541,10 +553,9 @@ module.exports = defineConfig({
       // These chains intentionally preserve fire-and-forget entrypoints, deferred
       // execution, cancellation consumption, and memoized promise lifetimes.
       files: [
-        'ecosystem-tests/cli.ts',
+        'ecosystem-tests/cli.mts',
         'examples/audio/speech-to-text.ts',
         'examples/audio/text-to-speech.ts',
-        'examples/azure/assistants.ts',
         'examples/azure/chat.ts',
         'examples/azure/responses.ts',
         'examples/bedrock/responses.ts',
@@ -552,7 +563,6 @@ module.exports = defineConfig({
         'examples/chat-completions/stream-to-client-express.ts',
         'examples/chat-completions/stream-to-client-raw.ts',
         'examples/client/raw-response.ts',
-        'examples/fine-tuning/fine-tuning.ts',
         'examples/images/image-stream.ts',
         'examples/images/picture.ts',
         'examples/responses/manual-conversation-state.ts',
@@ -597,12 +607,11 @@ module.exports = defineConfig({
       // values are ignored by Promise and changing the bodies would be behavior-neutral churn.
       files: [
         'ecosystem-tests/browser-direct-import/public/index.js',
-        'ecosystem-tests/browser-direct-import/src/test.ts',
-        'ecosystem-tests/cli.ts',
+        'ecosystem-tests/browser-direct-import/src/test.mts',
+        'ecosystem-tests/cli.mts',
         'ecosystem-tests/ts-browser-webpack/src/index.ts',
-        'ecosystem-tests/ts-browser-webpack/src/test.ts',
+        'ecosystem-tests/ts-browser-webpack/src/test.mts',
         'examples/chat-completions/tool-calls-stream.ts',
-        'examples/fine-tuning/fine-tuning.ts',
         'src/lib/AssistantStream.ts',
         'src/lib/ChatCompletionStream.ts',
         'src/lib/ChatCompletionStreamingRunner.ts',
@@ -653,13 +662,12 @@ module.exports = defineConfig({
       // promises; Promise.withResolvers would change the supported runtime surface.
       files: [
         'ecosystem-tests/browser-direct-import/public/index.js',
-        'ecosystem-tests/browser-direct-import/src/test.ts',
-        'ecosystem-tests/cli.ts',
+        'ecosystem-tests/browser-direct-import/src/test.mts',
+        'ecosystem-tests/cli.mts',
         'ecosystem-tests/ts-browser-webpack/src/index.ts',
-        'ecosystem-tests/ts-browser-webpack/src/test.ts',
+        'ecosystem-tests/ts-browser-webpack/src/test.mts',
         'examples/audio/audio.ts',
         'examples/chat-completions/tool-calls-stream.ts',
-        'examples/fine-tuning/fine-tuning.ts',
         'examples/responses/websocket.ts',
         'scripts/_vendor/tsc-multi/src/build.ts',
         'src/core/EventEmitter.ts',
@@ -690,10 +698,10 @@ module.exports = defineConfig({
         'scripts/_vendor/tsc-multi/src/transformer.ts',
         'scripts/_vendor/tsc-multi/src/worker/worker.ts',
         'scripts/check-node-version-policy.ts',
-        'scripts/utils/check-version.cjs',
-        'scripts/utils/fix-index-exports.cjs',
-        'scripts/utils/make-dist-package-json.cjs',
-        'scripts/utils/postprocess-files.cjs',
+        'scripts/utils/check-version.mts',
+        'scripts/utils/fix-index-exports.mts',
+        'scripts/utils/make-dist-package-json.mts',
+        'scripts/utils/postprocess-files.mts',
         'src/_vendor/zod-to-json-schema/parsers/string.ts',
         'src/providers/bedrock/aws.ts',
         'vitest.config.mts',
@@ -787,8 +795,8 @@ module.exports = defineConfig({
       // These checks intentionally use JavaScript's paired null-or-undefined
       // semantics; expanding them would duplicate expressions and risk evaluation changes.
       files: [
-        'ecosystem-tests/browser-direct-import/src/test.ts',
-        'ecosystem-tests/ts-browser-webpack/src/test.ts',
+        'ecosystem-tests/browser-direct-import/src/test.mts',
+        'ecosystem-tests/ts-browser-webpack/src/test.mts',
         'scripts/_vendor/tsc-multi/src/build.ts',
         'src/core/streaming.ts',
         'src/internal/bedrock.ts',
@@ -812,10 +820,10 @@ module.exports = defineConfig({
       // These nested helpers intentionally stay close to their fixture, test, or
       // state-machine call sites; hoisting them would create collisions and reduce locality.
       files: [
-        'ecosystem-tests/browser-direct-import/src/test.ts',
+        'ecosystem-tests/browser-direct-import/src/test.mts',
         'ecosystem-tests/cloudflare-worker/src/worker.ts',
-        'ecosystem-tests/ts-browser-webpack/src/test.ts',
-        'examples/browser-use-demo/server.mjs',
+        'ecosystem-tests/ts-browser-webpack/src/test.mts',
+        'examples/browser-use-demo/server.ts',
         'examples/chat-completions/function-call-stream-raw.ts',
         'examples/chat-completions/function-call-stream.ts',
         'examples/chat-completions/tool-calls-stream.ts',
@@ -856,9 +864,9 @@ module.exports = defineConfig({
       // and ordered tool-call behavior; parallelizing them would change semantics.
       files: [
         'ecosystem-tests/browser-direct-import/public/index.js',
-        'ecosystem-tests/browser-direct-import/src/test.ts',
+        'ecosystem-tests/browser-direct-import/src/test.mts',
         'ecosystem-tests/bun/openai.test.ts',
-        'ecosystem-tests/cli.ts',
+        'ecosystem-tests/cli.mts',
         'ecosystem-tests/cloudflare-worker/src/uploadWebApiTestCases.ts',
         'ecosystem-tests/cloudflare-worker/src/worker.ts',
         'ecosystem-tests/deno/main_test.ts',
@@ -866,7 +874,7 @@ module.exports = defineConfig({
         'ecosystem-tests/node-ts-cjs-web/tests/test-node.ts',
         'ecosystem-tests/node-ts-esm-web/tests/test.ts',
         'ecosystem-tests/ts-browser-webpack/src/index.ts',
-        'ecosystem-tests/ts-browser-webpack/src/test.ts',
+        'ecosystem-tests/ts-browser-webpack/src/test.mts',
         'ecosystem-tests/vercel-edge/src/pages/api/edge-test.ts',
         'ecosystem-tests/vercel-edge/src/pages/api/node-test.ts',
         'ecosystem-tests/vercel-edge/src/uploadWebApiTestCases.ts',
@@ -875,7 +883,6 @@ module.exports = defineConfig({
         'examples/chat-completions/function-call-stream.ts',
         'examples/chat-completions/function-call.ts',
         'examples/chat-completions/tool-calls-stream.ts',
-        'examples/fine-tuning/fine-tuning.ts',
         'examples/responses/websocket.ts',
         'src/core/streaming.ts',
         'src/lib/AbstractChatCompletionRunner.ts',
@@ -941,9 +948,9 @@ module.exports = defineConfig({
       // These parser indexes, retry counters, and fixture counters intentionally
       // rely on prefix/postfix old-vs-new value semantics.
       files: [
-        'ecosystem-tests/cli.ts',
+        'ecosystem-tests/cli.mts',
         'scripts/_vendor/tsc-multi/src/build.ts',
-        'scripts/lint-generated.cjs',
+        'scripts/lint-generated.mts',
         'src/_vendor/partial-json-parser/parser.ts',
         'src/_vendor/zod-to-json-schema/parseDef.ts',
         'src/_vendor/zod-to-json-schema/parsers/string.ts',
@@ -1011,7 +1018,7 @@ module.exports = defineConfig({
       // These vendored and public type aliases intentionally preserve alias
       // semantics; converting exported aliases to interfaces changes merge behavior.
       files: [
-        'ecosystem-tests/cli.ts',
+        'ecosystem-tests/cli.mts',
         'ecosystem-tests/cloudflare-worker/src/worker.ts',
         'ecosystem-tests/ts-browser-webpack/src/index.ts',
         'ecosystem-tests/vercel-edge/src/pages/api/edge-test.ts',
@@ -1062,7 +1069,7 @@ module.exports = defineConfig({
         'examples/responses/streaming-tools.ts',
         'examples/responses/structured-outputs-tools.ts',
         'examples/responses/structured-outputs.ts',
-        'scripts/utils/postprocess-files.cjs',
+        'scripts/utils/postprocess-files.mts',
         'src/_vendor/partial-json-parser/parser.ts',
         'src/_vendor/zod-to-json-schema/parseDef.ts',
         'src/_vendor/zod-to-json-schema/parsers/date.ts',
@@ -1097,7 +1104,7 @@ module.exports = defineConfig({
       // These indexed and property reads intentionally preserve existing narrowing,
       // bounds checks, and evaluation order; destructuring can change those shapes.
       files: [
-        'ecosystem-tests/cli.ts',
+        'ecosystem-tests/cli.mts',
         'examples/chat-completions/function-call-diy.ts',
         'examples/chat-completions/function-call.ts',
         'examples/chat-completions/tool-calls-stream.ts',
@@ -1105,7 +1112,7 @@ module.exports = defineConfig({
         'examples/responses/stream_background.ts',
         'scripts/_vendor/tsc-multi/src/config.ts',
         'scripts/_vendor/tsc-multi/src/worker/worker.ts',
-        'scripts/utils/check-version.cjs',
+        'scripts/utils/check-version.mts',
         'src/_vendor/partial-json-parser/parser.ts',
         'src/beta/realtime/internal-base.ts',
         'src/beta/realtime/websocket.ts',
@@ -1165,17 +1172,13 @@ module.exports = defineConfig({
       // These concatenations intentionally preserve existing coercion, parser,
       // and fixture formatting behavior; template rewrites are not uniformly equivalent.
       files: [
-        'ecosystem-tests/cli.ts',
-        'examples/assistants/assistant-stream.ts',
-        'examples/assistants/assistants.ts',
-        'examples/azure/assistants.ts',
-        'examples/mtls/bun.mjs',
-        'examples/mtls/deno.mjs',
-        'examples/mtls/node.mjs',
+        'ecosystem-tests/cli.mts',
+        'examples/mtls/bun.ts',
+        'examples/mtls/deno.ts',
+        'examples/mtls/node.ts',
         'scripts/_vendor/tsc-multi/src/transformer.ts',
         'scripts/_vendor/tsc-multi/src/worker/worker.ts',
-        'scripts/utils/attw-report.cjs',
-        'scripts/utils/postprocess-files.cjs',
+        'scripts/utils/postprocess-files.mts',
         'src/_vendor/partial-json-parser/parser.ts',
         'src/beta/realtime/internal-base.ts',
         'src/core/streaming.ts',
@@ -1280,19 +1283,19 @@ module.exports = defineConfig({
       // These existing runtime, vendor, and fixture regexes intentionally retain
       // legacy regexp semantics; adding Unicode mode can change matching or validity.
       files: [
-        'ecosystem-tests/cli.ts',
-        'ecosystem-tests/ts-browser-webpack/webpack.config.js',
+        'ecosystem-tests/cli.mts',
+        'ecosystem-tests/ts-browser-webpack/webpack.config.ts',
         'examples/azure/chat.ts',
         'examples/azure/responses.ts',
         'scripts/_vendor/tsc-multi/src/transformer.ts',
         'scripts/_vendor/tsc-multi/src/worker/worker.ts',
         'scripts/check-node-version-policy.ts',
-        'scripts/generated-files.cjs',
+        'scripts/generated-files.mts',
         'scripts/test-packed-package.ts',
-        'scripts/utils/check-version.cjs',
-        'scripts/utils/fix-index-exports.cjs',
-        'scripts/utils/make-dist-package-json.cjs',
-        'scripts/utils/postprocess-files.cjs',
+        'scripts/utils/check-version.mts',
+        'scripts/utils/fix-index-exports.mts',
+        'scripts/utils/make-dist-package-json.mts',
+        'scripts/utils/postprocess-files.mts',
         'src/_vendor/zod-to-json-schema/parseDef.ts',
         'src/_vendor/zod-to-json-schema/parsers/string.ts',
         'src/bedrock.ts',
@@ -1357,10 +1360,8 @@ module.exports = defineConfig({
       // These files intentionally exercise or provide CommonJS tooling, config,
       // fixture, and runtime-loading behavior; converting them would change loading.
       files: [
-        'ecosystem-tests/cli.ts',
         'ecosystem-tests/node-js/test.js',
-        'ecosystem-tests/ts-browser-webpack/webpack.config.js',
-        'ecosystem-tests/vercel-edge/next.config.js',
+        'ecosystem-tests/ts-browser-webpack/webpack.config.ts',
         'examples/audio/audio.ts',
         'oxfmt.config.ts',
         'oxlint.config.ts',
@@ -1368,6 +1369,7 @@ module.exports = defineConfig({
         'scripts/_vendor/tsc-multi/src/worker/worker.ts',
         'scripts/check-node-version-policy.ts',
         'scripts/test-packed-package.ts',
+        'scripts/fixtures/*.cts',
         'tests/oxlint-config.test.ts',
         'tests/resource-exports.test.ts',
         'tests/uploads.test.ts',
@@ -1381,16 +1383,15 @@ module.exports = defineConfig({
       // These vendored, fixture, and callback-heavy files intentionally reuse local
       // protocol names; renaming them would obscure the behavior under test.
       files: [
-        'ecosystem-tests/browser-direct-import/src/test.ts',
+        'ecosystem-tests/browser-direct-import/src/test.mts',
         'ecosystem-tests/bun/openai.test.ts',
-        'ecosystem-tests/cli.ts',
+        'ecosystem-tests/cli.mts',
         'ecosystem-tests/node-ts-cjs/tests/test-node.ts',
-        'ecosystem-tests/ts-browser-webpack/src/test.ts',
+        'ecosystem-tests/ts-browser-webpack/src/test.mts',
         'ecosystem-tests/vercel-edge/src/pages/api/edge-test.ts',
         'ecosystem-tests/vercel-edge/src/pages/api/node-test.ts',
-        'examples/assistants/assistant-stream.ts',
         'examples/audio/audio.ts',
-        'examples/mtls/deno.mjs',
+        'examples/mtls/deno.ts',
         'scripts/_vendor/tsc-multi/src/transformer.ts',
         'src/_vendor/zod-to-json-schema/zodToJsonSchema.ts',
         'src/auth/workload-identity-auth.ts',
@@ -1414,12 +1415,10 @@ module.exports = defineConfig({
       // These existing catches use short or domain-specific names in vendored,
       // fixture, and adapter code; renaming them adds churn without behavior value.
       files: [
-        'ecosystem-tests/cli.ts',
-        'examples/azure/assistants.ts',
+        'ecosystem-tests/cli.mts',
         'examples/azure/chat.ts',
         'examples/azure/responses.ts',
         'examples/client/errors.ts',
-        'examples/fine-tuning/fine-tuning.ts',
         'scripts/_vendor/tsc-multi/src/utils.ts',
         'scripts/_vendor/tsc-multi/src/worker/entry.ts',
         'src/_vendor/partial-json-parser/parser.ts',
@@ -1533,7 +1532,7 @@ module.exports = defineConfig({
       // These constructors, normalizers, and reducer fixtures intentionally rebind
       // parameters while resolving defaults or preserving accumulator semantics.
       files: [
-        'ecosystem-tests/cli.ts',
+        'ecosystem-tests/cli.mts',
         'examples/chat-completions/function-call-stream-raw.ts',
         'examples/chat-completions/function-call-stream.ts',
         'examples/chat-completions/tool-calls-stream.ts',
@@ -1555,7 +1554,8 @@ module.exports = defineConfig({
       },
     },
     {
-      files: ['tests/**', 'examples/**', 'ecosystem-tests/**'],
+      // Packed consumers intentionally load the installed SDK by its public package name.
+      files: ['tests/**', 'examples/**', 'ecosystem-tests/**', 'scripts/fixtures/**'],
       rules: {
         'no-restricted-imports': 'off',
       },

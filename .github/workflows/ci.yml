@@ -44,8 +44,30 @@ jobs:
       - name: Check formatting and lint rules
         run: ./scripts/lint
 
-      - name: Check types
+      - name: Check types with TypeScript 6
         run: pnpm exec tsc
+
+      - name: Check types with TypeScript 7
+        run: pnpm --dir scripts/typescript-7 typecheck
+
+  examples_types:
+    name: examples types
+    runs-on: ${{ vars.SDK_GHA_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm examples:typecheck
 
   build:
     timeout-minutes: 5
@@ -80,10 +102,13 @@ jobs:
       - name: Check published source types with TypeScript 6
         run: ./node_modules/typescript/bin/tsc --project dist/src/tsconfig.json --noEmit
 
-      - name: Check package types
+      - name: Type-check native scripts and fixtures against the built SDK
         run: |
-          pnpm exec attw --pack dist -f json > .attw.json || true
-          node scripts/utils/attw-report.cjs
+          pnpm exec tsc -p tsconfig.scripts.json
+          pnpm exec tsc -p tsconfig.git-install.json
+
+      - name: Check package types
+        run: node scripts/utils/attw-report.mts
 
       - name: Check published package
         run: pnpm exec publint dist
@@ -179,13 +204,13 @@ jobs:
       - name: Set up test Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '${{ matrix.node-version }}'
+          node-version: ${{ matrix.node-version == '26' && '^26.15.1' || matrix.node-version }}
 
       - name: Check Steady downloads and cache lifecycle
         run: |
-          node scripts/steady/download.test.cjs
-          node scripts/steady/publication.test.cjs
-          node scripts/steady/cache.test.cjs
+          node scripts/steady/download.test.mts
+          node scripts/steady/publication.test.mts
+          node scripts/steady/cache.test.mts
 
       - name: Run tests
         # Reuse V8 compilation within this job only; never restore it across runs.
@@ -201,18 +226,25 @@ jobs:
           ./scripts/build
           node --experimental-strip-types scripts/test-packed-package.ts
 
+      - name: Benchmark packed SDK in fresh Node processes
+        if: matrix.experimental == false
+        run: node scripts/benchmark-package.mts
+
+      - name: Upload packed SDK measurements
+        if: matrix.experimental == false
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: packed-sdk-node-${{ matrix.node-version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: benchmark-package.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Prepare isolated minimum-runtime package and synthetic certificate
         if: matrix.node-version == 22
         run: |
           package_tarball="$(npm pack "$GITHUB_WORKSPACE/dist" --ignore-scripts --silent --pack-destination "$RUNNER_TEMP")"
           echo "X509_FLOOR_PACKAGE=${RUNNER_TEMP}/${package_tarball}" >> "$GITHUB_ENV"
-          node -r ts-node/register/transpile-only --eval '
-            const { writeFileSync } = require("node:fs");
-            const { join } = require("node:path");
-            const { createX509TestLab } = require("./tests/utils/x509-test-lab.ts");
-            const { firstClient } = createX509TestLab();
-            writeFileSync(join(process.env.RUNNER_TEMP, "openai-x509-minimum-fixture.json"), JSON.stringify({ certificateChain: firstClient.certificate.toString(), privateKey: firstClient.privateKey.toString() }));
-          '
+          node scripts/fixtures/write-x509-fixture.mts "$RUNNER_TEMP/openai-x509-minimum-fixture.json"
 
       - name: Set up exact minimum supported Node.js runtime
         if: matrix.node-version == 22
@@ -244,10 +276,28 @@ jobs:
             }
           '
 
+      # Node 24.0 strips types but predates import.meta.main. Verify the tools actually run.
+      - name: Set up the earliest Node 24 release
+        if: matrix.node-version == 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.0.0'
+
+      - name: Check native TypeScript entry points on Node 24.0
+        if: matrix.node-version == 24
+        shell: bash
+        run: |
+          ./scripts/run-steady --version | grep -Ex 'steady [0-9]+\.[0-9]+\.[0-9]+'
+          node ecosystem-tests/cli.mts --version | grep -E '^[0-9]+\.'
+          OPENAI_VERTEX_LIVE=0 node tests/lib/vertex-acceptance.mts | grep -F 'Vertex live acceptance skipped'
+          staged="$(mktemp -d)"
+          node scripts/steady/publish.mts "$staged" "$staged-published"
+          test -d "$staged-published"
+
   test_matrix:
     name: ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.fork || github.event.action == 'ready_for_review') && 'test matrix' || 'test matrix (not run)' }}
     if: ${{ always() && (github.event_name == 'push' || github.event_name == 'merge_group' || github.event.pull_request.head.repo.fork || github.event.action == 'ready_for_review') }}
-    needs: [test, benchmarks, ecosystem_tests, build_windows]
+    needs: [test, benchmarks, ecosystem_tests, build_windows, examples_types]
     runs-on: ${{ vars.SDK_GHA_RUNNER || 'ubuntu-latest' }}
     permissions: {}
     steps:
@@ -257,6 +307,7 @@ jobs:
           BENCHMARKS_RESULT: ${{ needs.benchmarks.result }}
           ECOSYSTEM_RESULT: ${{ needs.ecosystem_tests.result }}
           WINDOWS_BUILD_RESULT: ${{ needs.build_windows.result }}
+          EXAMPLES_TYPES_RESULT: ${{ needs.examples_types.result }}
         run: |
           if [ "$TEST_RESULT" != "success" ]; then
             echo "::error::Node.js test matrix result: $TEST_RESULT"
@@ -268,6 +319,10 @@ jobs:
           fi
           if [ "$ECOSYSTEM_RESULT" != "success" ]; then
             echo "::error::Ecosystem tests result: $ECOSYSTEM_RESULT"
+            exit 1
+          fi
+          if [ "$EXAMPLES_TYPES_RESULT" != "success" ]; then
+            echo "::error::Examples type check result: $EXAMPLES_TYPES_RESULT"
             exit 1
           fi
           if [ "$WINDOWS_BUILD_RESULT" != "success" ]; then
@@ -352,17 +407,38 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
 
+      - name: Build SDK for executable examples
+        run: pnpm build
+
+      - name: Install browser and audio prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg pulseaudio libasound2-plugins espeak
+          pnpm --dir examples/browser-use-demo exec playwright install --with-deps chrome
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=openai_examples
+          espeak -w "$RUNNER_TEMP/example-speech.wav" 'The quick brown fox jumped over the lazy dogs.'
+          # Use a slower, contextual phrase for translation's semantic assertions.
+          espeak -v en-us -s 140 -w "$RUNNER_TEMP/example-translation.wav" 'The red apple is on the table. Please leave the red apple on the table.'
+          ffmpeg -y -i "$RUNNER_TEMP/example-translation.wav" -ar 24000 -ac 1 -f s16le "$RUNNER_TEMP/example-translation.pcm"
+
       - name: Run live examples and ecosystem tests
         run: |
           if [ -z "$OPENAI_API_KEY" ]; then
             echo "OPENAI_API_KEY is required for live CI checks" >&2
             exit 1
           fi
-          pnpm tsn examples/chat-completions/demo.ts
-          pnpm tsn ecosystem-tests/cli.ts --live --verbose --parallel --jobs=4 --retry=3
+          export OPENAI_EXAMPLE_AUDIO_WAV="$RUNNER_TEMP/example-speech.wav"
+          export OPENAI_EXAMPLE_AUDIO_PCM="$RUNNER_TEMP/example-translation.pcm"
+          pnpm examples:test --exclude-deferred-providers
+          node ecosystem-tests/cli.mts --live --verbose --parallel --jobs=4 --retry=3
         env:
           DISABLE_V8_COMPILE_CACHE: '1'
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_EXAMPLE_BROWSER_CHANNEL: chrome
+          OPENAI_AUDIO_DEVICE: pulse
+          PULSE_SINK: openai_examples
+          PULSE_SOURCE: openai_examples.monitor
           PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
           PUPPETEER_SKIP_DOWNLOAD: 'true'
 
@@ -400,7 +476,7 @@ jobs:
 
       - name: Run ecosystem tests without live credentials
         run: |
-          pnpm tsn ecosystem-tests/cli.ts --verbose --parallel --jobs=4 --retry=3
+          node ecosystem-tests/cli.mts --verbose --parallel --jobs=4 --retry=3
         env:
           DISABLE_V8_COMPILE_CACHE: '1'
           PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome

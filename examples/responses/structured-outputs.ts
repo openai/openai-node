@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import { OpenAI } from 'openai';
 import { zodTextFormat } from 'openai/helpers/zod';
@@ -18,8 +18,8 @@ const client = new OpenAI();
 
 async function main() {
   const rsp = await client.responses.parse({
-    input: 'solve 8x + 31 = 2',
-    model: 'gpt-4o-2024-08-06',
+    input: 'solve 8x + 31 = 2. Express final_answer as a decimal number.',
+    model: 'gpt-6.2-sol',
     text: {
       format: zodTextFormat(MathResponse, 'math_response'),
     },

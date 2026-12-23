@@ -25,6 +25,7 @@ describe('resource apiKeys', () => {
   test('retrieve: required and optional params', async () => {
     await client.admin.organization.projects.apiKeys.retrieve('api_key_id', {
       project_id: 'project_id',
+      include_disabled: true,
     });
   });
 
@@ -47,6 +48,11 @@ describe('resource apiKeys', () => {
       project_id: 'project_id',
       expires_in_seconds: 1,
       scopes: ['api.all.read'],
+      spend_limit: {
+        currency: 'USD',
+        interval: 'month',
+        threshold_amount: 1,
+      },
     });
   });
 
@@ -70,6 +76,7 @@ describe('resource apiKeys', () => {
           after: 'after',
           limit: 0,
           owner_project_access: 'active',
+          status: 'active',
         },
         { path: '/_stainless_unknown_path' },
       ),

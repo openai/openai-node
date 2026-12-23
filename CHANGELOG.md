@@ -1,5 +1,354 @@
 # Changelog
 
+## [7.82.1](https://github.com/openai/openai-node/compare/v7.82.0...v7.82.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **api:** remove source fields from project rate limits ([#3354](https://github.com/openai/openai-node/issues/3354)) ([b62c41c](https://github.com/openai/openai-node/commit/b62c41c22c075ac69b6276f700a26e6b654b39d6))
+
+## [7.82.0](https://github.com/openai/openai-node/compare/v7.81.0...v7.82.0) (2026-12-23)
+
+
+### Features
+
+* **api:** show which project rate limits inherit organization defaults ([#3353](https://github.com/openai/openai-node/issues/3353)) ([11ee62f](https://github.com/openai/openai-node/commit/11ee62fb14620238f8a148a86735f4debc95baf4))
+
+
+### Bug Fixes
+
+* **deps-dev:** bump oxlint from 1.95.0 to 1.97.0 ([#3348](https://github.com/openai/openai-node/issues/3348)) ([dccd948](https://github.com/openai/openai-node/commit/dccd948d69479a6cac53bf1d81d68d4a182c2574))
+
+## [7.81.0](https://github.com/openai/openai-node/compare/v7.80.0...v7.81.0) (2026-12-22)
+
+
+### Features
+
+* **api:** add model family and API source cost filters ([#3307](https://github.com/openai/openai-node/issues/3307)) ([207eafa](https://github.com/openai/openai-node/commit/207eafa1d53c7e9e9be01c934f24f7d8bdddc9bf))
+* **api:** support image edits by saved request ID or image reference ([#3350](https://github.com/openai/openai-node/issues/3350)) ([23a8d9e](https://github.com/openai/openai-node/commit/23a8d9eafca66213e25197bf6b6eaa4d29581264))
+
+
+### Bug Fixes
+
+* **deps-dev:** bump yargs from 18.2.0 to 18.2.1 ([#3349](https://github.com/openai/openai-node/issues/3349)) ([2e91126](https://github.com/openai/openai-node/commit/2e91126c0ce6dfd7b27e6b3d9832fbbfc79f1b3b))
+* **examples:** check legacy Chat image URLs at their original path ([#3344](https://github.com/openai/openai-node/issues/3344)) ([9fbad3a](https://github.com/openai/openai-node/commit/9fbad3a85d5f6ed5c36a32d5e698636bf4bb9198))
+* **examples:** warn about URI and uniqueness constraints in strict schemas ([#3343](https://github.com/openai/openai-node/issues/3343)) ([44480d6](https://github.com/openai/openai-node/commit/44480d62079282738c13d71d51ac93a1570f9ab2))
+
+## [7.80.0](https://github.com/openai/openai-node/compare/v7.79.0...v7.80.0) (2026-12-19)
+
+
+### Features
+
+* **api:** support tool changes in Responses configuration updates ([#3336](https://github.com/openai/openai-node/issues/3336)) ([5e49c0f](https://github.com/openai/openai-node/commit/5e49c0fbe88aad708d3f4cd553f251e486207461))
+
+
+### Bug Fixes
+
+* **api:** enforce request timeouts while reading HTTP error bodies ([#3331](https://github.com/openai/openai-node/issues/3331)) ([db2a691](https://github.com/openai/openai-node/commit/db2a6916aa26b2114decdba68cdb9ea523cbace6))
+* **examples:** report missing targets for strict schema references ([#3341](https://github.com/openai/openai-node/issues/3341)) ([300a1e9](https://github.com/openai/openai-node/commit/300a1e9c60b47821d116b0fb6bd2ef44cad6aea1))
+* **streaming:** distinguish interrupted SSE reads from caller stops ([#3340](https://github.com/openai/openai-node/issues/3340)) ([37f3d4c](https://github.com/openai/openai-node/commit/37f3d4cea93d6fa172fabef3eda09f047eb298c1))
+
+
+### Performance Improvements
+
+* **streaming:** reduce CPU per server-sent event ([#3327](https://github.com/openai/openai-node/issues/3327)) ([0f3e3fe](https://github.com/openai/openai-node/commit/0f3e3fea19f34d80a0eca1da3852c83d15ef184b))
+
+
+### Chores
+
+* **api:** correct audio and image reference examples ([#3338](https://github.com/openai/openai-node/issues/3338)) ([14f7cab](https://github.com/openai/openai-node/commit/14f7cab3fe334f86df42d1ff18e53a4b822efa5e))
+
+## [7.79.0](https://github.com/openai/openai-node/compare/v7.78.0...v7.79.0) (2026-12-18)
+
+
+### Features
+
+* **api:** add Live speech eagerness, audio delegation and WebRTC video ([#3334](https://github.com/openai/openai-node/issues/3334)) ([6543969](https://github.com/openai/openai-node/commit/6543969d2546bfd87a2ff5119a5a185e0814de95))
+
+## [7.78.0](https://github.com/openai/openai-node/compare/v7.77.0...v7.78.0) (2026-12-18)
+
+
+### Features
+
+* **api:** support audio in Responses tool results ([#3325](https://github.com/openai/openai-node/issues/3325)) ([cec662d](https://github.com/openai/openai-node/commit/cec662db112f69da47c9950bc0ec4893f0fcddad))
+* **api:** support saved agent environments in sessions ([#3332](https://github.com/openai/openai-node/issues/3332)) ([8bdfeb4](https://github.com/openai/openai-node/commit/8bdfeb4c4d7c3e4d245190ec439cda5e2beb07cf))
+
+
+### Bug Fixes
+
+* **api:** use Retry-After when retry-after-ms is invalid ([#3315](https://github.com/openai/openai-node/issues/3315)) ([8071af7](https://github.com/openai/openai-node/commit/8071af71a6d0594c4a28d7e3d765b24ca9b57b46))
+* **deps-dev:** update Vitest's Vite peer to 8.1.7 ([#3326](https://github.com/openai/openai-node/issues/3326)) ([b124f8b](https://github.com/openai/openai-node/commit/b124f8b763d04265cfe06691a468eecc76a0b80a))
+* **examples:** check that streamed responses finish ([#3319](https://github.com/openai/openai-node/issues/3319)) ([fad5a5c](https://github.com/openai/openai-node/commit/fad5a5ca970f412611e5897ad88898ef37a0ba72))
+* **examples:** flag malformed image URLs and point to the schema root ([#3318](https://github.com/openai/openai-node/issues/3318)) ([002d942](https://github.com/openai/openai-node/commit/002d942d0847144a9bca47ab3511d575168ec46e))
+* **examples:** report when the API removes reasoning from a follow-up ([#3317](https://github.com/openai/openai-node/issues/3317)) ([41ad89d](https://github.com/openai/openai-node/commit/41ad89d38ff699dbc7f0f241003d55c735365190))
+* **examples:** suggest a compatible Chat effort for function tools ([#3321](https://github.com/openai/openai-node/issues/3321)) ([5797d9d](https://github.com/openai/openai-node/commit/5797d9dd2ac9983e340eca2075f73129fa89ee98))
+* **helpers:** support no-argument tools with closed empty Standard Schema inputs ([#3330](https://github.com/openai/openai-node/issues/3330)) ([122f831](https://github.com/openai/openai-node/commit/122f831664f533d18aa216a8f2721367862c0ea6))
+
+
+### Performance Improvements
+
+* reduce query encoding and header merge overhead ([#3324](https://github.com/openai/openai-node/issues/3324)) ([755aad2](https://github.com/openai/openai-node/commit/755aad28ca81ad23ae7733d63433c422a83b8719))
+
+
+### Chores
+
+* **ci:** use a patched runtime for Node 26 tests ([#3329](https://github.com/openai/openai-node/issues/3329)) ([1062977](https://github.com/openai/openai-node/commit/1062977a1394b692f2d7a798eaed9e88f485cead))
+* **examples:** warn about scheduled model shutdowns during type checks ([#3311](https://github.com/openai/openai-node/issues/3311)) ([a71bdd0](https://github.com/openai/openai-node/commit/a71bdd00931a73c6cdf0c600309e3cacab91b629))
+
+
+### Documentation
+
+* **examples:** avoid partial conversation history and duplicate audio requests ([#3313](https://github.com/openai/openai-node/issues/3313)) ([355b250](https://github.com/openai/openai-node/commit/355b250abfdcc5db18b1a01b30cc161d94a13b07))
+* use Files for pagination and retire obsolete helper examples ([#3322](https://github.com/openai/openai-node/issues/3322)) ([159ca71](https://github.com/openai/openai-node/commit/159ca715ab0c98d8fac1bbac77795b061991145f))
+
+## [7.77.0](https://github.com/openai/openai-node/compare/v7.76.0...v7.77.0) (2026-12-16)
+
+
+### Features
+
+* **api:** expose agent session outcome status ([#3294](https://github.com/openai/openai-node/issues/3294)) ([56edfea](https://github.com/openai/openai-node/commit/56edfea895f36de245448172474cc977379999ea))
+* **api:** support agent session outcome commands and events ([#3309](https://github.com/openai/openai-node/issues/3309)) ([e6df88f](https://github.com/openai/openai-node/commit/e6df88fa55c5e9f4e9c6de5ec700cd1f0d3eccf2))
+
+
+### Bug Fixes
+
+* **api:** skip formatting disabled response logs ([#3310](https://github.com/openai/openai-node/issues/3310)) ([65beb16](https://github.com/openai/openai-node/commit/65beb16886b8be88a6bffd1849a1bd15dcbc974f))
+
+
+### Performance Improvements
+
+* reduce memory use for embeddings and streaming responses ([#3308](https://github.com/openai/openai-node/issues/3308)) ([e7518f1](https://github.com/openai/openai-node/commit/e7518f1c658ef8380a280f7f357ac0343fc36e7c))
+
+
+### Chores
+
+* **api:** inline request option resolution in resource methods ([#3306](https://github.com/openai/openai-node/issues/3306)) ([03add76](https://github.com/openai/openai-node/commit/03add76c15e07ad1a31d0a7271aa296fdaaf9bf9))
+
+## [7.76.0](https://github.com/openai/openai-node/compare/v7.75.0...v7.76.0) (2026-12-16)
+
+
+### Features
+
+* **api:** manage organization webhook endpoints ([#3304](https://github.com/openai/openai-node/issues/3304)) ([ead9626](https://github.com/openai/openai-node/commit/ead9626a6b10164d5cc11fd81ba3845345e9b092))
+
+
+### Chores
+
+* **api:** clarify when a transcription update disables turn detection ([#3303](https://github.com/openai/openai-node/issues/3303)) ([b025eda](https://github.com/openai/openai-node/commit/b025eda733681ab2259f93f30ecbacbf764e226a))
+* **api:** document the current Realtime transcription update event ([#3301](https://github.com/openai/openai-node/issues/3301)) ([2d66cac](https://github.com/openai/openai-node/commit/2d66cac723518bfb2e18d63ccdfeeb407ff7bc92))
+
+## [7.75.0](https://github.com/openai/openai-node/compare/v7.74.1...v7.75.0) (2026-12-16)
+
+
+### Features
+
+* **api:** add gpt-6.3-astra-law to Responses models ([#3283](https://github.com/openai/openai-node/issues/3283)) ([6f6e6ba](https://github.com/openai/openai-node/commit/6f6e6baf0fe48069fcd5d09d514c922328ef2aca))
+* **api:** filter agent sessions by fleet ([#3293](https://github.com/openai/openai-node/issues/3293)) ([1b805cf](https://github.com/openai/openai-node/commit/1b805cff6b84048cf861f0bf54bfa0be580f133c))
+* **api:** support agent budget percentage events ([#3299](https://github.com/openai/openai-node/issues/3299)) ([7f675c8](https://github.com/openai/openai-node/commit/7f675c82e2a3b4d66623d821e3499e6c2e4be526))
+* **api:** support image results in web search ([#3282](https://github.com/openai/openai-node/issues/3282)) ([6a92398](https://github.com/openai/openai-node/commit/6a923981419821c963f167b95caa5195b0bd5bd5))
+* **api:** support prompt cache breakpoints for video inputs ([#3289](https://github.com/openai/openai-node/issues/3289)) ([bf19443](https://github.com/openai/openai-node/commit/bf194436ddf79b33dc0ced09e2a6abe2efb2eb74))
+
+
+### Bug Fixes
+
+* **api:** clarify model choices for chat, audio and images ([#3297](https://github.com/openai/openai-node/issues/3297)) ([1c41956](https://github.com/openai/openai-node/commit/1c419565ab1d34af470e002e9f9ee9336183bd6f))
+* **deps-dev:** bump @types/node from 26.6.6 to 26.6.11 ([#3277](https://github.com/openai/openai-node/issues/3277)) ([9bad420](https://github.com/openai/openai-node/commit/9bad420084120aadc72824042227539712357df8))
+* **deps-dev:** bump google-auth-library from 11.3.3 to 11.3.4 ([#3274](https://github.com/openai/openai-node/issues/3274)) ([3ee7b8b](https://github.com/openai/openai-node/commit/3ee7b8b583e3edd30586b57145cdce9732bda47f))
+* **deps-dev:** bump oxfmt from 0.75.0 to 0.81.0 ([#3275](https://github.com/openai/openai-node/issues/3275)) ([f843415](https://github.com/openai/openai-node/commit/f843415b7898fef023a5958edc0e085c62126605))
+* **deps:** bump @smithy/signature-v4 from 5.7.5 to 5.7.6 ([#3276](https://github.com/openai/openai-node/issues/3276)) ([7a1e136](https://github.com/openai/openai-node/commit/7a1e1365a13f0b7e09f7b9891d6aa323aa5e6a34))
+* **deps:** bump dotenv from 18.0.9 to 18.0.10 ([#3278](https://github.com/openai/openai-node/issues/3278)) ([3a9c8e1](https://github.com/openai/openai-node/commit/3a9c8e1bd17468648a515b146ede4bb1a72385b5))
+* **deps:** update semver in the Vercel Edge fixture ([#3298](https://github.com/openai/openai-node/issues/3298)) ([2073330](https://github.com/openai/openai-node/commit/2073330d5c7859f8bb8f9e82204810c3e41a9be4))
+
+
+### Chores
+
+* **api:** clarify session review field ([#3292](https://github.com/openai/openai-node/issues/3292)) ([1b977fe](https://github.com/openai/openai-node/commit/1b977fe733768d2027c1b32c3c4faf32cb7ed218))
+* **api:** clarify when the API stores chat completions ([#3290](https://github.com/openai/openai-node/issues/3290)) ([6764757](https://github.com/openai/openai-node/commit/67647576cf13ced3d99b73d6a7ec2f64215339da))
+* **deps:** trim development and ecosystem test dependencies ([#3295](https://github.com/openai/openai-node/issues/3295)) ([ddfb5e0](https://github.com/openai/openai-node/commit/ddfb5e0fda6444af4f715bcc0958efdf8e3ff3a8))
+* migrate SDK tooling and fixtures to checked TypeScript ([#3296](https://github.com/openai/openai-node/issues/3296)) ([8498f54](https://github.com/openai/openai-node/commit/8498f54ced93d18a9a46fca94781960aa4b9be56))
+
+
+### Documentation
+
+* migrate Node examples off retired and deprecated models ([#3284](https://github.com/openai/openai-node/issues/3284)) ([dbf79b5](https://github.com/openai/openai-node/commit/dbf79b5ac45f14e00a85afd3d5a79622fcd857dc))
+* use GPT-6 Luna for Chat functions and GPT-6.3 Astra for agent sessions ([#3288](https://github.com/openai/openai-node/issues/3288)) ([c10babd](https://github.com/openai/openai-node/commit/c10babdab484735b56c76464a46c5ab9b18fce0b))
+* use GPT-6 Luna in remaining Chat tool examples ([#3291](https://github.com/openai/openai-node/issues/3291)) ([d679496](https://github.com/openai/openai-node/commit/d6794966d304d1ec3dd8583163e6c508f04d7946))
+
+## [7.74.1](https://github.com/openai/openai-node/compare/v7.74.0...v7.74.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **api:** document two deprecated Responses model aliases ([#3281](https://github.com/openai/openai-node/issues/3281)) ([a9566cd](https://github.com/openai/openai-node/commit/a9566cd94ecb5d15f4857def86b7de7c963a0df2))
+
+
+### Chores
+
+* **api:** use native constants for additional fixed schema values ([#3279](https://github.com/openai/openai-node/issues/3279)) ([0c58fbe](https://github.com/openai/openai-node/commit/0c58fbe5fe7ac11dd4f64cc121ae820a769f9d7c))
+
+## [7.74.0](https://github.com/openai/openai-node/compare/v7.73.0...v7.74.0) (2026-12-12)
+
+
+### Features
+
+* **api:** flag mixed query parameters and request options ([#3270](https://github.com/openai/openai-node/issues/3270)) ([befe4b3](https://github.com/openai/openai-node/commit/befe4b346c34bdc4279259fc72861b79d01d5883))
+* **api:** support agent session expiration ([#3271](https://github.com/openai/openai-node/issues/3271)) ([e341595](https://github.com/openai/openai-node/commit/e3415956878694447b9506c08f8a6e844ab64ede))
+* expose retry waits and call summaries in the TypeScript SDK ([#3268](https://github.com/openai/openai-node/issues/3268)) ([50d78b1](https://github.com/openai/openai-node/commit/50d78b1bb44fe4686030e14cd8d038c7f75d1bc8))
+
+## [7.73.0](https://github.com/openai/openai-node/compare/v7.72.0...v7.73.0) (2026-12-11)
+
+
+### Features
+
+* **api:** add GPT-6.3 Astra to Responses and Chat Completions ([cd99538](https://github.com/openai/openai-node/commit/cd995384e274fe852a6ccf1eeb2f18accbca8a64))
+* **api:** add hosted and client-side video reads ([cd99538](https://github.com/openai/openai-node/commit/cd995384e274fe852a6ccf1eeb2f18accbca8a64))
+* **api:** add organization and project text watermarking settings ([#3265](https://github.com/openai/openai-node/issues/3265)) ([6e66b0c](https://github.com/openai/openai-node/commit/6e66b0c6f955a6501f77c5b03aacafab53fdb4bd))
+* **api:** add persistent reasoning and clock tools to Responses ([cd99538](https://github.com/openai/openai-node/commit/cd995384e274fe852a6ccf1eeb2f18accbca8a64))
+* **api:** add Responses audio inputs and WebSocket audio buffering ([cd99538](https://github.com/openai/openai-node/commit/cd995384e274fe852a6ccf1eeb2f18accbca8a64))
+* **api:** add three Healthcare models for Responses ([cd99538](https://github.com/openai/openai-node/commit/cd995384e274fe852a6ccf1eeb2f18accbca8a64))
+
+
+### Chores
+
+* **api:** use native constants for more fixed schema values ([#3262](https://github.com/openai/openai-node/issues/3262)) ([029eed5](https://github.com/openai/openai-node/commit/029eed5cefdd3ede7559ea09dd89f047cc871f78))
+
+
+### Documentation
+
+* **ci:** document the Windows Steady bootstrap fallback ([#3264](https://github.com/openai/openai-node/issues/3264)) ([2f056f9](https://github.com/openai/openai-node/commit/2f056f98e42ddc026914be1264c19355615d1d14))
+
+## [7.72.0](https://github.com/openai/openai-node/compare/v7.71.0...v7.72.0) (2026-12-09)
+
+
+### Features
+
+* **api:** add moderation options to image edits ([#3249](https://github.com/openai/openai-node/issues/3249)) ([0834439](https://github.com/openai/openai-node/commit/083443946fde23a429e40f6ac40daf0ccf49b754))
+* **api:** add subagent token usage ([#3239](https://github.com/openai/openai-node/issues/3239)) ([e84f0bd](https://github.com/openai/openai-node/commit/e84f0bdc2344122b3429f855645a556b0551b7e1))
+* **api:** expose image model IDs in responses ([#3260](https://github.com/openai/openai-node/issues/3260)) ([9f39ec3](https://github.com/openai/openai-node/commit/9f39ec38558e6b9df003e71915e8fa31e5c8563a))
+* **api:** support cyber access programs on agent sessions ([#3248](https://github.com/openai/openai-node/issues/3248)) ([390bef2](https://github.com/openai/openai-node/commit/390bef2a24921076917b5dd3c1fe1bd173f5f3ad))
+
+
+### Bug Fixes
+
+* **api:** include SDK metadata in WebSocket connections ([#3255](https://github.com/openai/openai-node/issues/3255)) ([9477000](https://github.com/openai/openai-node/commit/94770008d9d58767fe9d9514fe958860453fc36c))
+* **deps-dev:** bump vitest from 5.1.1 to 5.1.2 ([#3254](https://github.com/openai/openai-node/issues/3254)) ([750110e](https://github.com/openai/openai-node/commit/750110ef118e63bc3dc06f8b37aae3cf65a9b9da))
+* **deps:** bump @aws-sdk/credential-provider-node from 3.972.97 to 3.972.99 ([#3252](https://github.com/openai/openai-node/issues/3252)) ([a01873c](https://github.com/openai/openai-node/commit/a01873c1c8c6f2496a36462749644454d4ff4bbd))
+* **deps:** bump undici from 8.12.2 to 8.14.0 ([#3251](https://github.com/openai/openai-node/issues/3251)) ([91b6ac9](https://github.com/openai/openai-node/commit/91b6ac9820e17522aa7911e96e98dbdd56f86ec4))
+* **deps:** bump ws from 8.23.0 to 8.23.1 ([#3250](https://github.com/openai/openai-node/issues/3250)) ([348315b](https://github.com/openai/openai-node/commit/348315b6a7878134a327316b37b9d37eca3bd403))
+* **examples:** stop logging request bodies in streaming proxies ([#3244](https://github.com/openai/openai-node/issues/3244)) ([83efc42](https://github.com/openai/openai-node/commit/83efc42218d891a37c36c52558241ea6a6bc3306))
+
+
+### Chores
+
+* **api:** clarify invite roles and image context compression ([#3259](https://github.com/openai/openai-node/issues/3259)) ([92a854a](https://github.com/openai/openai-node/commit/92a854a0f444b09f376afdfa7b3fff3963ce1ab7))
+* **api:** fix the Ruby ChatKit thread deletion example ([#3257](https://github.com/openai/openai-node/issues/3257)) ([7655362](https://github.com/openai/openai-node/commit/7655362d216f87e760f3eeeb589b8746eda61b4f))
+* **api:** mask the signing secret in the external storage example ([#3256](https://github.com/openai/openai-node/issues/3256)) ([d69cffc](https://github.com/openai/openai-node/commit/d69cffc5c1fac38cad5b0b62a2a4c67457ab0aaf))
+* **api:** use native constants for fixed schema values ([#3258](https://github.com/openai/openai-node/issues/3258)) ([3c39299](https://github.com/openai/openai-node/commit/3c392996f9f915f3dd9dd1266468f6f4d634a60d))
+
+## [7.71.0](https://github.com/openai/openai-node/compare/v7.70.0...v7.71.0) (2026-12-05)
+
+
+### Features
+
+* **api:** group Completions usage and costs by completion window ([#3243](https://github.com/openai/openai-node/issues/3243)) ([03107ed](https://github.com/openai/openai-node/commit/03107edcb6fc81fae0a739d99a95902eafef5b80))
+
+
+### Bug Fixes
+
+* **examples:** stage offline Node media before verification ([#3242](https://github.com/openai/openai-node/issues/3242)) ([9460357](https://github.com/openai/openai-node/commit/9460357286b421f20f96f51af5a0479d38c6398c))
+
+## [7.70.0](https://github.com/openai/openai-node/compare/v7.69.0...v7.70.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** On external storage list, retrieve, and validate results, TypeScript callers must check `provider.type !== 'custom_endpoint'` before reading `provider.region`, even if they only use buckets. The same applies to `create()` when the request is typed as `ExternalStorageCreateParams`. ([#3240](https://github.com/openai/openai-node/issues/3240))
+
+### Features
+
+* **agents:** wait for delayed turn usage on demand ([#3233](https://github.com/openai/openai-node/issues/3233)) ([0cbc6ac](https://github.com/openai/openai-node/commit/0cbc6aca173174a4d30f9b741a310ef7ad17f601))
+* **api:** add memory and history to beta agents ([#3238](https://github.com/openai/openai-node/issues/3238)) ([0abe342](https://github.com/openai/openai-node/commit/0abe342de2e6e2ddd15dcc382da4552624819bd6))
+* **api:** add model and token category to organization costs ([#3226](https://github.com/openai/openai-node/issues/3226)) ([1799f19](https://github.com/openai/openai-node/commit/1799f19552d40e49df09d6114ee77a1779bab37c))
+* **api:** add organization profile and policy management ([#3237](https://github.com/openai/openai-node/issues/3237)) ([a3e6f23](https://github.com/openai/openai-node/commit/a3e6f23aeb1afa8dec70cda4d9015881a6f89ed3))
+* **api:** add project API key status filters ([#3235](https://github.com/openai/openai-node/issues/3235)) ([38f33f5](https://github.com/openai/openai-node/commit/38f33f5fe937e8cc031341697e5e33b69fc6af08))
+* **api:** support custom HTTPS providers for external storage ([#3240](https://github.com/openai/openai-node/issues/3240)) ([3b367c1](https://github.com/openai/openai-node/commit/3b367c142ac9ff052b44416fd4957f00a318ecc0))
+
+
+### Bug Fixes
+
+* **polling:** ignore out-of-range server intervals ([#3241](https://github.com/openai/openai-node/issues/3241)) ([b253ab2](https://github.com/openai/openai-node/commit/b253ab2db4784f4dc79c050e90edda5de1cb36d7))
+
+
+### Performance Improvements
+
+* **agents:** skip the idle lookup for known idle sessions ([#3231](https://github.com/openai/openai-node/issues/3231)) ([cb67f74](https://github.com/openai/openai-node/commit/cb67f74910fc4f19d026763dab8f91f32aaf5e8d))
+
+
+### Chores
+
+* **api:** clarify agent session deletion ([#3229](https://github.com/openai/openai-node/issues/3229)) ([bb4b67a](https://github.com/openai/openai-node/commit/bb4b67a72a6e3a675c80cff69b555d49791edc3c))
+
+
+### Documentation
+
+* **agents:** Show how to import tool types ([#3234](https://github.com/openai/openai-node/issues/3234)) ([2e8226e](https://github.com/openai/openai-node/commit/2e8226edfcc39806c04852ec1687efa9d35be08c))
+
+## [7.69.0](https://github.com/openai/openai-node/compare/v7.68.0...v7.69.0) (2026-12-03)
+
+
+### Features
+
+* **api:** support monthly spend limits on project API keys ([#3227](https://github.com/openai/openai-node/issues/3227)) ([11ee148](https://github.com/openai/openai-node/commit/11ee148240b13f66652bc22e8517bfa40cb55f0e))
+
+
+### Chores
+
+* **api:** clarify blocking agent context compaction ([#3223](https://github.com/openai/openai-node/issues/3223)) ([19bb896](https://github.com/openai/openai-node/commit/19bb896127fd7f27890cd6083359791a097bf79b))
+* **api:** clarify environment file uploads and model examples ([#3225](https://github.com/openai/openai-node/issues/3225)) ([ffbff2d](https://github.com/openai/openai-node/commit/ffbff2def8b52f60e081fbc8411b991d22deef29))
+
+## [7.68.0](https://github.com/openai/openai-node/compare/v7.67.0...v7.68.0) (2026-12-02)
+
+
+### Features
+
+* **api:** allow disabling noise reduction in Realtime sessions ([#3222](https://github.com/openai/openai-node/issues/3222)) ([b2fa002](https://github.com/openai/openai-node/commit/b2fa002d66c3748025e72f98e5a30949ec82c7da))
+
+
+### Bug Fixes
+
+* **responses:** accept URL citations in streamed function arguments ([#3220](https://github.com/openai/openai-node/issues/3220)) ([e4cee61](https://github.com/openai/openai-node/commit/e4cee6128c9fdd5c6c4ceac86331d742fd340766))
+
+## [7.67.0](https://github.com/openai/openai-node/compare/v7.66.0...v7.67.0) (2026-12-01)
+
+
+### Features
+
+* **api:** add health alert rules and notification retrieval ([#3216](https://github.com/openai/openai-node/issues/3216)) ([88cd404](https://github.com/openai/openai-node/commit/88cd4046b72c2fbfa826393d16e67ad67fff0861))
+
+
+### Bug Fixes
+
+* **deps-dev:** bump http-proxy-middleware from 2.0.10 to 2.0.12 in /ecosystem-tests/ts-browser-webpack ([#3217](https://github.com/openai/openai-node/issues/3217)) ([9e2f97e](https://github.com/openai/openai-node/commit/9e2f97e2e1c6aacface95366ff72b32e6300adc3))
+* **deps-dev:** bump terser from 5.51.2 to 5.51.4 in /ecosystem-tests/ts-browser-webpack ([#3218](https://github.com/openai/openai-node/issues/3218)) ([8fdcfe8](https://github.com/openai/openai-node/commit/8fdcfe8c4ef8b00d02e5b8547d674a5c0116d861))
+* **deps-dev:** bump webpack-dev-middleware from 7.4.5 to 7.4.6 in /ecosystem-tests/ts-browser-webpack ([#3211](https://github.com/openai/openai-node/issues/3211)) ([41d38b7](https://github.com/openai/openai-node/commit/41d38b7e12948f6e61bc64617532a7c021a40686))
+* **deps-dev:** bump wrangler from 4.162.0 to 4.166.0 in /ecosystem-tests/cloudflare-worker ([#3200](https://github.com/openai/openai-node/issues/3200)) ([f021903](https://github.com/openai/openai-node/commit/f021903e918365d12bed0d3d10fa9faa84477808))
+* **deps:** bump @azure/identity from 4.14.0 to 4.14.1 ([#3208](https://github.com/openai/openai-node/issues/3208)) ([093adfc](https://github.com/openai/openai-node/commit/093adfc4ee7524d495d959155cf6d52bce59eb8f))
+
+
+### Chores
+
+* **api:** use GPT-6.2 Sol in API reference examples ([#3214](https://github.com/openai/openai-node/issues/3214)) ([1d6a0a1](https://github.com/openai/openai-node/commit/1d6a0a18e89a81193343025dab3e4153b8e9f48e))
+
+
+### Documentation
+
+* use GPT-6.2 Sol in SDK examples ([#3213](https://github.com/openai/openai-node/issues/3213)) ([570a24a](https://github.com/openai/openai-node/commit/570a24a4e532eeecd8f9f1aa620c8185addbb948))
+
+
+### Refactors
+
+* **examples:** standardize TypeScript packages and live tests ([#3215](https://github.com/openai/openai-node/issues/3215)) ([c415c96](https://github.com/openai/openai-node/commit/c415c961c5acff40336e9ada67a4da6110717eaa))
+
 ## [7.66.0](https://github.com/openai/openai-node/compare/v7.65.0...v7.66.0) (2026-11-30)
 
 

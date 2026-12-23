@@ -1,3 +1,4 @@
+import { redactedSyntaxError } from '../../internal/errors';
 import type {
   RealtimeClientEvent,
   RealtimeServerEvent,
@@ -16,7 +17,7 @@ export function parseRealtimeEvent(data: string): RealtimeServerEvent {
     return JSON.parse(data) as RealtimeServerEvent;
   } catch (error) {
     if (error instanceof SyntaxError) {
-      throw new SyntaxError('Could not parse Realtime WebSocket event data as JSON.');
+      throw redactedSyntaxError('Could not parse Realtime WebSocket event data as JSON.');
     }
 
     throw error;

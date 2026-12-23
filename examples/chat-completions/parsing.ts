@@ -16,10 +16,11 @@ async function main() {
   const client = new OpenAI();
 
   const completion = await client.chat.completions.parse({
-    model: 'gpt-4o-2024-08-06',
+    model: 'gpt-6.1-terra',
+    reasoning_effort: 'none',
     messages: [
       { role: 'system', content: 'You are a helpful math tutor.' },
-      { role: 'user', content: 'solve 8x + 31 = 2' },
+      { role: 'user', content: 'solve 8x + 31 = 2. Express final_answer as a decimal number.' },
     ],
     response_format: zodResponseFormat(MathResponse, 'math_response'),
   });

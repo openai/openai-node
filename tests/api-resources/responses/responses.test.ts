@@ -10,7 +10,10 @@ const client = new OpenAI({
 
 describe('resource responses', () => {
   test('create', async () => {
-    const responsePromise = client.responses.create({});
+    const responsePromise = client.responses.create({
+      model: 'gpt-6.2-sol',
+      input: 'Write a one-sentence bedtime story about a unicorn.',
+    });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -70,7 +73,7 @@ describe('resource responses', () => {
   });
 
   test('compact: only required params', async () => {
-    const responsePromise = client.responses.compact({ model: 'gpt-6-astra' });
+    const responsePromise = client.responses.compact({ model: 'gpt-6.2-sol' });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -82,7 +85,7 @@ describe('resource responses', () => {
 
   test('compact: required and optional params', async () => {
     await client.responses.compact({
-      model: 'gpt-6-astra',
+      model: 'gpt-6.2-sol',
       image: { context_compression: 'auto' },
       input: 'string',
       instructions: 'instructions',
@@ -90,8 +93,29 @@ describe('resource responses', () => {
       prompt_cache_key: 'prompt_cache_key',
       prompt_cache_options: { mode: 'implicit', ttl: '30m' },
       prompt_cache_retention: 'in_memory',
+      reasoning: {
+        context: 'auto',
+        effort: 'none',
+        experimental: { persistent: { deadline: '24h' } },
+        generate_summary: 'auto',
+        mode: 'standard',
+        summary: 'auto',
+      },
       safety_identifier: 'safety_identifier',
       service_tier: 'auto',
+      tools: [
+        {
+          name: 'name',
+          parameters: { foo: 'bar' },
+          strict: true,
+          type: 'function',
+          allowed_callers: ['direct'],
+          async: true,
+          defer_loading: true,
+          description: 'description',
+          output_schema: { foo: 'bar' },
+        },
+      ],
     });
   });
 });

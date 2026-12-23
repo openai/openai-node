@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { vi } from 'vitest';
 
-const wrapperPath = path.join(process.cwd(), 'scripts/steady/cache.cjs');
+const wrapperPath = path.join(process.cwd(), 'scripts/steady/cache.mts');
 const testPermissions = process.platform === 'win32' || process.getuid?.() === 0 ? test.skip : test;
 
 describe('Steady cache lease persistence failure', () => {

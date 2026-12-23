@@ -15,6 +15,7 @@ ecosystem-tests/*/openai.tgz
 .eslintcache
 oidc
 /benchmark-results.json
+/benchmark-package.json
 /benchmark-environment.json
 
 /scripts/steady/.cache/

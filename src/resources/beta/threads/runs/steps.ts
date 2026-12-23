@@ -9,13 +9,6 @@ import { buildHeaders } from '../../../../internal/headers';
 import { RequestOptions } from '../../../../internal/request-options';
 import { path } from '../../../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Build Assistants that can call models and use tools.
  *
@@ -23,7 +16,10 @@ function resolveResourceRequestOptions(
  */
 export class Steps extends APIResource {
   /**
-   * Retrieves a run step.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Retrieves a run step.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -31,7 +27,7 @@ export class Steps extends APIResource {
     const { thread_id, run_id, ...query } = params;
     return this._client.get(
       path`/threads/${thread_id}/runs/${run_id}/steps/${stepID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),
@@ -41,7 +37,10 @@ export class Steps extends APIResource {
   }
 
   /**
-   * Returns a list of run steps belonging to a run.
+   * The Assistants API shut down on August 26, 2026.
+   * [Migrate to Responses and Conversations](https://developers.openai.com/api/docs/assistants/migration).
+   *
+   * Historical operation — Returns a list of run steps belonging to a run.
    *
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
@@ -50,7 +49,7 @@ export class Steps extends APIResource {
     return this._client.getAPIList(
       path`/threads/${thread_id}/runs/${runID}/steps`,
       CursorPage<RunStep>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'assistants=v2' }, options?.headers]),

@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import OpenAI from 'openai';
 
@@ -8,7 +8,8 @@ const openai = new OpenAI();
 async function main() {
   // Explicit non streaming params type:
   const params: OpenAI.Chat.ChatCompletionCreateParams = {
-    model: 'gpt-4',
+    model: 'gpt-6.1-terra',
+    reasoning_effort: 'none',
     messages: [{ role: 'user', content: 'Say this is a test!' }],
   };
   const completion = await openai.chat.completions.create(params);
@@ -16,7 +17,8 @@ async function main() {
 
   // Explicit streaming params type:
   const streaming_params: OpenAI.Chat.ChatCompletionCreateParams = {
-    model: 'gpt-4',
+    model: 'gpt-6.1-terra',
+    reasoning_effort: 'none',
     messages: [{ role: 'user', content: 'Say this is a test!' }],
     stream: true,
   };

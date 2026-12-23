@@ -8,8 +8,7 @@
     "test": "jest"
   },
   "dependencies": {
-    "formdata-node": "^4.4.1",
-    "tsconfig-paths": "^4.0.0"
+    "formdata-node": "^4.4.1"
   },
   "devDependencies": {
     "@types/node": "20.11.20",

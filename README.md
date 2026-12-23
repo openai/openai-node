@@ -26,6 +26,8 @@ import OpenAI from 'npm:openai';
 
 The full API of this library can be found in [api.md file](api.md) along with many [code examples](https://github.com/openai/openai-node/tree/main/examples).
 
+For the Agents API, see [session helpers](https://github.com/openai/openai-node/blob/main/docs/agents/helpers.md) and [TypeScript tool types](https://github.com/openai/openai-node/blob/main/docs/agents/helpers.md#find-agents-tool-types).
+
 The primary API for interacting with OpenAI models is the [Responses API](https://platform.openai.com/docs/api-reference/responses). You can generate text from the model with the code below.
 
 ```ts
@@ -36,7 +38,7 @@ const client = new OpenAI({
 });
 
 const response = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   instructions: 'You are a coding assistant that talks like a pirate',
   input: 'Are semicolons optional in JavaScript?',
 });
@@ -53,28 +55,47 @@ fail.
 Use the SDK's `toResponseInputItems()` helper to normalize all replayable output items before adding them to
 the next request. For simple continuation, you can pass `previous_response_id` instead.
 
+Before you pass a user message from `client.responses.inputItems.list()` to `responses.create()`, call
+`toResponseInputItem(message)` from `openai/lib/responses/ResponseInputItems`. Stored audio can lack its
+original source. In that case, `toResponseInputItem()` returns `null` and `toResponseInputItems()` skips
+the entire message. To replay it, supply the original audio as a file ID or a base64 data URL.
+
 See the [manual conversation state example](examples/responses/manual-conversation-state.ts) and
 [conversation state guide](https://developers.openai.com/api/docs/guides/conversation-state).
 
-The previous standard (supported indefinitely) for generating text is the [Chat Completions API](https://platform.openai.com/docs/api-reference/chat). You can use that API to generate text from the model with the code below.
+### Audio in tool results
+
+Send function and custom tool results through Responses using the tool's call ID.
+Each `input_audio` part requires exactly one of `file_id` (an uploaded audio file) or `audio_url`
+(an inline base64 data URL). Remote URLs are unsupported. TypeScript marks each field as optional so
+the same type can represent either source. The API enforces the one-source rule.
+For raw mono PCM16, include `format` with `type: 'audio/pcm'` and a `sample_rate` from 8000 to 48000.
 
 ```ts
-import OpenAI from 'openai';
-
-const client = new OpenAI({
-  apiKey: process.env['OPENAI_API_KEY'], // This is the default and can be omitted
-});
-
-const completion = await client.chat.completions.create({
-  model: 'gpt-5.5',
-  messages: [
-    { role: 'developer', content: 'Talk like a pirate.' },
-    { role: 'user', content: 'Are semicolons optional in JavaScript?' },
+await client.responses.create({
+  model,
+  previous_response_id: response.id,
+  input: [
+    {
+      type: 'custom_tool_call_output',
+      call_id: call.call_id,
+      output: [
+        { type: 'input_text', text: 'Recording from the meeting' },
+        { type: 'input_audio', file_id: recording.id },
+      ],
+    },
   ],
 });
-
-console.log(completion.choices[0].message.content);
 ```
+
+If you switch on the content type of a tool result, handle `input_audio` alongside text, images and
+files. Returned tool recordings retain their file ID or data URL. Replaying a file requires continued
+access to it. Direct Conversations writes do not support tool audio.
+
+If your application supplies malformed tool audio when replaying history, `toResponseInputItem()`
+returns `null`. To avoid silently dropping a tool result, `toResponseInputItems()` throws a `TypeError`
+with the item and part indexes. Use plain data fields for tool results. If `output` itself is a getter,
+the error identifies the item and the SDK skips reading the getter.
 
 ## Vision
 
@@ -88,7 +109,7 @@ const client = new OpenAI({
 });
 
 const response = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: [
     {
       role: 'user',
@@ -130,9 +151,9 @@ const client = new OpenAI({
   },
 });
 
-const response = await client.chat.completions.create({
-  model: 'gpt-5.5',
-  messages: [{ role: 'user', content: 'Hello!' }],
+const response = await client.responses.create({
+  model: 'gpt-6.2-sol',
+  input: 'Hello!',
 });
 ```
 
@@ -240,7 +261,7 @@ import OpenAI from 'openai';
 const client = new OpenAI();
 
 const stream = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'Say "Sheep sleep deep" ten times fast!',
   stream: true,
 });
@@ -385,9 +406,10 @@ a subclass of `APIError` will be thrown:
 
 <!-- prettier-ignore -->
 ```ts
-const job = await client.fineTuning.jobs
-  .create({ model: 'gpt-4o', training_file: 'file-abc123' })
-  .catch(async (err) => {
+// A negative token limit triggers a BadRequestError.
+await client.responses
+  .create({ model: 'gpt-6.2-sol', input: 'Hello', max_output_tokens: -1 })
+  .catch((err) => {
     if (err instanceof OpenAI.APIError) {
       console.log(err.requestID);
       console.log(err.status); // 400
@@ -429,10 +451,34 @@ const client = new OpenAI({
 });
 
 // Or, configure per-request:
-await client.chat.completions.create({ messages: [{ role: 'user', content: 'How can I get the name of the current day in JavaScript?' }], model: 'gpt-5.5' }, {
+await client.responses.create({ model: 'gpt-6.2-sol', input: 'How can I get the name of the current day in JavaScript?' }, {
   maxRetries: 5,
 });
 ```
+
+#### Observing retries
+
+Use `onRetry` to see why the SDK is about to wait and `onCallFinished` to measure the cost of retries, including on success. Set either callback on the client or override it for one request. Both receive frozen metadata. The SDK ignores return values and callback errors. Keep callbacks short because synchronous work can delay the request.
+
+```ts
+const client = new OpenAI({
+  onRetry({ callId, status, serverDelayMs, plannedDelayMs, delaySource }) {
+    console.log({ callId, status, serverDelayMs, plannedDelayMs, delaySource });
+  },
+});
+
+await client.models.list({
+  onCallFinished({ callId, outcome, attemptsSent, totalWaitMs }) {
+    console.log({ callId, outcome, attemptsSent, totalWaitMs });
+  },
+});
+```
+
+For example, a 429 with `Retry-After: 90` reports `serverDelayMs: 90000`. The SDK uses jittered backoff for hints over 60 seconds, so `plannedDelayMs` is usually much shorter. Cancelling during the wait counts only sends that started. `totalWaitMs` measures the time actually spent waiting.
+
+Each call to a custom transport counts as one SDK send. The SDK cannot see any retries inside that transport. Token acquisition failures before dispatch count as zero sends. With legacy workload identity, `maxAttempts` includes one possible extra send to refresh a rejected credential.
+
+The [runnable example](./examples/client/retries.ts) uses one local `callId` across attempts. Each response may have its own `requestId`. Keep these IDs out of metric labels. Each page is a separate call. Completion is reported after parsing or when a raw response or stream is handed to you. Errors while consuming a stream are handled by the stream reader.
 
 ### Timeouts
 
@@ -446,7 +492,7 @@ const client = new OpenAI({
 });
 
 // Override per-request:
-await client.chat.completions.create({ messages: [{ role: 'user', content: 'How can I list all files in a directory using Python?' }], model: 'gpt-5.5' }, {
+await client.responses.create({ model: 'gpt-6.2-sol', input: 'How can I list all files in a directory using Python?' }, {
   timeout: 5 * 1000,
 });
 ```
@@ -468,7 +514,7 @@ When native signal composition is unavailable or incompatible with the supplied 
 All object responses in the SDK provide a `_request_id` property which is added from the `x-request-id` response header so that you can quickly log failing requests and report them back to OpenAI.
 
 ```ts
-const response = await client.responses.create({ model: 'gpt-5.5', input: 'testing 123' });
+const response = await client.responses.create({ model: 'gpt-6.2-sol', input: 'testing 123' });
 console.log(response._request_id); // req_123
 ```
 
@@ -477,7 +523,7 @@ You can also access the Request ID using the `.withResponse()` method:
 ```ts
 const { data: stream, request_id } = await openai.responses
   .create({
-    model: 'gpt-5.5',
+    model: 'gpt-6.2-sol',
     input: 'Say this is a test',
     stream: true,
   })
@@ -486,32 +532,25 @@ const { data: stream, request_id } = await openai.responses
 
 ## Auto-pagination
 
-List methods in the OpenAI API are paginated.
-You can use the `for await … of` syntax to iterate through items across all pages:
+List methods return one page at a time. For example, use `for await...of` to
+iterate over all files in your project. The SDK fetches each page as needed.
 
 ```ts
-async function fetchAllFineTuningJobs(params) {
-  const allFineTuningJobs = [];
-  // Automatically fetches more pages as needed.
-  for await (const fineTuningJob of client.fineTuning.jobs.list({ limit: 20 })) {
-    allFineTuningJobs.push(fineTuningJob);
-  }
-  return allFineTuningJobs;
+for await (const file of client.files.list({ limit: 20 })) {
+  console.log(file.id);
 }
 ```
 
-Alternatively, you can request a single page at a time:
+To control when to fetch the next page, use `hasNextPage()` and `getNextPage()`:
 
 ```ts
-let page = await client.fineTuning.jobs.list({ limit: 20 });
-for (const fineTuningJob of page.data) {
-  console.log(fineTuningJob);
-}
-
-// Convenience methods are provided for manually paginating:
-while (page.hasNextPage()) {
+let page = await client.files.list({ limit: 20 });
+while (true) {
+  for (const file of page.data) {
+    console.log(file.id);
+  }
+  if (!page.hasNextPage()) break;
   page = await page.getNextPage();
-  // ...
 }
 ```
 
@@ -522,7 +561,7 @@ The Realtime API enables you to build low-latency, multi-modal conversational ex
 ```ts
 import { OpenAIRealtimeWebSocket } from 'openai/realtime/websocket';
 
-const rt = new OpenAIRealtimeWebSocket({ model: 'gpt-realtime-2' });
+const rt = new OpenAIRealtimeWebSocket({ model: 'gpt-realtime-2.1' });
 
 rt.on('response.output_text.delta', (event) => process.stdout.write(event.delta));
 ```
@@ -531,35 +570,30 @@ Realtime model sessions can opt in to reconnection with `reconnect: true`. Each 
 
 ## Microsoft Azure OpenAI
 
-To use this library with [Azure OpenAI](https://learn.microsoft.com/azure/ai-services/openai/overview), use the `AzureOpenAI`
-class instead of the `OpenAI` class.
-
-> [!IMPORTANT]
-> The Azure API shape slightly differs from the core API shape which means that the static types for responses / params
-> won't always be correct.
+To use the [Azure OpenAI Responses API](https://learn.microsoft.com/azure/ai-foundry/openai/how-to/responses),
+configure the `OpenAI` client with your Azure v1 endpoint and pass your deployment name as `model`.
 
 ```ts
-import { AzureOpenAI } from 'openai';
+import OpenAI from 'openai';
 import { getBearerTokenProvider, DefaultAzureCredential } from '@azure/identity';
 
 const credential = new DefaultAzureCredential();
-const scope = 'https://cognitiveservices.azure.com/.default';
-const azureADTokenProvider = getBearerTokenProvider(credential, scope);
+const tokenProvider = getBearerTokenProvider(credential, 'https://ai.azure.com/.default');
 
-const openai = new AzureOpenAI({
-  azureADTokenProvider,
-  apiVersion: '<The API version, e.g. 2024-10-01-preview>',
+const client = new OpenAI({
+  apiKey: tokenProvider,
+  baseURL: 'https://example-endpoint.openai.azure.com/openai/v1/',
 });
 
-const result = await openai.chat.completions.create({
-  model: 'gpt-5.5',
-  messages: [{ role: 'user', content: 'Say hello!' }],
+const response = await client.responses.create({
+  model: 'deployment-name',
+  input: 'Say hello!',
 });
 
-console.log(result.choices[0]!.message?.content);
+console.log(response.output_text);
 ```
 
-For more information on support for the Azure API, see [docs/azure.md](docs/azure.md).
+For versioned Azure endpoints, see the [Azure client guide](docs/azure.md).
 
 ## Amazon Bedrock
 
@@ -616,7 +650,7 @@ Unlike `.asResponse()` this method consumes the body, returning once it is parse
 const client = new OpenAI();
 
 const httpResponse = await client.responses
-  .create({ model: 'gpt-5.5', input: 'say this is a test.' })
+  .create({ model: 'gpt-6.2-sol', input: 'say this is a test.' })
   .asResponse();
 
 // access the underlying web standard Response object
@@ -624,7 +658,7 @@ console.log(httpResponse.headers.get('X-My-Header'));
 console.log(httpResponse.statusText);
 
 const { data: modelResponse, response: raw } = await client.responses
-  .create({ model: 'gpt-5.5', input: 'say this is a test.' })
+  .create({ model: 'gpt-6.2-sol', input: 'say this is a test.' })
   .withResponse();
 console.log(raw.headers.get('X-My-Header'));
 console.log(modelResponse);
@@ -712,8 +746,9 @@ parameter. This library doesn't validate at runtime that the request matches the
 send will be sent as-is.
 
 ```ts
-client.chat.completions.create({
-  // ...
+client.responses.create({
+  model: 'gpt-6.2-sol',
+  input: 'Say hello!',
   // @ts-expect-error baz is not yet public
   baz: 'undocumented option',
 });

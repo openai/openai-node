@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import OpenAI from 'openai';
 import type { AgentSession } from 'openai/resources/beta/agents/agents';
+import type { SessionCreateParamsNonStreaming } from 'openai/resources/beta/agents/sessions/sessions';
 import type { Turn } from 'openai/resources/beta/agents/sessions/turns/turns';
 
 const session: AgentSession = {
@@ -108,3 +109,57 @@ for (const present of [true, false]) {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 }
+
+const expiration = { anchor: 'last_active_at', minutes: 7201 } as const;
+
+for (const policy of [expiration, null, undefined]) {
+  test(`session preserves expiration on create and update: ${JSON.stringify(policy)}`, async () => {
+    const options: Pick<SessionCreateParamsNonStreaming, 'expires_after'> =
+      policy === undefined ? {} : { expires_after: policy };
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ ...session, ...options }));
+    const client = new OpenAI({ apiKey: 'synthetic-key', fetch, maxRetries: 0 });
+    const create = {
+      agent_id: session.agent.id,
+      environment: { type: 'none' as const },
+      input: 'Hello',
+      ...options,
+    };
+
+    const created = await client.beta.agents.sessions.create(create);
+    const updated = await client.beta.agents.sessions.update(session.id, options);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toEqual(create);
+    expect(JSON.parse(String(fetch.mock.calls[1]?.[1]?.body))).toEqual(options);
+    expect(created.expires_after).toEqual(policy);
+    expect(updated.expires_after).toEqual(policy);
+  });
+}
+
+test('delivers the final session snapshot before the expiration stream closes', async () => {
+  const payload = {
+    type: 'agent.session.expired',
+    event_id: 'event_test',
+    session: { ...session, expires_after: expiration },
+  };
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
+    new Response(`event: agent.session.expired\ndata: ${JSON.stringify(payload)}\n\n`, {
+      headers: { 'content-type': 'text/event-stream' },
+    }),
+  );
+  const client = new OpenAI({ apiKey: 'synthetic-key', fetch, maxRetries: 0 });
+  const stream = await client.beta.agents.sessions.events.stream(session.id);
+  const events = [];
+  for await (const event of stream) {
+    events.push(event);
+  }
+
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(events).toHaveLength(1);
+  const [event] = events;
+  if (event?.type !== 'agent.session.expired') {
+    throw new Error('Expected the session expiration event');
+  }
+  expect(event.event_id).toBe('event_test');
+  expect(event.session.id).toBe(session.id);
+  expect(event.session.expires_after).toEqual(expiration);
+});

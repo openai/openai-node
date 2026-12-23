@@ -6,13 +6,6 @@ import { APIPromise } from '../../../core/api-promise';
 import { buildHeaders } from '../../../internal/headers';
 import { RequestOptions } from '../../../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Create and manage model responses.
  */
@@ -36,7 +29,7 @@ export class InputTokens extends APIResource {
     const { betas, ...body } = params ?? {};
     return this._client.post(
       '/responses/input_tokens?beta=true',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([
@@ -65,10 +58,9 @@ export interface InputTokenCountParams {
   conversation?: string | ResponsesAPI.BetaResponseConversationParam | null;
 
   /**
-   * Body param: Text, image, or file inputs to the model, used to generate a
-   * response
+   * Body param: The input items to count.
    */
-  input?: string | Array<ResponsesAPI.BetaResponseInputItem> | null;
+  input?: string | Array<ResponsesAPI.BetaResponseContextInputItem> | null;
 
   /**
    * Body param: A system (or developer) message inserted into the model's context.
@@ -79,9 +71,9 @@ export interface InputTokenCountParams {
   instructions?: string | null;
 
   /**
-   * Body param: Model ID used to generate the response, like `gpt-4o` or `o3`.
-   * OpenAI offers a wide range of models with different capabilities, performance
-   * characteristics, and price points. Refer to the
+   * Body param: Use the same model ID as in your Responses request. OpenAI offers a
+   * wide range of models with different capabilities, performance characteristics,
+   * and price points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
    * compare available models.
    */
@@ -108,7 +100,7 @@ export interface InputTokenCountParams {
   previous_response_id?: string | null;
 
   /**
-   * Body param: **gpt-5 and o-series models only** Configuration options for
+   * Body param: Configuration options for
    * [reasoning models](https://developers.openai.com/api/docs/guides/reasoning).
    */
   reasoning?: InputTokenCountParams.Reasoning | null;
@@ -141,7 +133,7 @@ export interface InputTokenCountParams {
    * Body param: An array of tools the model may call while generating a response.
    * You can specify which tool to use by setting the `tool_choice` parameter.
    */
-  tools?: Array<ResponsesAPI.BetaTool> | null;
+  tools?: Array<ResponsesAPI.BetaResponseContextTool> | null;
 
   /**
    * @deprecated Body param: The truncation strategy to use for the model response.
@@ -164,7 +156,7 @@ export interface InputTokenCountParams {
 
 export namespace InputTokenCountParams {
   /**
-   * **gpt-5 and o-series models only** Configuration options for
+   * Configuration options for
    * [reasoning models](https://developers.openai.com/api/docs/guides/reasoning).
    */
   export interface Reasoning {
@@ -189,6 +181,11 @@ export namespace InputTokenCountParams {
     effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
 
     /**
+     * Experimental reasoning capabilities.
+     */
+    experimental?: Reasoning.Experimental;
+
+    /**
      * @deprecated **Deprecated:** use `summary` instead.
      *
      * A summary of the reasoning performed by the model. This can be useful for
@@ -209,10 +206,41 @@ export namespace InputTokenCountParams {
      * debugging and understanding the model's reasoning process. One of `auto`,
      * `concise`, or `detailed`.
      *
-     * `concise` is supported for `computer-use-preview` models and all reasoning
-     * models after `gpt-5`.
+     * Summary formats vary by model. Use `auto` to select the most detailed supported
+     * summary.
      */
     summary?: 'auto' | 'concise' | 'detailed' | null;
+  }
+
+  export namespace Reasoning {
+    /**
+     * Experimental reasoning capabilities.
+     */
+    export interface Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      persistent?: Experimental.Persistent;
+    }
+
+    export namespace Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      export interface Persistent {
+        /**
+         * Allow up to 24 hours for the turn, including time spent waiting for tools. The
+         * `reasoning_deadline` item records the exact UTC cutoff.
+         */
+        deadline: '24h';
+      }
+    }
   }
 
   /**
@@ -231,8 +259,6 @@ export namespace InputTokenCountParams {
      * [Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs).
      *
      * The default format is `{ "type": "text" }` with no additional options.
-     *
-     * **Not recommended for gpt-4o and newer models:**
      *
      * Setting to `{ "type": "json_object" }` enables the older JSON mode, which
      * ensures the message the model generates is valid JSON. Using `json_schema` is

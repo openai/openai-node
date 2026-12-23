@@ -5,12 +5,15 @@ const openai = new OpenAI();
 
 async function main(): Promise<void> {
   console.log('Recording for 5 seconds...');
-  const response = await recordAudio({ timeout: 5000 });
+  const response = await recordAudio({
+    timeout: 5000,
+    ...(process.env['OPENAI_AUDIO_DEVICE'] ? { device: process.env['OPENAI_AUDIO_DEVICE'] } : {}),
+  });
 
   console.log('Transcribing...');
   const transcription = await openai.audio.transcriptions.create({
     file: response,
-    model: 'whisper-1',
+    model: 'gpt-transcribe',
   });
 
   console.log(transcription.text);

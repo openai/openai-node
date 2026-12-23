@@ -1,8 +1,8 @@
 import { createInterface } from 'node:readline';
 import type { Interface } from 'node:readline';
 import OpenAI from 'openai';
-import { prepareTranscriptDemo, runTranscriptDemo } from './transcript-demo';
-import { createPCMPlayback } from './transcript-playback';
+import { prepareTranscriptDemo, runTranscriptDemo } from './transcript-demo.ts';
+import { createPCMPlayback } from './transcript-playback.ts';
 
 async function main(): Promise<void> {
   const playback = process.argv.includes('--no-audio')

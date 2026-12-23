@@ -1,12 +1,13 @@
+import { expect, it, vi } from 'vitest';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import handler from '../src/pages/api/node-test';
 
 it('does not expose stack traces from unexpected Node runtime errors', async () => {
   const apiKey = process.env.OPENAI_API_KEY;
   const adminKey = process.env.OPENAI_ADMIN_KEY;
-  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-  const end = jest.fn();
-  const status = jest.fn(() => ({ end }));
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const end = vi.fn();
+  const status = vi.fn(() => ({ end }));
   delete process.env.OPENAI_API_KEY;
   delete process.env.OPENAI_ADMIN_KEY;
 
@@ -34,10 +35,10 @@ it('does not expose stack traces from unexpected Node runtime errors', async () 
 
 it('does not expose stack traces from failed Node test handlers', async () => {
   const apiKey = process.env.OPENAI_API_KEY;
-  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
-  const fetch = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('sensitive stack trace'));
-  const end = jest.fn();
-  const status = jest.fn(() => ({ end }));
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('sensitive stack trace'));
+  const end = vi.fn();
+  const status = vi.fn(() => ({ end }));
   process.env.OPENAI_API_KEY = 'test-key';
 
   try {

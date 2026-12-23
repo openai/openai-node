@@ -1,4 +1,5 @@
 import { concatBytes, encodeUTF8 } from './utils/bytes';
+import { getPlatformHeaders } from './detect-platform';
 import { OpenAIError } from '../core/error';
 import type { WebSocketLike } from './ws-adapter';
 import type { OpenAI } from '../client';
@@ -101,6 +102,12 @@ const REDIRECT_SAFE_WEBSOCKET_HEADERS = new Set([
 ]);
 
 const WEBSOCKET_METADATA_HEADER_NAMES = new Set([
+  'x-stainless-lang',
+  'x-stainless-package-version',
+  'x-stainless-runtime',
+  'x-stainless-runtime-version',
+  'x-stainless-os',
+  'x-stainless-arch',
   'accept',
   'accept-encoding',
   'accept-language',
@@ -279,7 +286,21 @@ export function buildWebSocketOptions<Options extends Pick<CredentialedWebSocket
 export function protectWebSocketOptionsFromCredentialRedirects<Options extends CredentialedWebSocketOptions>(
   options: Options,
 ): Options {
-  const hasSensitiveHeader = Object.keys(options.headers ?? {}).some(isWebSocketCredentialHeader);
+  const headers = options.headers ?? {};
+  const hasSensitiveHeader = Object.keys(headers).some((name) => {
+    if (!isWebSocketCredentialHeader(name)) {
+      return false;
+    }
+    // Only immutable SDK-default values are safe; custom values and accessors remain protected.
+    const value = Object.getOwnPropertyDescriptor(headers, name)?.value;
+    return !(
+      typeof value === 'string' &&
+      Object.entries(getPlatformHeaders()).some(
+        ([platformName, platformValue]) =>
+          name.toLowerCase() === platformName.toLowerCase() && value === platformValue,
+      )
+    );
+  });
 
   if (!options.auth && !hasSensitiveHeader) {
     return options;
@@ -327,7 +348,10 @@ export function flattenRawData(data: RawWebSocketData): Exclude<RawWebSocketData
   return data;
 }
 
-function snapshotRawData(data: RawWebSocketData): Exclude<RawWebSocketData, ArrayBufferView[]> {
+function snapshotRawData(
+  data: RawWebSocketData,
+  useIntrinsicCopy = false,
+): Exclude<RawWebSocketData, ArrayBufferView[]> {
   if (typeof data === 'string') {
     return data;
   }
@@ -340,7 +364,7 @@ function snapshotRawData(data: RawWebSocketData): Exclude<RawWebSocketData, Arra
     return copy;
   }
   // oxlint-disable-next-line unicorn/prefer-spread -- ArrayBufferLike.slice copies bytes while spread changes the return type.
-  return data.slice(0);
+  return useIntrinsicCopy ? new Uint8Array(data).slice().buffer : data.slice(0);
 }
 
 /** Counts wire bytes without allocating another payload-sized buffer. */
@@ -387,10 +411,16 @@ export class SendQueue<T = unknown> {
   private _maxBytes: number;
 
   private readonly allowOversizedFirstMessage: boolean;
+  private readonly validate: ((data: RawWebSocketData) => void) | undefined;
 
   /** Creates a queue with a one-mebibyte default byte budget. */
-  constructor(maxBytes = 1_048_576, allowOversizedFirstMessage = true) {
+  constructor(
+    maxBytes = 1_048_576,
+    allowOversizedFirstMessage = true,
+    validate?: (data: RawWebSocketData) => void,
+  ) {
     this.allowOversizedFirstMessage = allowOversizedFirstMessage;
+    this.validate = validate;
     this._maxBytes = maxBytes;
   }
 
@@ -418,6 +448,7 @@ export class SendQueue<T = unknown> {
     if (this._queue !== pending) {
       throw new Error('WebSocket send queue was drained during serialization');
     }
+    this.validate?.(data);
     const byteLength = encodeUTF8(data).byteLength;
     if (
       this._bytes + byteLength > this._maxBytes &&
@@ -439,10 +470,11 @@ export class SendQueue<T = unknown> {
    */
   enqueueRaw(data: RawWebSocketData): boolean {
     const pending = this._queue;
-    const snapshot = snapshotRawData(data);
+    const snapshot = snapshotRawData(data, this.validate !== undefined);
     if (this._queue !== pending) {
       throw new Error('WebSocket send queue was drained during raw snapshot');
     }
+    this.validate?.(snapshot);
     const byteLength = rawByteLength(snapshot);
     if (
       this._bytes + byteLength > this._maxBytes &&

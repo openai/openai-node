@@ -1,0 +1,17 @@
+{
+  "name": "openai-example-bedrock",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "responses": "node responses.ts",
+    "runtime-chat": "node runtime-chat.ts",
+    "test:live": "node --test live.test.ts"
+  },
+  "dependencies": {
+    "openai": "workspace:*",
+    "@aws-sdk/credential-provider-node": "^3.972.47",
+    "@smithy/hash-node": "^4.3.5",
+    "@smithy/signature-v4": "^5.4.5"
+  },
+  "type": "module"
+}

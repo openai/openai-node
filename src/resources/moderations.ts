@@ -4,13 +4,6 @@ import { APIResource } from '../core/resource';
 import { APIPromise } from '../core/api-promise';
 import { RequestOptions } from '../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Given text and/or image inputs, classifies if those inputs are potentially harmful.
  */
@@ -23,7 +16,7 @@ export class Moderations extends APIResource {
   create(body: ModerationCreateParams, options?: RequestOptions): APIPromise<ModerationCreateResponse> {
     return this._client.post(
       '/moderations',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -369,6 +362,13 @@ export namespace ModerationImageURLInput {
   }
 }
 
+/**
+ * Deprecated values:
+ *
+ * - "text-moderation-latest", "text-moderation-stable": Announced shutdown date:
+ *   2025-10-27. See https://developers.openai.com/api/docs/deprecations for
+ *   details and recommended replacements.
+ */
 export type ModerationModel =
   | 'omni-moderation-latest'
   | 'omni-moderation-2024-09-26'
@@ -423,10 +423,8 @@ export interface ModerationCreateParams {
   input: string | Array<string> | Array<ModerationMultiModalInput>;
 
   /**
-   * The content moderation model you would like to use. Learn more in
-   * [the moderation guide](https://developers.openai.com/api/docs/guides/moderation),
-   * and learn about available models
-   * [here](https://developers.openai.com/api/docs/guides/moderation).
+   * Use `omni-moderation-latest` for
+   * [text and image moderation](https://developers.openai.com/api/docs/guides/moderation).
    */
   model?: (string & {}) | ModerationModel;
 }

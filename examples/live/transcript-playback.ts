@@ -1,23 +1,8 @@
 import { spawn } from 'node:child_process';
+import { wavHeader } from '../audio/wav.ts';
 
 /** Play the demo's mono, 24 kHz, 16-bit PCM and retain the child for cancellation. */
 export function createPCMPlayback() {
-  // A streaming WAV header lets playAudio recognize raw Live/TTS PCM. The
-  // unknown lengths are resolved by EOF, so playback can start before completion.
-  const header = Buffer.alloc(44);
-  header.write('RIFF', 0);
-  header.writeUInt32LE(0xff_ff_ff_ff, 4);
-  header.write('WAVEfmt ', 8);
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(1, 22);
-  header.writeUInt32LE(24_000, 24);
-  header.writeUInt32LE(48_000, 28);
-  header.writeUInt16LE(2, 32);
-  header.writeUInt16LE(16, 34);
-  header.write('data', 36);
-  header.writeUInt32LE(0xff_ff_ff_ff, 40);
-
   // We own the child so close() can stop queued playback even after its input has ended.
   const player = spawn('ffplay', ['-autoexit', '-nodisp', '-i', 'pipe:0']);
   player.stdout.resume();
@@ -41,7 +26,7 @@ export function createPCMPlayback() {
       resolve();
     });
   });
-  stream.write(header);
+  stream.write(wavHeader());
 
   return {
     /** Queue a PCM chunk without blocking the duplex transport. */

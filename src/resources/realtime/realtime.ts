@@ -40,9 +40,9 @@ export interface AudioTranscription {
   keywords?: Array<string>;
 
   /**
-   * The language of the input audio. Supplying the input language in
-   * [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes) (e.g. `en`)
-   * format will improve accuracy and latency.
+   * An ISO-639-1 language code for models that accept a single hint. For
+   * `gpt-transcribe` and `gpt-live-transcribe`, use `languages` instead. Do not send
+   * both fields.
    */
   language?: string;
 
@@ -54,11 +54,16 @@ export interface AudioTranscription {
   languages?: Array<string>;
 
   /**
-   * The model to use for transcription. Current options are `whisper-1`,
-   * `gpt-transcribe`, `gpt-live-transcribe`, `gpt-4o-mini-transcribe`,
-   * `gpt-4o-mini-transcribe-2025-12-15`, `gpt-4o-transcribe`,
-   * `gpt-4o-transcribe-diarize`, and `gpt-realtime-whisper`. Use
-   * `gpt-4o-transcribe-diarize` when you need diarization with speaker labels.
+   * Use `gpt-live-transcribe` for
+   * [live transcription](https://developers.openai.com/api/docs/guides/realtime-transcription).
+   * This model does not support voice activity detection (VAD). To update a
+   * transcription session over WebSocket, send `session.update` with `session.type`
+   * set to `transcription`. Set `session.audio.input.transcription` to the model and
+   * language configuration and `session.audio.input.turn_detection` to `null`. If
+   * you omit `turn_detection`, models that support VAD keep the current setting.
+   * Switching to `gpt-live-transcribe` disables VAD even when you omit the field.
+   * Use `gpt-transcribe` for committed audio over WebSocket. The legacy Whisper 1
+   * and GPT-4o transcription models are scheduled to shut down on February 26, 2027.
    *
    * Deprecated values:
    *
@@ -79,12 +84,11 @@ export interface AudioTranscription {
     | 'gpt-realtime-whisper';
 
   /**
-   * An optional text to guide the model's style or continue a previous audio
-   * segment. For `whisper-1`, the
-   * [prompt is a list of keywords](https://developers.openai.com/api/docs/guides/speech-to-text#prompting).
-   * For `gpt-4o-transcribe` models (excluding `gpt-4o-transcribe-diarize`), the
-   * prompt is a free text string, for example "expect words related to technology".
-   * Prompt is not supported with `gpt-realtime-whisper` in GA Realtime sessions.
+   * Provide context about the recording, such as its topic or setting, for
+   * `gpt-live-transcribe` or `gpt-transcribe`. Use `keywords` for specific terms.
+   * The `gpt-realtime-whisper` model does not support prompts. For legacy
+   * `whisper-1` requests, supply a
+   * [list of keywords](https://developers.openai.com/api/docs/guides/speech-to-text#prompting).
    */
   prompt?: string;
 }
@@ -1215,11 +1219,21 @@ export namespace RateLimitsUpdatedEvent {
  * Configuration for input and output audio.
  */
 export interface RealtimeAudioConfig {
+  /**
+   * Leave turn detection at its default for automatic replies. The example uses
+   * manual turns for live transcription. Send `input_audio_buffer.commit` after each
+   * turn, then `response.create` to trigger a reply.
+   */
   input?: RealtimeAudioConfigInput;
 
   output?: RealtimeAudioConfigOutput;
 }
 
+/**
+ * Leave turn detection at its default for automatic replies. The example uses
+ * manual turns for live transcription. Send `input_audio_buffer.commit` after each
+ * turn, then `response.create` to trigger a reply.
+ */
 export interface RealtimeAudioConfigInput {
   /**
    * The format of the input audio.
@@ -1234,22 +1248,19 @@ export interface RealtimeAudioConfigInput {
    * detection accuracy (reducing false positives) and model performance by improving
    * perception of the input audio.
    */
-  noise_reduction?: RealtimeAudioConfigInput.NoiseReduction;
+  noise_reduction?: RealtimeAudioConfigInput.NoiseReduction | null;
 
   /**
-   * Configuration for input audio transcription, defaults to off and can be set to
-   * `null` to turn off once on. Input audio transcription is not native to the
-   * model, since the model consumes audio directly. Transcription runs
-   * asynchronously through
-   * [the /audio/transcriptions endpoint](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create)
-   * and should be treated as guidance of input audio content rather than precisely
-   * what the model heard. The client can optionally set the language and prompt for
-   * transcription, these offer additional guidance to the transcription service.
+   * Optional input transcription runs separately from the voice model. The
+   * transcript may differ from what the model heard. Set this field to `null` to
+   * turn transcription off. See
+   * [Realtime transcription](https://developers.openai.com/api/docs/guides/realtime-transcription)
+   * for model and language options.
    */
   transcription?: AudioTranscription;
 
   /**
-   * Configuration for turn detection, ether Server VAD or Semantic VAD. This can be
+   * Configuration for turn detection, either Server VAD or Semantic VAD. This can be
    * set to `null` to turn off, in which case the client must manually trigger model
    * response.
    *
@@ -1263,8 +1274,8 @@ export interface RealtimeAudioConfigInput {
    * wait longer for the user to continue speaking. This can be useful for more
    * natural conversations, but may have a higher latency.
    *
-   * For `gpt-realtime-whisper` transcription sessions, turn detection must be set to
-   * `null`; VAD is not supported.
+   * For `gpt-live-transcribe` or `gpt-realtime-whisper` transcription sessions, turn
+   * detection must be set to `null`. These models do not support VAD.
    */
   turn_detection?: RealtimeAudioInputTurnDetection | null;
 }
@@ -1394,7 +1405,7 @@ export namespace RealtimeAudioFormats {
 }
 
 /**
- * Configuration for turn detection, ether Server VAD or Semantic VAD. This can be
+ * Configuration for turn detection, either Server VAD or Semantic VAD. This can be
  * set to `null` to turn off, in which case the client must manually trigger model
  * response.
  *
@@ -1408,8 +1419,8 @@ export namespace RealtimeAudioFormats {
  * wait longer for the user to continue speaking. This can be useful for more
  * natural conversations, but may have a higher latency.
  *
- * For `gpt-realtime-whisper` transcription sessions, turn detection must be set to
- * `null`; VAD is not supported.
+ * For `gpt-live-transcribe` or `gpt-realtime-whisper` transcription sessions, turn
+ * detection must be set to `null`. These models do not support VAD.
  */
 export type RealtimeAudioInputTurnDetection =
   | RealtimeAudioInputTurnDetection.ServerVad
@@ -2068,19 +2079,19 @@ export interface RealtimeMcphttpError {
 }
 
 /**
- * Configuration for reasoning-capable Realtime models such as `gpt-realtime-2`.
+ * Configuration for reasoning-capable Realtime models such as `gpt-realtime-2.1`.
  */
 export interface RealtimeReasoning {
   /**
    * Constrains effort on reasoning for reasoning-capable Realtime models such as
-   * `gpt-realtime-2`.
+   * `gpt-realtime-2.1`.
    */
   effort?: RealtimeReasoningEffort;
 }
 
 /**
  * Constrains effort on reasoning for reasoning-capable Realtime models such as
- * `gpt-realtime-2`.
+ * `gpt-realtime-2.1`.
  */
 export type RealtimeReasoningEffort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
 
@@ -2487,7 +2498,7 @@ export interface RealtimeResponseCreateParams {
 
   /**
    * Whether the model may call multiple tools in parallel. Only supported by
-   * reasoning Realtime models such as `gpt-realtime-2`.
+   * reasoning Realtime models such as `gpt-realtime-2.1`.
    */
   parallel_tool_calls?: boolean;
 
@@ -2501,7 +2512,7 @@ export interface RealtimeResponseCreateParams {
   prompt?: ResponsesAPI.ResponsePrompt | null;
 
   /**
-   * Configuration for reasoning-capable Realtime models such as `gpt-realtime-2`.
+   * Configuration for reasoning-capable Realtime models such as `gpt-realtime-2.1`.
    */
   reasoning?: RealtimeReasoning;
 
@@ -2594,7 +2605,7 @@ export interface RealtimeResponseCreateParamsWithReferencesParam {
 
   /**
    * Whether the model may call multiple tools in parallel. Only supported by
-   * reasoning Realtime models such as `gpt-realtime-2`.
+   * reasoning Realtime models such as `gpt-realtime-2.1`.
    */
   parallel_tool_calls?: boolean;
 
@@ -2608,7 +2619,7 @@ export interface RealtimeResponseCreateParamsWithReferencesParam {
   prompt?: ResponsesAPI.ResponsePrompt | null;
 
   /**
-   * Configuration for reasoning-capable Realtime models such as `gpt-realtime-2`.
+   * Configuration for reasoning-capable Realtime models such as `gpt-realtime-2.1`.
    */
   reasoning?: RealtimeReasoning;
 
@@ -3243,6 +3254,18 @@ export interface RealtimeSession {
    *   Announced shutdown date: 2027-01-20. See
    *   https://developers.openai.com/api/docs/deprecations for details and
    *   recommended replacements.
+   * - "gpt-4o-realtime-preview", "gpt-4o-realtime-preview-2024-12-17",
+   *   "gpt-4o-realtime-preview-2025-06-03", "gpt-4o-mini-realtime-preview",
+   *   "gpt-4o-mini-realtime-preview-2024-12-17": Announced shutdown date:
+   *   2026-05-07. See https://developers.openai.com/api/docs/deprecations for
+   *   details and recommended replacements.
+   * - "gpt-4o-realtime-preview-2024-10-01": Announced shutdown date: 2025-10-10. See
+   *   https://developers.openai.com/api/docs/deprecations for details and
+   *   recommended replacements.
+   * - "gpt-realtime-mini-2025-10-06", "gpt-audio-mini-2025-10-06": Announced
+   *   shutdown date: 2026-07-23. See
+   *   https://developers.openai.com/api/docs/deprecations for details and
+   *   recommended replacements.
    */
   model?:
     | (string & {})
@@ -3317,7 +3340,7 @@ export interface RealtimeSession {
   tracing?: 'auto' | RealtimeSession.TracingConfiguration | null;
 
   /**
-   * Configuration for turn detection, ether Server VAD or Semantic VAD. This can be
+   * Configuration for turn detection, either Server VAD or Semantic VAD. This can be
    * set to `null` to turn off, in which case the client must manually trigger model
    * response.
    *
@@ -3331,8 +3354,8 @@ export interface RealtimeSession {
    * wait longer for the user to continue speaking. This can be useful for more
    * natural conversations, but may have a higher latency.
    *
-   * For `gpt-realtime-whisper` transcription sessions, turn detection must be set to
-   * `null`; VAD is not supported.
+   * For `gpt-live-transcribe` or `gpt-realtime-whisper` transcription sessions, turn
+   * detection must be set to `null`. These models do not support VAD.
    */
   turn_detection?: RealtimeSession.ServerVad | RealtimeSession.SemanticVad | null;
 
@@ -3514,7 +3537,7 @@ export interface RealtimeSessionCreateRequest {
    * Additional fields to include in server outputs.
    *
    * `item.input_audio_transcription.logprobs`: Include logprobs for input audio
-   * transcription.
+   * transcription on supported models. Omit this option with `gpt-live-transcribe`.
    */
   include?: Array<'item.input_audio_transcription.logprobs'>;
 
@@ -3550,6 +3573,21 @@ export interface RealtimeSessionCreateRequest {
    *   Announced shutdown date: 2027-01-20. See
    *   https://developers.openai.com/api/docs/deprecations for details and
    *   recommended replacements.
+   * - "gpt-realtime-2": Announced shutdown date: 2027-06-01. See
+   *   https://developers.openai.com/api/docs/deprecations for details and
+   *   recommended replacements.
+   * - "gpt-4o-realtime-preview", "gpt-4o-realtime-preview-2024-12-17",
+   *   "gpt-4o-realtime-preview-2025-06-03", "gpt-4o-mini-realtime-preview",
+   *   "gpt-4o-mini-realtime-preview-2024-12-17": Announced shutdown date:
+   *   2026-05-07. See https://developers.openai.com/api/docs/deprecations for
+   *   details and recommended replacements.
+   * - "gpt-4o-realtime-preview-2024-10-01": Announced shutdown date: 2025-10-10. See
+   *   https://developers.openai.com/api/docs/deprecations for details and
+   *   recommended replacements.
+   * - "gpt-realtime-mini-2025-10-06", "gpt-audio-mini-2025-10-06": Announced
+   *   shutdown date: 2026-07-23. See
+   *   https://developers.openai.com/api/docs/deprecations for details and
+   *   recommended replacements.
    */
   model?:
     | (string & {})
@@ -3583,7 +3621,7 @@ export interface RealtimeSessionCreateRequest {
 
   /**
    * Whether the model may call multiple tools in parallel. Only supported by
-   * reasoning Realtime models such as `gpt-realtime-2`.
+   * reasoning Realtime models such as `gpt-realtime-2.1`.
    */
   parallel_tool_calls?: boolean;
 
@@ -3597,7 +3635,7 @@ export interface RealtimeSessionCreateRequest {
   prompt?: ResponsesAPI.ResponsePrompt | null;
 
   /**
-   * Configuration for reasoning-capable Realtime models such as `gpt-realtime-2`.
+   * Configuration for reasoning-capable Realtime models such as `gpt-realtime-2.1`.
    */
   reasoning?: RealtimeReasoning;
 
@@ -3897,22 +3935,19 @@ export interface RealtimeTranscriptionSessionAudioInput {
    * detection accuracy (reducing false positives) and model performance by improving
    * perception of the input audio.
    */
-  noise_reduction?: RealtimeTranscriptionSessionAudioInput.NoiseReduction;
+  noise_reduction?: RealtimeTranscriptionSessionAudioInput.NoiseReduction | null;
 
   /**
-   * Configuration for input audio transcription, defaults to off and can be set to
-   * `null` to turn off once on. Input audio transcription is not native to the
-   * model, since the model consumes audio directly. Transcription runs
-   * asynchronously through
-   * [the /audio/transcriptions endpoint](https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create)
-   * and should be treated as guidance of input audio content rather than precisely
-   * what the model heard. The client can optionally set the language and prompt for
-   * transcription, these offer additional guidance to the transcription service.
+   * Configure
+   * [live transcription](https://developers.openai.com/api/docs/guides/realtime-transcription)
+   * with `gpt-live-transcribe`. Use `languages` for expected languages and `prompt`
+   * or `keywords` for context. For transcription after a committed audio turn over
+   * WebSocket, use `gpt-transcribe`.
    */
   transcription?: AudioTranscription;
 
   /**
-   * Configuration for turn detection, ether Server VAD or Semantic VAD. This can be
+   * Configuration for turn detection, either Server VAD or Semantic VAD. This can be
    * set to `null` to turn off, in which case the client must manually trigger model
    * response.
    *
@@ -3926,8 +3961,8 @@ export interface RealtimeTranscriptionSessionAudioInput {
    * wait longer for the user to continue speaking. This can be useful for more
    * natural conversations, but may have a higher latency.
    *
-   * For `gpt-realtime-whisper` transcription sessions, turn detection must be set to
-   * `null`; VAD is not supported.
+   * For `gpt-live-transcribe` or `gpt-realtime-whisper` transcription sessions, turn
+   * detection must be set to `null`. These models do not support VAD.
    */
   turn_detection?: RealtimeTranscriptionSessionAudioInputTurnDetection | null;
 }
@@ -3958,7 +3993,7 @@ export namespace RealtimeTranscriptionSessionAudioInput {
 }
 
 /**
- * Configuration for turn detection, ether Server VAD or Semantic VAD. This can be
+ * Configuration for turn detection, either Server VAD or Semantic VAD. This can be
  * set to `null` to turn off, in which case the client must manually trigger model
  * response.
  *
@@ -3972,8 +4007,8 @@ export namespace RealtimeTranscriptionSessionAudioInput {
  * wait longer for the user to continue speaking. This can be useful for more
  * natural conversations, but may have a higher latency.
  *
- * For `gpt-realtime-whisper` transcription sessions, turn detection must be set to
- * `null`; VAD is not supported.
+ * For `gpt-live-transcribe` or `gpt-realtime-whisper` transcription sessions, turn
+ * detection must be set to `null`. These models do not support VAD.
  */
 export type RealtimeTranscriptionSessionAudioInputTurnDetection =
   | RealtimeTranscriptionSessionAudioInputTurnDetection.ServerVad
@@ -4100,7 +4135,7 @@ export interface RealtimeTranscriptionSessionCreateRequest {
    * Additional fields to include in server outputs.
    *
    * `item.input_audio_transcription.logprobs`: Include logprobs for input audio
-   * transcription.
+   * transcription on supported models. Omit this option with `gpt-live-transcribe`.
    */
   include?: Array<'item.input_audio_transcription.logprobs'>;
 }
@@ -5636,10 +5671,12 @@ export interface SessionCreatedEvent {
  * can be updated only if there have been no other audio outputs yet.
  *
  * When the server receives a `session.update`, it will respond with a
- * `session.updated` event showing the full, effective configuration. Only the
- * fields that are present in the `session.update` are updated. To clear a field
- * like `instructions`, pass an empty string. To clear a field like `tools`, pass
- * an empty array. To clear a field like `turn_detection`, pass `null`.
+ * `session.updated` event showing the full, effective configuration. Omitted
+ * fields generally keep their current values. Switching a transcription session to
+ * `gpt-live-transcribe` disables voice activity detection even if you omit
+ * `audio.input.turn_detection`. To clear a field like `instructions`, pass an
+ * empty string. To clear a field like `tools`, pass an empty array. To clear a
+ * field like `turn_detection`, pass `null`.
  *
  * To turn off input audio noise reduction, send this Realtime event:
  *
@@ -5650,6 +5687,24 @@ export interface SessionCreatedEvent {
  * For a transcription session, use `"type":"transcription"` inside `session`.
  * Omitting `audio.input.noise_reduction` from an update leaves its current setting
  * unchanged.
+ *
+ * This event sets an English language hint for live transcription and disables
+ * voice activity detection.
+ *
+ * ```json
+ * {
+ *   "type": "session.update",
+ *   "session": {
+ *     "type": "transcription",
+ *     "audio": {
+ *       "input": {
+ *         "transcription": { "model": "gpt-live-transcribe", "languages": ["en"] },
+ *         "turn_detection": null
+ *       }
+ *     }
+ *   }
+ * }
+ * ```
  */
 export interface SessionUpdateEvent {
   /**
@@ -5694,7 +5749,11 @@ export interface SessionUpdatedEvent {
 }
 
 /**
- * Send this event to update a transcription session.
+ * The flat event below is shown for historical reference. The current Realtime
+ * WebSocket API rejects `transcription_session.update`. Send `session.update` with
+ * `session.type` set to `transcription`. Place `transcription` and
+ * `turn_detection` under `session.audio.input`. For live transcription with
+ * `gpt-live-transcribe`, set `turn_detection` to `null`.
  */
 export interface TranscriptionSessionUpdate {
   /**
@@ -5748,9 +5807,11 @@ export namespace TranscriptionSessionUpdate {
     input_audio_transcription?: RealtimeAPI.AudioTranscription;
 
     /**
-     * Configuration for turn detection. Can be set to `null` to turn off. Server VAD
-     * means that the model will detect the start and end of speech based on audio
-     * volume and respond at the end of user speech.
+     * Set `turn_detection` to `null` to disable voice activity detection (VAD). On a
+     * session update, omitting this field preserves the current setting for models
+     * that support VAD. Switching to `gpt-live-transcribe` disables VAD even when you
+     * omit this field. Server VAD detects when speech starts and stops based on audio
+     * volume.
      */
     turn_detection?: Session.TurnDetection;
   }
@@ -5773,9 +5834,11 @@ export namespace TranscriptionSessionUpdate {
     }
 
     /**
-     * Configuration for turn detection. Can be set to `null` to turn off. Server VAD
-     * means that the model will detect the start and end of speech based on audio
-     * volume and respond at the end of user speech.
+     * Set `turn_detection` to `null` to disable voice activity detection (VAD). On a
+     * session update, omitting this field preserves the current setting for models
+     * that support VAD. Switching to `gpt-live-transcribe` disables VAD even when you
+     * omit this field. Server VAD detects when speech starts and stops based on audio
+     * volume.
      */
     export interface TurnDetection {
       /**
@@ -5861,9 +5924,8 @@ export namespace TranscriptionSessionUpdatedEvent {
     modalities?: Array<'text' | 'audio'>;
 
     /**
-     * Configuration for turn detection. Can be set to `null` to turn off. Server VAD
-     * means that the model will detect the start and end of speech based on audio
-     * volume and respond at the end of user speech.
+     * This field is `null` when voice activity detection (VAD) is disabled. Server VAD
+     * detects when speech starts and stops based on audio volume.
      */
     turn_detection?: Session.TurnDetection;
   }
@@ -5889,9 +5951,8 @@ export namespace TranscriptionSessionUpdatedEvent {
     }
 
     /**
-     * Configuration for turn detection. Can be set to `null` to turn off. Server VAD
-     * means that the model will detect the start and end of speech based on audio
-     * volume and respond at the end of user speech.
+     * This field is `null` when voice activity detection (VAD) is disabled. Server VAD
+     * detects when speech starts and stops based on audio volume.
      */
     export interface TurnDetection {
       /**

@@ -1,4 +1,5 @@
 import { inspect } from 'node:util';
+import { vi } from 'vitest';
 import { buildHeaders } from 'openai/internal/headers';
 import type { HeadersLike, NullableHeaders } from 'openai/internal/headers';
 
@@ -86,6 +87,38 @@ describe('buildHeaders', () => {
       expect(inspectNullableHeaders(buildHeaders(input))).toEqual(expected);
     });
   }
+
+  test('clears each object key once, at its first defined value', () => {
+    const remove = vi.spyOn(Headers.prototype, 'delete');
+    try {
+      const result = buildHeaders([
+        { 'X-Test': 'default', 'x-test': [undefined, 'one', 'two'], 'X-Empty': [undefined] },
+        { 'X-Test': undefined, 'X-Remove': null },
+      ]);
+      expect(remove.mock.calls).toEqual([['x-test'], ['x-test'], ['x-remove']]);
+      expect([...result.values]).toEqual([['x-test', 'one, two']]);
+      expect([...result.nulls]).toEqual(['x-remove']);
+    } finally {
+      remove.mockRestore();
+    }
+  });
+
+  test('preserves resets within repeated values and across nullable layers', () => {
+    const defaults = buildHeaders([{ Authorization: 'synthetic', 'X-Test': 'default' }]);
+    const result = buildHeaders([
+      defaults,
+      { authorization: [undefined, null], 'X-Test': ['discard', null, 'keep'] },
+      [
+        ['x-list', 'first'],
+        ['X-List', 'second'],
+      ],
+    ]);
+    expect([...result.values]).toEqual([
+      ['x-list', 'first, second'],
+      ['x-test', 'keep'],
+    ]);
+    expect([...result.nulls]).toEqual(['authorization']);
+  });
 
   test('normalizes OpenAI headers with locale-invariant ASCII casing', () => {
     expect('OpenAI-Organization'.toLocaleLowerCase('tr-TR')).toBe('openaı-organization');

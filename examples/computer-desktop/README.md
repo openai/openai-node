@@ -1,37 +1,33 @@
 # A disposable desktop for ComputerToolset
 
-This optional example uses a private VM or local container for a fixed task. It
+This example uses a private VM or local container for a fixed task. It
 opens a real browser with a local ticket and a text editor. ComputerToolset
 sends native computer actions to that desktop. A fixed check verifies the
 browser event and saved receipt. Run it from the Node SDK checkout or source
 archive, with the SDK built from that source.
 
-## Setup and no-key exercise
+## Setup
 
-Use Node.js 22 or later and the pnpm version in the root `package.json`.
+Use Node.js 24 and the pnpm version in the root `package.json`.
 From the SDK checkout or source archive root, build and install this source:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
-cd examples
-npm install --no-save ../dist pngjs@7.0.0
-cd ..
 ```
 
-For the VM, use an Apple-silicon Mac with virtualization enabled, Python 3.10
-or later, and trusted vfkit and xorriso executables on PATH. See the
+For the VM, use an Apple-silicon Mac with virtualization enabled and trusted vfkit and xorriso executables on PATH. See the
 [guest prerequisites](guest/README.md#before-the-first-run) for tool versions
 and upstream installation instructions. From the SDK root, run:
 
 ```sh
-python3 examples/computer-desktop/guest/setup.py --runtime-dir "/tmp/desktop-$(id -u)"
+node examples/computer-desktop/guest/setup.ts --runtime-dir "/tmp/desktop-$(id -u)"
 ```
 
 For a local container on x86-64 Linux, select that backend explicitly:
 
 ```sh
-python3 examples/computer-desktop/guest/setup.py --backend container --runtime-dir "/tmp/desktop-$(id -u)"
+node examples/computer-desktop/guest/setup.ts --backend container --runtime-dir "/tmp/desktop-$(id -u)"
 ```
 
 See [guest instructions](guest/README.md#optional-local-linux-fixture) for
@@ -57,29 +53,10 @@ Normal Stop still removes the private run directory. After a forced SDK exit
 or host reboot, run directories can remain; remove them manually only after
 all owners using that runtime have stopped.
 
-Run the no-key exercise from the SDK root:
-
-```sh
-node examples/computer-desktop/exercise.mjs --runtime-dir "/tmp/desktop-$(id -u)"
-```
-
-The exercise makes no API calls and needs no credentials. It uses the public
-ComputerToolset methods, then checks an independent fixture event and fixed
-output file. It covers screenshot dimensions, valid and invalid inputs,
-declined action and safety checks, Stop during held approval, and a second
-unchanged desktop. It exits with an error if any check fails.
-
-Also run the offline lifecycle regression check:
-
-```sh
-node examples/computer-desktop/exercise-lifecycle.mjs
-```
-
-This check uses only Node built-ins and a temporary simulated process and
-Unix socket. It verifies failed startup, an input followed by a lost reply,
-and Stop while input is still pending. It checks that the exact child and run
-directory are removed and another owner remains usable. It does not boot
-Linux or prove Chromium behavior; use the real VM exercise above for that.
+Run the live end-to-end test with `pnpm --dir examples/computer-desktop test:live`.
+It provisions a fresh Linux container runtime, launches the documented program,
+authorizes only the fixed disposable task, and checks the independently verified
+browser state and editor receipt. It requires Docker and OPENAI_API_KEY.
 
 Only trusted launcher code supplies `runtimeDir`:
 
@@ -98,13 +75,12 @@ The literal runtime path above is an example; use the path you built. Never
 take it from a tool call, page, or model output. The caller must forward the
 supplied signal to ComputerToolset.
 
-## Optional API run
+## Run the sample
 
-After the no-key exercise passes, set OPENAI_API_KEY and OPENAI_MODEL in the
-host environment. Then run:
+Set OPENAI_API_KEY in the host environment, then run:
 
 ```sh
-node examples/computer-desktop/run.mjs --live --runtime-dir "/tmp/desktop-$(id -u)"
+node examples/computer-desktop/run.ts --live --runtime-dir "/tmp/desktop-$(id -u)"
 ```
 
 This command can spend API credits. It asks you to authorize the fixed local
@@ -148,3 +124,15 @@ are VM assignments, not exact host process or memory limits. Host-user
 compromise, other host operating systems, arbitrary apps, and remote providers
 are outside its scope. A failed guest or sandbox startup is a failed run; do
 not weaken the sandbox.
+
+## Package commands
+
+Run from this directory after installing and building at the repository root.
+
+| Command              | Program               |
+| -------------------- | --------------------- |
+| `pnpm run start`     | `run.ts`              |
+| `pnpm run setup`     | `guest/setup.ts`      |
+| `pnpm run test:live` | Live end-to-end suite |
+
+Type checking, linting, and formatting use the shared repository configuration.

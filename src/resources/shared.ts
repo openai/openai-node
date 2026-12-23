@@ -26,10 +26,14 @@ export type AllModels =
   | 'gpt-rosalind-research'
   | 'gpt-6-rosalind'
   | 'gpt-6.2-astra-law'
+  | 'gpt-6.3-astra-law'
   | 'gpt-6-astra-healthcare'
   | 'gpt-6.1-sol-healthcare'
   | 'gpt-6.2-astra-healthcare'
-  | 'gpt-6.2-sol-healthcare';
+  | 'gpt-6.2-sol-healthcare'
+  | 'gpt-6.3-astra-healthcare'
+  | 'gpt-6.1-terra-healthcare'
+  | 'gpt-6-luna-healthcare';
 
 /**
  * Deprecated values:
@@ -107,6 +111,7 @@ export type AllModels =
 export type ChatModel =
   | 'gpt-6-astra'
   | 'gpt-6.2-astra'
+  | 'gpt-6.3-astra'
   | 'gpt-6.1-sol'
   | 'gpt-6.2-sol'
   | 'gpt-6.1-terra'
@@ -463,6 +468,11 @@ export interface Reasoning {
   effort?: ReasoningEffort | null;
 
   /**
+   * Experimental reasoning capabilities.
+   */
+  experimental?: Reasoning.Experimental;
+
+  /**
    * @deprecated **Deprecated:** use `summary` instead.
    *
    * A summary of the reasoning performed by the model. This can be useful for
@@ -483,10 +493,41 @@ export interface Reasoning {
    * debugging and understanding the model's reasoning process. One of `auto`,
    * `concise`, or `detailed`.
    *
-   * `concise` is supported for `computer-use-preview` models and all reasoning
-   * models after `gpt-5`.
+   * Summary formats vary by model. Use `auto` to select the most detailed supported
+   * summary.
    */
   summary?: 'auto' | 'concise' | 'detailed' | null;
+}
+
+export namespace Reasoning {
+  /**
+   * Experimental reasoning capabilities.
+   */
+  export interface Experimental {
+    /**
+     * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+     * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+     * instructions keep the existing deadline. A new user turn after a final answer
+     * starts another 24 hours.
+     */
+    persistent?: Experimental.Persistent;
+  }
+
+  export namespace Experimental {
+    /**
+     * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+     * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+     * instructions keep the existing deadline. A new user turn after a final answer
+     * starts another 24 hours.
+     */
+    export interface Persistent {
+      /**
+       * Allow up to 24 hours for the turn, including time spent waiting for tools. The
+       * `reasoning_deadline` item records the exact UTC cutoff.
+       */
+      deadline: '24h';
+    }
+  }
 }
 
 /**
@@ -626,7 +667,11 @@ export type ResponsesModel =
   | 'gpt-rosalind-research'
   | 'gpt-6-rosalind'
   | 'gpt-6.2-astra-law'
+  | 'gpt-6.3-astra-law'
   | 'gpt-6-astra-healthcare'
   | 'gpt-6.1-sol-healthcare'
   | 'gpt-6.2-astra-healthcare'
-  | 'gpt-6.2-sol-healthcare';
+  | 'gpt-6.2-sol-healthcare'
+  | 'gpt-6.3-astra-healthcare'
+  | 'gpt-6.1-terra-healthcare'
+  | 'gpt-6-luna-healthcare';

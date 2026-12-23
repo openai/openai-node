@@ -9,123 +9,11 @@ import { RequestOptions } from '../../internal/request-options';
 import { path } from '../../internal/utils/path';
 import { buildHeaders, HeadersLike } from '../../internal/headers';
 import { verifyWebhookSignature, webhookSignatureRequiresSigning } from '../../lib/webhook-signature';
-
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
-// Recognizable options across SDK runtime versions. Keep this independent of
-// private RequestOptions fields so older handwritten runtimes still compile.
-const normalizeRequestOptionsForQueryKeys = new Set([
-  'method',
-  'path',
-  'query',
-  'body',
-  'headers',
-  'maxRetries',
-  'stream',
-  'timeout',
-  'httpAgent',
-  'fetchOptions',
-  'signal',
-  'idempotencyKey',
-  'defaultBaseURL',
-  '__metadata',
-  '__binaryRequest',
-  '__binaryResponse',
-  '__streamClass',
-  '__streamMode',
-  '__security',
-  '__synthesizeEventData',
-]);
-
-function normalizeRequestOptionsForQuery(
-  value: unknown,
-  queryKeys: ReadonlyArray<string>,
-  options: RequestOptions | undefined,
-):
-  | ({
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    })
-  | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  // Optional never fields can still be explicitly undefined unless consumers
-  // enable exactOptionalPropertyTypes. Snapshot data without invoking getters.
-  const entries = Object.entries(Object.getOwnPropertyDescriptors(value)).filter(
-    ([, descriptor]) => descriptor.enumerable && (!('value' in descriptor) || descriptor.value !== undefined),
-  );
-  const keys = entries.map(([key]) => key);
-  const requestOnly = keys.some(
-    (key) => normalizeRequestOptionsForQueryKeys.has(key) && !queryKeys.includes(key),
-  );
-  if (!requestOnly) return undefined;
-  // Declared query fields, including stream, must use the query argument.
-  // Mixing them with request-only options is ambiguous and could change the return type.
-  if (
-    options !== undefined ||
-    keys.some((key) => !normalizeRequestOptionsForQueryKeys.has(key) || queryKeys.includes(key))
-  ) {
-    throw new TypeError('Query parameters and request options must be passed as separate arguments.');
-  }
-  // The query position must not gain authority to change the request destination
-  // or transport. Those overrides require the explicit request options argument.
-  if (
-    keys.some(
-      (key) => !['headers', 'maxRetries', 'timeout', 'signal', 'idempotencyKey', 'query'].includes(key),
-    )
-  ) {
-    throw new TypeError('Pass transport overrides in the explicit request options argument.');
-  }
-  // Copy only the validated fields. Spreading value would reintroduce undefined
-  // transport overrides, and deleting them would mutate the caller's object.
-  return Object.fromEntries(
-    entries.map(([key, descriptor]) => {
-      if ('value' in descriptor) return [key, descriptor.value];
-      return [key, descriptor.get ? Reflect.apply(descriptor.get, value, []) : undefined];
-    }),
-  ) as {
-    [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-  } & {
-    [
-      K in
-        | 'method'
-        | 'path'
-        | 'body'
-        | 'stream'
-        | 'httpAgent'
-        | 'fetchOptions'
-        | 'defaultBaseURL'
-        | '__metadata'
-        | '__binaryRequest'
-        | '__binaryResponse'
-        | '__streamClass'
-        | '__streamMode'
-        | '__security'
-        | '__synthesizeEventData'
-    ]?: never;
-  };
-}
+import {
+  normalizeRequestOptionsForQuery,
+  type QueryParams,
+  type QueryRequestOptions,
+} from '../../internal/query-request-options';
 
 export class Webhooks extends APIResource {
   eventTypes: EventTypesAPI.EventTypes = new EventTypesAPI.EventTypes(this._client);
@@ -137,7 +25,7 @@ export class Webhooks extends APIResource {
    * ```ts
    * const webhookEndpointWithSecret =
    *   await client.webhooks.create({
-   *     event_types: ['batch.completed'],
+   *     event_types: ['health.alert.triggered'],
    *     name: 'x',
    *     url: 'https://',
    *   });
@@ -146,7 +34,7 @@ export class Webhooks extends APIResource {
   create(body: WebhookCreateParams, options?: RequestOptions): APIPromise<WebhookEndpointWithSecret> {
     return this._client.post(
       '/webhook_endpoints',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -167,7 +55,10 @@ export class Webhooks extends APIResource {
   retrieve(webhookEndpointID: string, options?: RequestOptions): APIPromise<WebhookEndpoint> {
     return this._client.get(
       path`/webhook_endpoints/${webhookEndpointID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -186,7 +77,7 @@ export class Webhooks extends APIResource {
   ): APIPromise<WebhookEndpoint> {
     return this._client.post(
       path`/webhook_endpoints/${webhookEndpointID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -206,108 +97,24 @@ export class Webhooks extends APIResource {
    * ```
    */
   list(
-    query?:
-      | (WebhookListParams &
-          (
-            | {
-                [
-                  K in
-                    | 'method'
-                    | 'path'
-                    | 'query'
-                    | 'body'
-                    | 'headers'
-                    | 'maxRetries'
-                    | 'stream'
-                    | 'timeout'
-                    | 'httpAgent'
-                    | 'fetchOptions'
-                    | 'signal'
-                    | 'idempotencyKey'
-                    | 'defaultBaseURL'
-                    | '__metadata'
-                    | '__binaryRequest'
-                    | '__binaryResponse'
-                    | '__streamClass'
-                    | '__streamMode'
-                    | '__security'
-                    | '__synthesizeEventData'
-                ]?: never;
-              }
-            | null
-            | undefined
-          ))
-      | null
-      | undefined,
+    query?: QueryParams<WebhookListParams> | null | undefined,
     options?: RequestOptions,
   ): PagePromise<WebhookEndpointsPage, WebhookEndpoint>;
+  list(options?: QueryRequestOptions<WebhookListParams>): PagePromise<WebhookEndpointsPage, WebhookEndpoint>;
   list(
-    options?: {
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    },
-  ): PagePromise<WebhookEndpointsPage, WebhookEndpoint>;
-  list(
-    query:
-      | WebhookListParams
-      | ({
-          [
-            K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query'
-          ]?: RequestOptions[K];
-        } & {
-          [
-            K in
-              | 'method'
-              | 'path'
-              | 'body'
-              | 'stream'
-              | 'httpAgent'
-              | 'fetchOptions'
-              | 'defaultBaseURL'
-              | '__metadata'
-              | '__binaryRequest'
-              | '__binaryResponse'
-              | '__streamClass'
-              | '__streamMode'
-              | '__security'
-              | '__synthesizeEventData'
-          ]?: never;
-        })
-      | null
-      | undefined = {},
+    query: WebhookListParams | QueryRequestOptions | null | undefined = {},
     options?: RequestOptions,
   ): PagePromise<WebhookEndpointsPage, WebhookEndpoint> {
-    const normalizeRequestOptionsForQueryOptions = normalizeRequestOptionsForQuery(
-      query,
-      ['after', 'limit'],
-      options,
-    );
-    if (normalizeRequestOptionsForQueryOptions !== undefined) {
-      options = normalizeRequestOptionsForQueryOptions;
+    const normalizedOptions = normalizeRequestOptionsForQuery(query, ['after', 'limit'], options);
+    if (normalizedOptions !== undefined) {
+      options = normalizedOptions;
       query = {};
     }
     query = query as WebhookListParams | null | undefined;
     return this._client.getAPIList(
       '/webhook_endpoints',
       CursorPage<WebhookEndpoint>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { bearerAuth: true },
@@ -328,7 +135,10 @@ export class Webhooks extends APIResource {
   delete(webhookEndpointID: string, options?: RequestOptions): APIPromise<DeletedWebhookEndpoint> {
     return this._client.delete(
       path`/webhook_endpoints/${webhookEndpointID}`,
-      resolveResourceRequestOptions(options, (options) => ({ ...options, __security: { bearerAuth: true } })),
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        ...options,
+        __security: { bearerAuth: true },
+      })),
     );
   }
 
@@ -348,7 +158,7 @@ export class Webhooks extends APIResource {
   ): APIPromise<WebhookEndpointWithSecret> {
     return this._client.post(
       path`/webhook_endpoints/${webhookEndpointID}/rotate_secret`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -363,7 +173,7 @@ export class Webhooks extends APIResource {
    * ```ts
    * const webhookEndpointTestResult =
    *   await client.webhooks.test('whe_123', {
-   *     event_type: 'batch.completed',
+   *     event_type: 'health.alert.triggered',
    *   });
    * ```
    */
@@ -374,7 +184,7 @@ export class Webhooks extends APIResource {
   ): APIPromise<WebhookEndpointTestResult> {
     return this._client.post(
       path`/webhook_endpoints/${webhookEndpointID}/test`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -1317,6 +1127,92 @@ export namespace FineTuningJobSucceededWebhookEvent {
 }
 
 /**
+ * Sent when a health alert is resolved. Retrieve the notification using `data.id`
+ * and an organization Admin API key.
+ */
+export interface HealthAlertResolvedWebhookEvent {
+  /**
+   * The unique ID of the event.
+   */
+  id: string;
+
+  /**
+   * The Unix timestamp (in seconds) of when the event was created.
+   */
+  created_at: number;
+
+  /**
+   * Event data payload.
+   */
+  data: HealthAlertResolvedWebhookEvent.Data;
+
+  /**
+   * The object of the event. Always `event`.
+   */
+  object: 'event';
+
+  /**
+   * The type of the event. Always `health.alert.resolved`.
+   */
+  type: 'health.alert.resolved';
+}
+
+export namespace HealthAlertResolvedWebhookEvent {
+  /**
+   * Event data payload.
+   */
+  export interface Data {
+    /**
+     * The ID of the immutable health alert notification.
+     */
+    id: string;
+  }
+}
+
+/**
+ * Sent when a health alert is triggered. Retrieve the notification using `data.id`
+ * and an organization Admin API key.
+ */
+export interface HealthAlertTriggeredWebhookEvent {
+  /**
+   * The unique ID of the event.
+   */
+  id: string;
+
+  /**
+   * The Unix timestamp (in seconds) of when the event was created.
+   */
+  created_at: number;
+
+  /**
+   * Event data payload.
+   */
+  data: HealthAlertTriggeredWebhookEvent.Data;
+
+  /**
+   * The object of the event. Always `event`.
+   */
+  object: 'event';
+
+  /**
+   * The type of the event. Always `health.alert.triggered`.
+   */
+  type: 'health.alert.triggered';
+}
+
+export namespace HealthAlertTriggeredWebhookEvent {
+  /**
+   * Event data payload.
+   */
+  export interface Data {
+    /**
+     * The ID of the immutable health alert notification.
+     */
+    id: string;
+  }
+}
+
+/**
  * @deprecated Deprecated: use `live.transport.incoming`. Retained for existing
  * subscriptions during migration; new subscriptions to this event are not allowed.
  * Sent when an incoming API SIP session is available for Live acceptance. The same
@@ -1938,7 +1834,9 @@ export type UnwrapWebhookEvent =
   | SafetyAlertCreatedWebhookEvent
   | SafetyDeactivationIssuedWebhookEvent
   | SafetyOrgAlertCreatedWebhookEvent
-  | SafetyWarningIssuedWebhookEvent;
+  | SafetyWarningIssuedWebhookEvent
+  | HealthAlertResolvedWebhookEvent
+  | HealthAlertTriggeredWebhookEvent;
 
 export interface WebhookEndpoint {
   /**
@@ -2104,6 +2002,8 @@ export interface WebhookCreateParams {
    * The event types that trigger deliveries to this endpoint.
    */
   event_types: Array<
+    | 'health.alert.triggered'
+    | 'health.alert.resolved'
     | 'batch.completed'
     | 'batch.failed'
     | 'batch.expired'
@@ -2149,6 +2049,8 @@ export interface WebhookUpdateParams {
    * The complete set of event types that should trigger deliveries.
    */
   event_types?: Array<
+    | 'health.alert.triggered'
+    | 'health.alert.resolved'
     | 'batch.completed'
     | 'batch.failed'
     | 'batch.expired'
@@ -2209,6 +2111,8 @@ export interface WebhookTestParams {
    * The event type to send as a sample delivery.
    */
   event_type:
+    | 'health.alert.triggered'
+    | 'health.alert.resolved'
     | 'batch.completed'
     | 'batch.failed'
     | 'batch.expired'
@@ -2262,6 +2166,8 @@ export declare namespace Webhooks {
     type FineTuningJobCancelledWebhookEvent as FineTuningJobCancelledWebhookEvent,
     type FineTuningJobFailedWebhookEvent as FineTuningJobFailedWebhookEvent,
     type FineTuningJobSucceededWebhookEvent as FineTuningJobSucceededWebhookEvent,
+    type HealthAlertResolvedWebhookEvent as HealthAlertResolvedWebhookEvent,
+    type HealthAlertTriggeredWebhookEvent as HealthAlertTriggeredWebhookEvent,
     type LiveCallIncomingWebhookEvent as LiveCallIncomingWebhookEvent,
     type LiveTransportConnectedWebhookEvent as LiveTransportConnectedWebhookEvent,
     type LiveTransportIncomingWebhookEvent as LiveTransportIncomingWebhookEvent,

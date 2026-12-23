@@ -1,4 +1,6 @@
 /* oxlint-disable no-await-in-loop -- PCM and silence must be sent sequentially at real-time cadence, not in parallel. */
+import { globalAgent } from 'node:https';
+import { buffer } from 'node:stream/consumers';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type OpenAI from 'openai';
 import { TranscriptGrouper } from 'openai/helpers/live';
@@ -6,6 +8,7 @@ import type { TranscriptSegment, TranscriptSegmentClosedEvent } from 'openai/hel
 import { LiveWS } from 'openai/resources/live/ws';
 import type { LiveWSClientOptions } from 'openai/resources/live/ws';
 import type { ServerEvent } from 'openai/resources/live/live';
+import { streamSpeech } from '../realtime/speech.ts';
 
 const SAMPLE_RATE = 24_000;
 const CHUNK_MS = 40;
@@ -31,18 +34,7 @@ export interface TranscriptDemoResult {
 
 /** Prepare every AI-generated input clip before creating any Live connection. */
 export async function prepareTranscriptDemo(client: OpenAI): Promise<Buffer[]> {
-  return Promise.all(
-    PROMPTS.map(async (input) => {
-      const response = await client.audio.speech.create({
-        model: 'gpt-4o-mini-tts',
-        voice: 'coral',
-        input,
-        instructions: 'Speak naturally and clearly. Pause briefly between sentences.',
-        response_format: 'pcm',
-      });
-      return Buffer.from(await response.arrayBuffer());
-    }),
-  );
+  return Promise.all(PROMPTS.map((input) => buffer(streamSpeech(client, input))));
 }
 
 /**
@@ -84,7 +76,7 @@ export async function runTranscriptDemo(
     throw new Error('Live transcript capture stopped before session startup');
   }
   options.signal?.throwIfAborted();
-  const live = new LiveWS(client, options.websocketOptions);
+  const live = new LiveWS(client, { agent: globalAgent, ...options.websocketOptions });
 
   const abort = new AbortController();
   const signal = options.signal ? AbortSignal.any([abort.signal, options.signal]) : abort.signal;
@@ -172,14 +164,14 @@ export async function runTranscriptDemo(
   };
   live.on('event', onEvent);
   const session: OpenAI.Live.SessionConfig = {
-    model: process.env['OPENAI_LIVE_MODEL'] ?? 'gpt-live-1',
+    model: process.env['OPENAI_LIVE_MODEL'] ?? 'gpt-live-1.1',
     instructions:
       'You are a helpful picnic planner. Listen to the user and use the backend for answers. Brief acknowledgments are fine. When the user interrupts, listen and then answer their updated request.',
     audio: { format: { type: 'audio/pcm', rate: SAMPLE_RATE }, output: { voice: 'marin' } },
     delegation: {
       type: 'responses',
       responses: {
-        model: process.env['OPENAI_LIVE_BACKEND_MODEL'] ?? 'gpt-5.6-sol',
+        model: process.env['OPENAI_LIVE_BACKEND_MODEL'] ?? 'gpt-6.2-sol',
         instructions:
           'For the first picnic request give a detailed five-sentence menu. If the user changes to breakfast, give one short sentence. No tools are needed.',
         max_output_tokens: 500,

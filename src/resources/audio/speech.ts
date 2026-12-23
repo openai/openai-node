@@ -5,13 +5,6 @@ import { APIPromise } from '../../core/api-promise';
 import { buildHeaders } from '../../internal/headers';
 import { RequestOptions } from '../../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Turn audio into text or text into audio.
  */
@@ -33,7 +26,7 @@ export class Speech extends APIResource {
    * ```ts
    * const speech = await client.audio.speech.create({
    *   input: 'input',
-   *   model: 'tts-1',
+   *   model: 'gpt-4o-mini-tts',
    *   voice: 'ash',
    * });
    *
@@ -44,7 +37,7 @@ export class Speech extends APIResource {
   create(body: SpeechCreateParams, options?: RequestOptions): APIPromise<Response> {
     return this._client.post(
       '/audio/speech',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ Accept: 'application/octet-stream' }, options?.headers]),
@@ -72,9 +65,10 @@ export interface SpeechCreateParams {
   input: string;
 
   /**
-   * One of the available
-   * [TTS models](https://developers.openai.com/api/docs/guides/text-to-speech):
-   * `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`, or `gpt-4o-mini-tts-2025-12-15`.
+   * All Speech API models are deprecated and scheduled to shut down on January 6,
+   * 2027. Use `gpt-4o-mini-tts` only for existing integrations. For new
+   * integrations, use `gpt-realtime-2.1-mini` on the
+   * [Realtime API](https://developers.openai.com/api/docs/guides/realtime).
    */
   model: (string & {}) | SpeechModel;
 

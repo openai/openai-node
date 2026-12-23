@@ -11,7 +11,7 @@ const client = new OpenAI({
 describe('resource completions', () => {
   test('create: only required params', async () => {
     const responsePromise = client.chat.completions.create({
-      model: 'gpt-6.2-astra',
+      model: 'gpt-6.2-sol',
       messages: [{ role: 'user', content: 'Say hello in one sentence.' }],
     });
     const rawResponse = await responsePromise.asResponse();
@@ -25,7 +25,7 @@ describe('resource completions', () => {
 
   test('create: required and optional params', async () => {
     await client.chat.completions.create({
-      model: 'gpt-6.2-astra',
+      model: 'gpt-6.2-sol',
       messages: [
         {
           role: 'user',

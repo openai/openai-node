@@ -27,6 +27,7 @@ export {
   type AgentSendSubagentInputCallItem,
   type AgentSession,
   type AgentSessionAssistantMessage,
+  type AgentSessionBudgetConsumedPercentageEvent,
   type AgentSessionBudgetReachedEvent,
   type AgentSessionCreatedEvent,
   type AgentSessionDeleted,
@@ -41,6 +42,9 @@ export {
   type AgentSessionEnvironmentSuspendedEvent,
   type AgentSessionErrorEvent,
   type AgentSessionEvent,
+  type AgentSessionExpiration,
+  type AgentSessionExpirationParam,
+  type AgentSessionExpiredEvent,
   type AgentSessionFailedEvent,
   type AgentSessionIdleEvent,
   type AgentSessionInProgressEvent,
@@ -138,6 +142,23 @@ export {
   type EnvironmentListParams,
   type EnvironmentInfosPage,
 } from './environments/index';
+export {
+  HistoryStores,
+  type HistoryStore,
+  type HistoryStoreDeleted,
+  type HistoryStoreCreateParams,
+  type HistoryStoreUpdateParams,
+  type HistoryStoreListParams,
+  type HistoryStoresPage,
+} from './history-stores/index';
+export {
+  MemoryStores,
+  type MemoryStore,
+  type MemoryStoreCreateParams,
+  type MemoryStoreUpdateParams,
+  type MemoryStoreListParams,
+  type MemoryStoresPage,
+} from './memory-stores/index';
 export {
   Sessions,
   type SessionCreateParams,

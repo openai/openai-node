@@ -1,16 +1,10 @@
 // File generated from our OpenAPI spec by Castiron. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../../../../core/resource';
+import * as ProjectsAPI from '../projects';
 import { APIPromise } from '../../../../../core/api-promise';
 import { RequestOptions } from '../../../../../internal/request-options';
 import { path } from '../../../../../internal/utils/path';
-
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
 
 export class APIKeys extends APIResource {
   /**
@@ -33,7 +27,7 @@ export class APIKeys extends APIResource {
     const { project_id, ...body } = params;
     return this._client.post(
       path`/organization/projects/${project_id}/service_accounts/${serviceAccountID}/api_keys`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -73,6 +67,11 @@ export interface APIKeyCreateResponse {
    * expire.
    */
   expires_at?: number | null;
+
+  /**
+   * The hard spend limit for this API key, or null if no limit is configured.
+   */
+  spend_limit?: ProjectsAPI.ProjectAPIKeySpendLimit | null;
 }
 
 export interface APIKeyCreateParams {
@@ -95,6 +94,34 @@ export interface APIKeyCreateParams {
    * Body param: API key scopes.
    */
   scopes?: Array<string>;
+
+  /**
+   * Body param: The monthly hard spend limit for the new API key.
+   */
+  spend_limit?: APIKeyCreateParams.SpendLimit | null;
+}
+
+export namespace APIKeyCreateParams {
+  /**
+   * The monthly hard spend limit for the new API key.
+   */
+  export interface SpendLimit {
+    /**
+     * The currency for the threshold amount. Currently, only `USD` is supported.
+     */
+    currency: 'USD';
+
+    /**
+     * The time interval for evaluating spend against the threshold. Currently, only
+     * `month` is supported.
+     */
+    interval: 'month';
+
+    /**
+     * The monthly hard spend limit amount, in USD cents.
+     */
+    threshold_amount: number;
+  }
 }
 
 export declare namespace APIKeys {

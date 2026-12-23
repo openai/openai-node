@@ -74,13 +74,24 @@ $ pnpm build
 
 This will install all the required dependencies and build output files to `dist/`.
 
+Run `pnpm exec tsc` and `pnpm --dir scripts/typescript-7 typecheck` to check the
+same project with TypeScript 6 and 7. The build and test tools use the TypeScript
+6 compiler API. A separate workspace keeps TypeScript 7 from replacing the root
+`tsc` executable.
+
+Run one-off TypeScript tools directly with the Node.js version in `.nvmrc`. Use
+`.mts` for ES modules, `.cts` for CommonJS, and explicit extensions for local imports.
+Node strips types without checking them. After building, run
+`pnpm exec tsc -p tsconfig.scripts.json` to check the tools and packed SDK fixtures.
+Run `pnpm exec tsc -p tsconfig.git-install.json` to check the build path for Git installs on older Node 22 releases.
+
 ## Modifying/Adding code
 
 Look up the repository-relative path in the [Castiron generated-file inventory](../scripts/castiron/generated-files.json). To [report a bug](#contribution-policy), include the SDK version, affected call, and a small, sanitized reproduction.
 
 - **Incorrect API field.** If the API schema gives a field the wrong type or marks it required incorrectly, fix the schema and regenerate the SDK.
 - **Incorrect generated code.** If the schema is correct but the SDK exposes the wrong type or sends the wrong value, fix the generation configuration or compiler and regenerate. Verify the fix with a regression test that calls the public SDK.
-- **Handwritten helper or example.** Keep SDK-specific extensions in handwritten files and test them directly. For instance, [polling.ts](../src/lib/polling.ts) is handwritten. The [examples directory](../examples/) contains handwritten examples.
+- **Handwritten helper or example.** Keep SDK-specific extensions in handwritten files and test them directly. For instance, [polling.ts](../src/lib/polling.ts) is handwritten. The [examples directory](../examples/) contains handwritten examples, which use live end-to-end tests.
 
 Regeneration replaces owned files, including generated tests, docs, and workflows, and removes retired paths. Review the output and inventory together. Resolve ownership collisions before regenerating. Never hand-edit generated output or its inventory. Maintainers enforce this policy in code review.
 
@@ -127,19 +138,12 @@ vulnerability details in public GitHub issues or pull requests.
 
 ## Adding and running examples
 
-All files in the `examples/` directory are not modified by the generator and can be freely edited or added to.
-
-```ts
-// add an example to examples/<category>/<your-example>.ts
-
-#!/usr/bin/env -S npm run tsn -- -T
-…
-```
+Examples are handwritten. Each directory owns a README, package manifest, and execution commands. Follow the [example policy](../examples/README.md) for shared static checks and live end-to-end tests.
 
 ```sh
-$ chmod +x examples/<category>/<your-example>.ts
-# run the example against your api
-$ npm run tsn -- -T examples/<category>/<your-example>.ts
+pnpm --dir examples/chat-completions run demo
+pnpm --dir examples/chat-completions test:live
+pnpm examples:typecheck
 ```
 
 ## Using the repository from source
@@ -171,8 +175,9 @@ The mock server uses [the OpenAI Steady fork](https://github.com/openai-oss-fork
 `scripts/steady/manifest.json` is the single source of dependency pins: the
 Steady Git commit and source digest, plus the Deno version and runtime checksums. `./scripts/steady/install` fetches that source, verifies the runtime,
 and caches dependencies using the fork's frozen Deno lockfile. It requires
-Git, Node.js, curl 7.71.0 or newer, unzip, and sha256sum or shasum. The installation supports
-macOS and Linux on x64/ARM64, and Windows x64 through Git Bash.
+Git, Node.js, curl 7.71.0 or newer, and sha256sum or shasum. On macOS and Linux
+(x64/ARM64), install `unzip`. On Windows x64, use Git Bash. Steady uses the system
+`tar.exe` when `unzip` is unavailable.
 
 The runtime download retries failures up to three times, with a 60-second retry
 window, a 15-second connection timeout, and a 15-second stall timeout. Progressing
@@ -182,13 +187,13 @@ active transfer.
 `./scripts/run-steady` verifies the local source and runtime, then runs without
 downloading dependencies. Pass a local OpenAPI specification path. To update
 Steady, review the fork commit and run
-`node scripts/steady/update.cjs <full-commit-sha>`. This updates the manifest
+`node scripts/steady/update.mts <full-commit-sha>`. This updates the manifest
 with the commit and its source digest; no launcher or test edits are needed.
 Then run `./scripts/steady/install`. Review the release checksums when changing Deno.
-Run `node scripts/steady/test.cjs` to check the download retries,
+Run `node scripts/steady/test.mts` to check the download retries,
 installation, integrity checks, and mock-server lifecycle. These tests require
 OpenSSL to create temporary certificates for their local HTTPS download fixtures.
-Run just the download regressions with `node scripts/steady/download.test.cjs`.
+Run just the download regressions with `node scripts/steady/download.test.mts`.
 
 This checkout owns `scripts/steady/.cache`. Source and dependency entries are
 keyed by the Steady revision; the runtime and dependencies also include the Deno
@@ -198,13 +203,13 @@ the command exits, including running Windows executables. The current pins are
 retained; changing the manifest makes the previous entries eligible for expiry.
 Cleanup runs on the next install or launch, without background work.
 
-The test suite is split between handwritten unit tests, which run with Vitest,
-and generated API-resource tests, which remain on Jest. Generated tests have a
-generator comment at the top of the file and primarily
-live in `tests/api-resources/`; a few generated client tests also live directly
-under `tests/`. Handwritten tests live in `tests/lib/`, `tests/helpers/`,
-`tests/auth/`, and the remaining unmarked test files. The existing Jest-based
-live and ecosystem fixtures also retain their own runners.
+Vitest runs the handwritten, generated, and live SDK tests in separate suites.
+The regular test command runs the handwritten tests first, then the generated
+tests listed by path in `scripts/generated-test-patterns.json`. Only the
+generated suite uses the Steady mock server. Live Bedrock tests require
+explicit opt-in and run separately with `pnpm test:live:bedrock`.
+The Node consumer fixtures under `ecosystem-tests/` still use Jest to check
+compatibility with applications that use Jest.
 
 ```sh
 $ ./scripts/test       # Complete regular test suite; canonical repository entrypoint
@@ -213,9 +218,10 @@ $ pnpm test:unit       # Handwritten, isolated SDK behavior; no mock server
 $ pnpm test:generated  # Generated API-resource and client tests
 ```
 
-Pass a handwritten or generated test path to the full-suite command to run only
-its corresponding runner, for example `./scripts/test tests/lib/parser.test.ts`
-or `./scripts/test tests/api-resources/models.test.ts`.
+Pass one or more test paths to select files from either suite. For example,
+`./scripts/test tests/lib/parser.test.ts tests/api-resources/models.test.ts`
+runs one handwritten file and one generated file. Both suites accept Vitest
+options such as `-t` and `--maxWorkers`.
 
 The generated portion of the full and generated suites automatically
 starts a [Steady mock server](https://github.com/openai-oss-forks/steady) against the
@@ -260,6 +266,32 @@ measurements. Compare medians and tail latency only between runs with the same
 Node.js version, CPU or runner class, SDK revision, fixture sizes, and background
 load. Shared CI runners are useful for collecting trends but are too variable for
 blocking performance thresholds.
+
+### Packed SDK measurements
+
+Build first so the benchmark sees your latest changes. On Linux or macOS with
+`tar` installed, run the following from the repository root.
+
+```sh
+pnpm build
+node scripts/benchmark-package.mts
+```
+
+The script packs `dist` with npm and extracts it into a temporary consumer
+without optional peers. It records the archive size, unpacked file bytes, file
+count and filesystem blocks allocated to files. For comparisons across filesystems,
+it also estimates disk usage by rounding each file up to a 4 KiB block.
+
+After one warmup per format, each of 11 rounds launches fresh CommonJS and ESM
+consumers in alternating order. Timings exclude process startup and cover module
+loading, client construction and the first Responses request with in-memory
+fetch. Heap and RSS deltas compare post-GC measurements before loading and after
+the request. The per-client estimate uses 1,000 additional live clients.
+
+`benchmark-package.json` contains the measurements, medians and machine details.
+CI uploads it for each supported Node.js line. The scheduled and manual workflow
+includes it with the Vitest results. Use the same runtime and runner for comparisons.
+The measurements have no pass/fail thresholds.
 
 ## Linting and formatting
 
@@ -310,7 +342,8 @@ tests, benchmarks, credential-free ecosystem job, and Windows build to succeed.
 
 | Checks                                                             | PR             | Merge queue   | Push to `main`    | Release PR     | npm publication                             |
 | ------------------------------------------------------------------ | -------------- | ------------- | ----------------- | -------------- | ------------------------------------------- |
-| CI lint, build, Node.js tests, packed-package tests, benchmarks    | Runs¹          | Runs          | Runs              | Runs¹          | CI gate                                     |
+| Lint and type checks with TypeScript 6 and 7                       | Runs¹          | Runs          | Runs              | Runs¹          | CI gate                                     |
+| Build, Node.js tests, packed-package tests, benchmarks             | Runs¹          | Runs          | Runs              | Runs¹          | CI gate                                     |
 | Windows contributor bootstrap and SDK build                        | Runs¹          | Runs          | Runs              | Runs¹          | CI gate                                     |
 | Credential-free ecosystem startup/import and compatibility checks  | Runs           | Runs          | Runs              | Runs           | CI gate                                     |
 | Live examples and live ecosystem tests                             | Skipped        | Skipped       | Runs²             | Skipped        | CI gate²                                    |

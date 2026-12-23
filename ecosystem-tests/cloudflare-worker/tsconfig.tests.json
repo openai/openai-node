@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["vitest.config.ts", "tests/*.ts", "tests/*.mts"],
+  "compilerOptions": {
+    "types": ["@cloudflare/workers-types", "node"],
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true
+  }
+}

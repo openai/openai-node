@@ -1,5 +1,8 @@
 packages:
   - examples
+  - examples/**
+  # Keep TypeScript 7's tsc off the root PATH. ts-node and tsc-multi need the TypeScript 6 API.
+  - scripts/typescript-7
   - '!ecosystem-tests/**'
 
 scriptShell: bash
@@ -38,8 +41,5 @@ overrides:
   'qs@<6.16.0': 6.16.0
 
 allowBuilds:
-  # Jest's watcher uses optional platform binaries; source builds are unnecessary.
-  '@parcel/watcher': false
   '@swc/core': true
   sharp: false
-  unrs-resolver: false

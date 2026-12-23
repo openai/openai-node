@@ -10,6 +10,64 @@ function createLogger() {
 }
 
 describe('response debug logging', () => {
+  test('skips response header scans and debug URL reads at warn level', async () => {
+    const response = Response.json({ ok: true });
+    const entries = vi.spyOn(response.headers, 'entries');
+    const url = vi.spyOn(response, 'url', 'get');
+    const client = new OpenAI({
+      apiKey: 'synthetic-api-key',
+      logLevel: 'warn',
+      fetch: async () => response,
+    });
+
+    expect(await client.get('/example').asResponse()).toBe(response);
+    expect(entries).not.toHaveBeenCalled();
+    expect(url).not.toHaveBeenCalled();
+  });
+
+  test.each(['req_original', '', null])(
+    'keeps the original request ID %j when retry cancellation enables logging',
+    async (originalID) => {
+      const logger = createLogger();
+      let attempts = 0;
+      const client = new OpenAI({
+        apiKey: 'synthetic-api-key',
+        logLevel: 'warn',
+        logger,
+        maxRetries: 1,
+        fetch: async () => {
+          attempts += 1;
+          if (attempts > 1) {
+            return Response.json({ ok: true });
+          }
+          const response = new Response(
+            new ReadableStream({
+              cancel() {
+                response.headers.set('x-request-id', 'req_changed');
+                client.logLevel = 'info';
+              },
+            }),
+            { status: 503, headers: { 'retry-after-ms': '1' } },
+          );
+          if (originalID !== null) {
+            response.headers.set('x-request-id', originalID);
+          }
+          return response;
+        },
+      });
+
+      expect(await client.get('/example')).toEqual({ ok: true });
+      expect(attempts).toBe(2);
+      const retry = logger.info.mock.calls[0]?.[0];
+      expect(retry).toContain('retrying');
+      if (originalID === null) {
+        expect(retry).not.toContain('x-request-id');
+      } else {
+        expect(retry).toContain(`x-request-id: ${JSON.stringify(originalID)}`);
+      }
+    },
+  );
+
   test.each([null, false, 0, '', 'synthetic-secret', [0, false, null], { value: 'synthetic-secret' }])(
     'summarizes JSON response %j without changing its value',
     async (body) => {

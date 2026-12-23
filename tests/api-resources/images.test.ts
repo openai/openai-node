@@ -35,9 +35,9 @@ describe('resource images', () => {
 
   test('edit: only required params', async () => {
     const responsePromise = client.images.edit({
-      image: await toFile(Buffer.from('Example data'), 'README.md'),
       prompt: 'Add a watercolor effect to this image',
       model: 'gpt-image-2.6-flare',
+      previous_request_id: 'req_123',
       quality: 'high',
       size: '1024x1024',
     });
@@ -52,24 +52,29 @@ describe('resource images', () => {
 
   test('edit: required and optional params', async () => {
     await client.images.edit({
-      image: await toFile(Buffer.from('Example data'), 'README.md'),
       prompt: 'Add a watercolor effect to this image',
       model: 'gpt-image-2.6-flare',
+      previous_request_id: 'req_123',
       quality: 'high',
       size: '1024x1024',
       background: 'transparent',
       complexity: 'low',
+      encrypted_edit_state: 'encrypted_edit_state',
       frame_count: 2,
       frame_duration_ms: 20,
+      image: await toFile(Buffer.from('Example data'), 'README.md'),
+      images: [{ file_id: 'file-abc123', image_url: 'https://example.com/source-image.png' }],
       input_fidelity: 'high',
       markup: await toFile(Buffer.from('Example data'), 'README.md'),
       mask: await toFile(Buffer.from('Example data'), 'README.md'),
+      moderation: 'auto',
       n: 1,
       output_compression: 100,
       output_format: 'png',
       partial_images: 1,
       response_format: 'url',
       safety_identifier: 'user-1234',
+      store: true,
       stream: false,
       svg: {
         model: 'x',

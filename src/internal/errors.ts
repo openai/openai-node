@@ -1,3 +1,8 @@
+// JSON parsers can include credentials or model output in the original error and its cause.
+export function redactedSyntaxError(message: string): SyntaxError {
+  return new SyntaxError(message);
+}
+
 export function isAbortError(err: unknown) {
   return (
     typeof err === 'object' &&

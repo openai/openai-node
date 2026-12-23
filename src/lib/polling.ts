@@ -7,7 +7,8 @@ import { sleep } from '../internal/utils/sleep';
 
 type PollOptions = RequestOptions & { pollIntervalMs?: number };
 
-function sleepUntilAborted(milliseconds: number, signal: AbortSignal): Promise<void> {
+/** @internal */
+export function sleepUntilAborted(milliseconds: number, signal: AbortSignal): Promise<void> {
   // oxlint-disable-next-line promise/avoid-new -- Timer and abort callbacks need a portable Promise bridge.
   return new Promise((resolve, reject) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -93,7 +94,8 @@ function sleepUntilAborted(milliseconds: number, signal: AbortSignal): Promise<v
 /**
  * Repeatedly retrieves a lifecycle resource using the existing polling-helper
  * headers. Intermediate states wait for the explicit interval (including zero),
- * the server interval, or five-second default; terminal states return the same parsed object.
+ * a server interval in the timer range (0 through 2,147,483,647 ms), or the
+ * five-second default. Terminal states return the same parsed object.
  * The caller's signal interrupts intermediate waits, unknown states retry
  * immediately, and retrieval errors propagate unchanged.
  *
@@ -129,7 +131,7 @@ export async function pollWithResponse<T extends { status: string }>(
         if (headerInterval) {
           // oxlint-disable-next-line radix -- Preserve the existing decimal and hexadecimal header parsing.
           const headerIntervalMs = Number.parseInt(headerInterval);
-          if (!Number.isNaN(headerIntervalMs)) {
+          if (headerIntervalMs >= 0 && headerIntervalMs <= 2_147_483_647) {
             sleepInterval = headerIntervalMs;
           }
         }

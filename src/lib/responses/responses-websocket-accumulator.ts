@@ -9,6 +9,7 @@ import {
 } from '../../internal/responses/response-accumulator';
 import { hasOwn } from '../../internal/utils';
 import { isObj } from '../../internal/utils/values';
+import { outputItemTypes } from '../../resources/responses/_output-item-types';
 import type { Response, ResponseOutputItem } from '../../resources/responses/responses';
 import type { ResponsesWebSocketEvent } from './responses-websocket-lane';
 
@@ -72,39 +73,6 @@ interface PartialRecord {
   content: Map<number, ObservedFields>;
   commands?: Map<number, ObservedFields>;
 }
-
-// Keep the raw boundary aligned with the generated discriminants. Future wire
-// items still belong to the raw lane and authoritative terminal event.
-const outputItemTypes = {
-  message: true,
-  file_search_call: true,
-  function_call: true,
-  function_call_output: true,
-  web_search_call: true,
-  computer_call: true,
-  computer_call_output: true,
-  reasoning: true,
-  program: true,
-  program_output: true,
-  tool_search_call: true,
-  tool_search_output: true,
-  additional_tools: true,
-  compaction: true,
-  image_generation_call: true,
-  code_interpreter_call: true,
-  local_shell_call: true,
-  local_shell_call_output: true,
-  shell_call: true,
-  shell_call_output: true,
-  apply_patch_call: true,
-  apply_patch_call_output: true,
-  mcp_call: true,
-  mcp_list_tools: true,
-  mcp_approval_request: true,
-  mcp_approval_response: true,
-  custom_tool_call: true,
-  custom_tool_call_output: true,
-} satisfies Record<ResponseOutputItem['type'], true>;
 
 /** Provisional output is never substituted for a completed, failed, or incomplete response. */
 export type ResponsesWebSocketAccumulatorState =

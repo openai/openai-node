@@ -3,17 +3,17 @@
 Run one command from the SDK source root on an Apple-silicon Mac:
 
 ```sh
-python3 examples/computer-desktop/guest/setup.py --runtime-dir /private/tmp/desktop-$UID
+node examples/computer-desktop/guest/setup.ts --runtime-dir /private/tmp/desktop-$UID
 ```
 
 Setup finds vfkit and xorriso on your PATH. It downloads the fixed Debian DVD
-and two packages, checks their pinned hashes, and builds the guest.
+two packages, and Node.js 24.23.0, checks their pinned hashes, and builds the guest.
 It needs no SDK install or API key. It creates a new private runtime directory
 and makes its installed guest disk read-only.
 
 ## Before the first run
 
-Use Python 3.10 or later on macOS with Virtualization.framework access. The
+Use Node.js 24 on macOS with Virtualization.framework access. The
 tested tools are vfkit 0.6.2 and xorriso 1.5.8.pl02. Setup requires a valid
 macOS code signature on vfkit. Obtain trusted builds from the upstream
 [vfkit project](https://github.com/crc-org/vfkit) and
@@ -24,7 +24,7 @@ source; its Makefile signs the executable with the virtualization entitlement.
 Put both executables on PATH, or pass their absolute paths:
 
 ```sh
-python3 examples/computer-desktop/guest/setup.py \
+node examples/computer-desktop/guest/setup.ts \
   --runtime-dir /private/tmp/desktop-$UID \
   --vfkit /absolute/path/to/vfkit --xorriso /absolute/path/to/xorriso
 ```
@@ -57,24 +57,46 @@ The supplied directory needs these inputs at these paths:
 ```text
 media/
   debian-12.13.0-arm64-DVD-1.iso
+  node-v24.23.0-linux-arm64.tar.xz
   extra/xdotool_3.20160805.1-5_arm64.deb
   extra/xvfb_21.1.7-3+deb12u11_arm64.deb
 ```
 
 ```sh
-python3 examples/computer-desktop/guest/setup.py \
+node examples/computer-desktop/guest/setup.ts \
   --runtime-dir /private/tmp/desktop-$UID --media-dir /absolute/path/to/media
 ```
 
 This mode reads those originals and leaves them unchanged. You can combine it
 with the two executable overrides above.
 
+To run the offline setup regression on an Apple-silicon Mac, put vfkit and
+xorriso on your PATH and run this command from the SDK source root with the
+media directory described above.
+
+```sh
+DESKTOP_MEDIA_DIR=/absolute/path/to/media \
+  node --test --test-name-pattern='offline VM setup' examples/computer-desktop/live.test.ts
+```
+
+The test checks rejection of a corrupt Node archive, then runs setup with valid
+media and removes its temporary input archive as extraction starts. At the
+verified-media checkpoint it cancels provisioning, compares the staged
+executable with the pinned archive member, and removes its temporary runtimes.
+
+The guest runs TypeScript directly with a pinned Node.js 24.23.0 binary. Setup
+verifies the archive against the [official Node checksums](https://nodejs.org/dist/v24.23.0/SHASUMS256.txt)
+before extracting that one executable. The container uses the x64 build and the
+Mac VM uses the ARM64 build. Neither guest installs packages or downloads code
+at runtime. Python is no longer required by the setup or guest programs.
+
 ## Reuse and readiness
 
 Run the same setup command again to validate a completed runtime. If it matches
 this recipe, setup exits without downloading, rebuilding, or touching active
 runs. A legacy directory, incomplete build, changed recipe or changed disk is
-refused and preserved. Use a new runtime path after a failed build; never retry
+refused and preserved. Runtimes built with the previous Python recipe must be rebuilt
+in a fresh directory. Use a new runtime path after a failed build; never retry
 installation into that disk.
 
 Installation has a 15-minute limit and stops after 180 seconds without disk
@@ -83,12 +105,11 @@ guest has no NIC or host directory shares. Its root disk stays read-only; each
 SDK run gets a fresh EFI store, temporary guest filesystems and a private Unix
 socket. No passwordless network service is exposed.
 
-A completed installation still needs a native action check. Follow the
-[desktop example's no-key exercise](../exercise.mjs). Run it from the repository root:
-Install `openai` and `pngjs@7.0.0` in `examples/node_modules` first.
+A completed installation still needs a live action check. Set OPENAI_API_KEY
+and OPENAI_MODEL, then run the [desktop example](../README.md):
 
 ```sh
-node examples/computer-desktop/exercise.mjs --runtime-dir /private/tmp/desktop-$UID
+pnpm --dir examples/computer-desktop start --runtime-dir /private/tmp/desktop-$UID
 ```
 
 It uses the same runtime
@@ -102,7 +123,7 @@ runtime.
 On an x86-64 Linux host with local Docker, select the container backend:
 
 ```sh
-python3 examples/computer-desktop/guest/setup.py \
+node examples/computer-desktop/guest/setup.ts \
   --backend container --runtime-dir /tmp/desktop-$UID
 ```
 
@@ -111,7 +132,7 @@ real screenshots and input. A container shares the host kernel and Docker
 daemon; it does not provide the Mac VM's isolation. Do not use this fixture
 with secrets or untrusted third-party sites. Mac VM setup remains the default.
 
-You need Python 3.10 or later, x86-64 Linux, and a locally installed Docker
+You need Node.js 24, x86-64 Linux, and a locally installed Docker
 daemon available through `/var/run/docker.sock`. Your user must already be
 able to access that socket. Setup does not install host packages, change
 daemon policies or start services. Clear Docker context, config, TLS and
@@ -122,14 +143,14 @@ Setup builds locally from a pinned Playwright base plus signed Ubuntu desktop
 packages from the current Ubuntu archive. Separate fresh builds can resolve
 different package versions. Setup records and fixes the resulting local image
 ID for that runtime; it does not claim reproducible builds across machines.
-It copies only the fixed guest fixture and its Dockerfile to a
+It copies only the fixed TypeScript guest fixture, pinned Node runtime, and Dockerfile to a
 private allowlisted context. SDK source, host home files, keys, and credentials
 never enter the build or runtime container. The immutable local image ID and
 fixture recipe go in `setup.json`. Rerun the same command to validate them.
-Run the [no-key exercise](../exercise.mjs) with this runtime path:
+Run the [live desktop sample](../README.md) with this runtime path:
 
 ```sh
-node examples/computer-desktop/exercise.mjs --runtime-dir /tmp/desktop-$UID
+pnpm --dir examples/computer-desktop start --runtime-dir /tmp/desktop-$UID
 ```
 
 Each SDK owner creates one container with no network, published ports, host
@@ -147,7 +168,7 @@ receipt under `runs/<id>/`. Once the local daemon is available, reconcile and
 remove that one run explicitly:
 
 ```sh
-python3 examples/computer-desktop/container_runtime.py remove \
+node examples/computer-desktop/container-runtime.ts remove \
   --runtime-dir /tmp/desktop-$UID --id <id-from-runs>
 ```
 
@@ -161,3 +182,14 @@ finish later. Cleanup keeps that receipt until it can positively reconcile the
 original container. A mismatched or incomplete runtime is preserved; choose a new
 path instead of rebuilding into it. QEMU, ARM Linux and Docker Desktop have
 not been validated by this backend.
+
+## Package commands
+
+Run from this directory after installing and building at the repository root.
+
+| Command              | Program               |
+| -------------------- | --------------------- |
+| `pnpm run setup`     | `setup.ts`            |
+| `pnpm run test:live` | Live end-to-end suite |
+
+Type checking, linting, and formatting use the shared repository configuration.

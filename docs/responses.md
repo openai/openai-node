@@ -9,7 +9,7 @@ import OpenAI from 'openai';
 const client = new OpenAI();
 
 const response = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   instructions: 'Answer clearly and briefly.',
   input: 'What makes a promise settle?',
 });
@@ -26,13 +26,13 @@ Pass `previous_response_id` when the API should use a previous response as conte
 
 ```ts
 const first = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   instructions: 'Answer clearly and briefly.',
   input: 'What is a JavaScript promise?',
 });
 
 const next = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   instructions: 'Answer clearly and briefly.',
   previous_response_id: first.id,
   input: 'How does that differ from an async function?',
@@ -57,17 +57,57 @@ import type { ResponseInputItem } from 'openai/resources/responses/responses';
 const client = new OpenAI();
 const input: ResponseInputItem[] = [{ role: 'user', content: 'Write a short Python prime checker.' }];
 
-const first = await client.responses.create({ model: 'gpt-5.5', input });
+const first = await client.responses.create({ model: 'gpt-6.2-sol', input });
 
 input.push(...toResponseInputItems(first.output));
 input.push({ role: 'user', content: 'Add type hints.' });
 
-const next = await client.responses.create({ model: 'gpt-5.5', input });
+const next = await client.responses.create({ model: 'gpt-6.2-sol', input });
 console.log(next.output_text);
 ```
 
 `toResponseInputItems()` normalizes replayable response output into valid input items while preserving their order. See
 the [manual conversation state example](../examples/responses/manual-conversation-state.ts).
+
+### Continue after compaction
+
+Keep the full compacted history in order, including `configuration_update` items that change the available tools.
+Use the converted history as the next input without setting `previous_response_id`.
+
+```ts
+const model = 'gpt-6.2-sol';
+const compacted = await client.responses.compact({ model, previous_response_id: first.id });
+const history = toResponseInputItems(compacted.output);
+if (history.length !== compacted.output.length) {
+  throw new Error('Some compacted items need their original input.');
+}
+await client.responses.create({ model, input: [...history, { role: 'user', content: 'Continue.' }] });
+```
+
+For `client.beta.responses`, check for beta-only agent items before using the same helper. They require their
+original inputs. Stop if any item cannot be replayed so the next request never sends partial history.
+
+```ts
+const beta = await client.beta.responses.compact({ model, previous_response_id: first.id });
+const items = beta.output.map((item) => {
+  if (
+    item.type === 'agent_message' ||
+    item.type === 'multi_agent_call' ||
+    item.type === 'multi_agent_call_output'
+  ) {
+    throw new Error('Use the original agent inputs.');
+  }
+  return item;
+});
+const betaHistory = toResponseInputItems(items);
+if (betaHistory.length !== items.length) {
+  throw new Error('Some compacted items need their original input.');
+}
+await client.beta.responses.create({
+  model,
+  input: [...betaHistory, { role: 'user', content: 'Continue.' }],
+});
+```
 
 ## Background responses
 
@@ -76,7 +116,7 @@ check its status or retrieve its output later:
 
 ```ts
 const started = await client.responses.create({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'Analyze the supplied requirements and propose an implementation.',
   background: true,
 });
@@ -148,7 +188,7 @@ socket.on('event', (event) => {
 
 socket.send({
   type: 'response.create',
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'Explain the difference between SSE and WebSockets.',
 });
 ```

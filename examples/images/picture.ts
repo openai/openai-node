@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +22,7 @@ async function main() {
 
 async function createImage() {
   const response = await openai.images.generate({
-    model: 'gpt-image-2',
+    model: 'gpt-image-2.6-flare',
     prompt: 'An astronaut lounging in a tropical resort in space, pixel art',
     size: '1024x1024',
   });
@@ -39,7 +39,7 @@ async function createImageEdit(imageFiles: string[]) {
   );
 
   const response = await openai.images.edit({
-    model: 'gpt-image-2',
+    model: 'gpt-image-2.6-flare',
     image: images,
     prompt: 'Create a lovely gift basket with the items from the input images',
   });

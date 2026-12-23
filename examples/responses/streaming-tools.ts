@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import { OpenAI } from 'openai';
 import { zodResponsesFunction } from 'openai/helpers/zod';
@@ -34,23 +34,27 @@ const Query = z.object({
 });
 
 async function main() {
-  const client = new OpenAI();
+  const client = new OpenAI({ maxRetries: 0 });
 
   const tool = zodResponsesFunction({ name: 'query', parameters: Query });
 
   const stream = client.responses.stream({
-    model: 'gpt-4o-2024-08-06',
+    model: 'gpt-6.2-sol',
     input: 'look up all my orders in november of last year that were fulfilled but not delivered on time',
     tools: [tool],
   });
 
+  let completed = false;
   for await (const event of stream) {
+    if (event.type === 'response.completed') {
+      completed = true;
+    }
     console.dir(event, { depth: 10 });
   }
 
-  const result = await stream.finalResponse();
-  if (result.status !== 'completed') {
-    console.error(`Response ended with status ${result.status ?? 'unknown'}.`);
+  const { status, error, incomplete_details: incomplete } = await stream.finalResponse();
+  if (!completed || (status !== undefined && status !== 'completed') || error || incomplete) {
+    console.error('The stream ended without a successful response.');
     process.exitCode = 1;
   }
 }

@@ -56,7 +56,10 @@ const nodeVersionPolicyPath = require('node:path');
 
   const packageJSON = readJSON<PackageMetadata>('package.json');
   const ci = read('.github/workflows/ci.yml');
-  const repositoryNodeVersion = read('.nvmrc').trim();
+  const repositoryNodeMajor = required(
+    /^([1-9]\d*)(?:\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))?$/.exec(read('.nvmrc').trim())?.[1],
+    '.nvmrc must contain a Node.js major or an exact release',
+  );
   const readme = read('README.md');
   const contributing = read('.github/CONTRIBUTING.md');
   const policyDocument = read('NODE_VERSION_POLICY.md');
@@ -143,12 +146,12 @@ const nodeVersionPolicyPath = require('node:path');
 
   assert.equal(
     required(policyRecommended[0], 'Policy is missing its recommended line').major,
-    repositoryNodeVersion,
+    repositoryNodeMajor,
     '.nvmrc must match the recommended policy line',
   );
   assert.equal(
     required(policySupported[policySupported.length - 1], 'Policy has no supported Node.js lines'),
-    repositoryNodeVersion,
+    repositoryNodeMajor,
     'The recommended Node.js line must be the newest supported line',
   );
 

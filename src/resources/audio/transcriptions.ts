@@ -9,13 +9,6 @@ import { type Uploadable } from '../../core/uploads';
 import { RequestOptions } from '../../internal/request-options';
 import { multipartFormRequestOptions } from '../../internal/uploads';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
@@ -28,7 +21,10 @@ function withBodyFinalization<T extends RequestOptions>(
  */
 export class Transcriptions extends APIResource {
   /**
-   * Transcribes audio into the input language.
+   * Transcribes audio into the input language. Use `gpt-transcribe` for files. The
+   * legacy models used for diarization and timestamp examples are scheduled to
+   * [shut down on February 26, 2027](https://developers.openai.com/api/docs/deprecations).
+   * These formats require the indicated legacy models.
    *
    * Returns a transcription object in `json`, `diarized_json`, or `verbose_json`
    * format, plain text in `text`, `srt`, or `vtt` format, or a stream of transcript
@@ -70,7 +66,7 @@ export class Transcriptions extends APIResource {
   ): APIPromise<TranscriptionCreateResponse | string | Stream<TranscriptionStreamEvent>> {
     return this._client.post(
       '/audio/transcriptions',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         multipartFormRequestOptions(
           withBodyFinalization(
             ((request) => ({ ...request, __metadata: { model: body.model } }))({
@@ -105,9 +101,9 @@ export interface Transcription {
   languages?: Array<TranscriptionLanguage>;
 
   /**
-   * The log probabilities of the tokens in the transcription. Only returned with the
-   * models `gpt-4o-transcribe` and `gpt-4o-mini-transcribe` if `logprobs` is added
-   * to the `include` array.
+   * Token log probabilities for the transcription. Returned when `include` contains
+   * `logprobs` with `response_format=json` on `gpt-transcribe` or a supported legacy
+   * transcription model.
    */
   logprobs?: Array<Transcription.Logprob>;
 
@@ -691,10 +687,11 @@ export interface TranscriptionCreateParamsBase<
   file: Uploadable;
 
   /**
-   * ID of the model to use. The options are `gpt-transcribe`, `gpt-4o-transcribe`,
-   * `gpt-4o-mini-transcribe`, `gpt-4o-mini-transcribe-2025-12-15`, `whisper-1`
-   * (which is powered by our open source Whisper V2 model), and
-   * `gpt-4o-transcribe-diarize`.
+   * Use `gpt-transcribe` for
+   * [file transcription](https://developers.openai.com/api/docs/guides/transcription).
+   * For speaker labels, `gpt-4o-transcribe-diarize` requires `diarized_json`. For
+   * word or segment timestamps, `whisper-1` requires `verbose_json`. Both legacy
+   * models are scheduled to shut down on February 26, 2027.
    */
   model: (string & {}) | AudioAPI.AudioModel;
 
@@ -709,12 +706,10 @@ export interface TranscriptionCreateParamsBase<
   chunking_strategy?: 'auto' | TranscriptionCreateParams.VadConfig | null;
 
   /**
-   * Additional information to include in the transcription response. `logprobs` will
-   * return the log probabilities of the tokens in the response to understand the
-   * model's confidence in the transcription. `logprobs` only works with
-   * response_format set to `json` and only with the models `gpt-4o-transcribe`,
-   * `gpt-4o-mini-transcribe`, and `gpt-4o-mini-transcribe-2025-12-15`. This field is
-   * not supported when using `gpt-4o-transcribe-diarize`.
+   * Include `logprobs` to return token log probabilities with
+   * `response_format=json`. Supported by `gpt-transcribe` and the legacy
+   * `gpt-4o-transcribe` and `gpt-4o-mini-transcribe` models, including
+   * `gpt-4o-mini-transcribe-2025-12-15`. Diarization does not support this option.
    */
   include?: Array<TranscriptionInclude>;
 
@@ -741,9 +736,10 @@ export interface TranscriptionCreateParamsBase<
   known_speaker_references?: Array<string>;
 
   /**
-   * The language of the input audio. Supplying the input language in
-   * [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes) (e.g. `en`)
-   * format will improve accuracy and latency.
+   * The language of the input audio in
+   * [ISO-639-1](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes) format for
+   * models that accept a single language hint. For `gpt-transcribe`, use `languages`
+   * instead. Do not send both fields.
    */
   language?: string;
 
@@ -764,11 +760,11 @@ export interface TranscriptionCreateParamsBase<
   prompt?: string;
 
   /**
-   * The format of the output, in one of these options: `json`, `text`, `srt`,
-   * `verbose_json`, `vtt`, or `diarized_json`. For `gpt-4o-transcribe` and
-   * `gpt-4o-mini-transcribe`, the only supported format is `json`. For
-   * `gpt-4o-transcribe-diarize`, the supported formats are `json`, `text`, and
-   * `diarized_json`, with `diarized_json` required to receive speaker annotations.
+   * Use `json` with `gpt-transcribe`. This model does not support `verbose_json` or
+   * `diarized_json`. Legacy `whisper-1` also supports `text`, `srt`, `verbose_json`
+   * and `vtt`. The legacy `gpt-4o-transcribe` and `gpt-4o-mini-transcribe` models
+   * support `json`. For `gpt-4o-transcribe-diarize`, use `json`, `text`, or
+   * `diarized_json`. Only `diarized_json` returns speaker annotations.
    */
   response_format?: ResponseFormat;
 

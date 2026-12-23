@@ -4,6 +4,6 @@ set -e
 
 cd "$(dirname "$0")/.."
 
-node ./scripts/lint-generated.cjs --fix
+node ./scripts/lint-generated.mts --fix
 
 PATH="$PWD/node_modules/.bin:$PATH" exec ./node_modules/.bin/ultracite fix

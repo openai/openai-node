@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import OpenAI from 'openai';
 import type {
@@ -155,7 +155,7 @@ const DEMO_TURNS: DemoTurn[] = [
 ];
 
 const parseArgs = (argv: string[]): CLIArgs => {
-  let model = 'gpt-5.2';
+  let model = 'gpt-6.2-sol';
   let useBetaHeader = false;
   let showEvents = false;
   let showToolIO = false;

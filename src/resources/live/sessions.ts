@@ -7,13 +7,6 @@ import { buildHeaders } from '../../internal/headers';
 import { RequestOptions } from '../../internal/request-options';
 import { path } from '../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Sessions extends APIResource {
   /**
    * Accept an incoming SIP call. Supply session with type live, the model, and
@@ -25,14 +18,14 @@ export class Sessions extends APIResource {
    * @example
    * ```ts
    * await client.live.sessions.accept('session_id', {
-   *   session: { model: 'gpt-live-1.1', type: 'live' },
+   *   session: { model: 'gpt-live-1.2', type: 'live' },
    * });
    * ```
    */
   accept(sessionID: string, body: SessionAcceptParams, options?: RequestOptions): APIPromise<void> {
     return this._client.post(
       path`/live/sessions/${sessionID}/accept`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
@@ -56,7 +49,7 @@ export class Sessions extends APIResource {
   downloadRecording(sessionID: string, options?: RequestOptions): APIPromise<Response> {
     return this._client.get(
       path`/live/sessions/${sessionID}/content`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ Accept: 'application/binary' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -83,7 +76,7 @@ export class Sessions extends APIResource {
   ): APIPromise<SessionForkResponse> {
     return this._client.post(
       path`/live/sessions/${sessionID}/fork`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { bearerAuth: true },
@@ -102,7 +95,7 @@ export class Sessions extends APIResource {
   hangup(sessionID: string, options?: RequestOptions): APIPromise<void> {
     return this._client.post(
       path`/live/sessions/${sessionID}/hangup`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -124,7 +117,7 @@ export class Sessions extends APIResource {
   refer(sessionID: string, body: SessionReferParams, options?: RequestOptions): APIPromise<void> {
     return this._client.post(
       path`/live/sessions/${sessionID}/refer`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
@@ -147,7 +140,7 @@ export class Sessions extends APIResource {
   reject(sessionID: string, body: SessionRejectParams, options?: RequestOptions): APIPromise<void> {
     return this._client.post(
       path`/live/sessions/${sessionID}/reject`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
@@ -193,7 +186,9 @@ export namespace SessionForkResponse {
    */
   export interface Transport {
     /**
-     * Session Description Protocol message for the WebRTC connection.
+     * SDP offer in the request or SDP answer in the response. The offer must include
+     * audio. For video input, include a video media section with H.264 enabled in the
+     * initial offer.
      */
     sdp: string;
 
@@ -220,6 +215,12 @@ export namespace SessionAcceptParams {
   export interface Session {
     /**
      * The Live model to use for the accepted call.
+     *
+     * Deprecated values:
+     *
+     * - "gpt-live-1": Announced shutdown date: 2027-06-01. See
+     *   https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
      */
     model: (string & {}) | 'gpt-live-1' | 'gpt-live-1.1';
 
@@ -265,6 +266,14 @@ export namespace SessionAcceptParams {
      * detection.
      */
     safety_identifier?: string | null;
+
+    /**
+     * How readily the model starts speaking during a pause. Defaults to `medium`. With
+     * `low`, the model gives the caller more time to continue speaking. With `high`,
+     * the model may reply sooner or interrupt a caller who pauses to think. Immutable
+     * after startup.
+     */
+    speech_eagerness?: LiveAPI.SpeechEagerness;
 
     /**
      * Whether to store the session for later forking and recording download. Defaults
@@ -371,7 +380,9 @@ export namespace SessionForkParams {
    */
   export interface Transport {
     /**
-     * Session Description Protocol message for the WebRTC connection.
+     * SDP offer in the request or SDP answer in the response. The offer must include
+     * audio. For video input, include a video media section with H.264 enabled in the
+     * initial offer.
      */
     sdp: string;
 

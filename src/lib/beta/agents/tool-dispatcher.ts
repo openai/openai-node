@@ -3,9 +3,9 @@ import { buildHeaders } from '../../../internal/headers';
 import type { RequestOptions } from '../../../internal/request-options';
 import { uuid4 } from '../../../internal/utils/uuid';
 import { isObj } from '../../../internal/utils/values';
-import { isInputContent } from './tool-output';
+import { failureReason, isInputContent } from './tool-output';
 import type { AgentToolError } from './tool-error';
-import { toolStages } from './tool-stages';
+import { acceptsToolContext, toolStages } from './tool-stages';
 import type { StagedToolHandler } from './tool-stages';
 import type {
   AgentToolHandler,
@@ -31,8 +31,27 @@ function normalizedOutput(value: unknown): AgentFunctionCallOutputParam | null {
   throw new OpenAIError('Tool output must be text, content, a JSON object, or null');
 }
 
+function failedToolResult(call: AgentFunctionCallItem, error: string): ToolResult {
+  return {
+    type: 'agent.session.input.tool_result',
+    turn_id: call.turn_id,
+    call_id: call.call_id,
+    success: false,
+    error,
+  };
+}
+
 // oxlint-disable-next-line anti-slop/no-object-parameters -- The public AgentToolOutput contract accepts arbitrary JSON-serializable object results.
 function toolResult(call: AgentFunctionCallItem, value: AgentToolOutput): ToolResult {
+  const failure = isObj(value) && Object.getOwnPropertyDescriptor(value, failureReason);
+  if (failure) {
+    const message: unknown = failure.value;
+    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Only a literal string from the handler may cross the model-visible error boundary.
+    if (typeof message !== 'string') {
+      throw new OpenAIError('A tool failure message must be a string');
+    }
+    return failedToolResult(call, message);
+  }
   const output = isObj(value) ? JSON.stringify(value) : value;
   // Detect unserializable callback results inside the redacted failure boundary.
   const serialized = JSON.stringify(output);
@@ -104,6 +123,12 @@ export class AgentToolDispatcher {
     handler: StagedToolHandler,
     sessionID: string,
   ): Promise<ToolResult> {
+    const context = Object.freeze({
+      tool_name: call.name,
+      session_id: sessionID,
+      turn_id: call.turn_id,
+      call_id: call.call_id,
+    });
     let stage: AgentToolError['stage'] = 'arguments';
     try {
       const args: unknown = typeof call.arguments === 'string' ? JSON.parse(call.arguments) : call.arguments;
@@ -113,26 +138,23 @@ export class AgentToolDispatcher {
       stage = 'execution';
       // SAFETY: Arguments were parsed as JSON and checked to be a non-null non-array object before invoking the handler.
       const arguments_ = args as Record<string, unknown>;
-      const output = await this.#wait(() =>
-        this.#onToolError && handler[toolStages]
-          ? handler(arguments_, (value) => {
-              stage = value;
-            })
-          : handler(arguments_),
-      );
+      const output = await this.#wait(() => {
+        if (acceptsToolContext(handler)) {
+          return handler(arguments_, context);
+        }
+        if (this.#onToolError && handler[toolStages]) {
+          return handler(arguments_, (value) => {
+            stage = value;
+          });
+        }
+        return handler(arguments_);
+      });
       stage = 'output';
       return toolResult(call, output);
     } catch (error) {
       this.#checkAbort();
       if (this.#onToolError) {
-        const failure: AgentToolError = Object.freeze({
-          error,
-          stage,
-          tool_name: call.name,
-          session_id: sessionID,
-          turn_id: call.turn_id,
-          call_id: call.call_id,
-        });
+        const failure: AgentToolError = Object.freeze({ ...context, error, stage });
         try {
           await this.#wait(() => this.#onToolError?.(failure));
         } catch {
@@ -140,13 +162,7 @@ export class AgentToolDispatcher {
           this.#checkAbort();
         }
       }
-      return {
-        type: 'agent.session.input.tool_result',
-        turn_id: call.turn_id,
-        call_id: call.call_id,
-        success: false,
-        error: 'Tool handler failed.',
-      };
+      return failedToolResult(call, 'Tool handler failed.');
     }
   }
 

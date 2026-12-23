@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import OpenAI from 'openai';
 
@@ -7,7 +7,8 @@ const openai = new OpenAI();
 async function main() {
   const runner = openai.chat.completions
     .stream({
-      model: 'gpt-3.5-turbo',
+      model: 'gpt-6.1-terra',
+      reasoning_effort: 'none',
       messages: [{ role: 'user', content: 'Say this is a test' }],
     })
     .on('message', (msg) => console.log(msg))

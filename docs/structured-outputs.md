@@ -26,7 +26,7 @@ const MathResponse = z.object({
 
 const client = new OpenAI();
 const response = await client.responses.parse({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'Solve 8x + 31 = 2.',
   text: {
     format: zodTextFormat(MathResponse, 'math_response'),
@@ -97,7 +97,7 @@ const GetWeather = z.object({
 
 const client = new OpenAI();
 const response = await client.responses.parse({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'What is the weather in Paris in Celsius?',
   tools: [
     zodResponsesFunction({
@@ -154,7 +154,7 @@ const Weather = z.object({
 
 const client = new OpenAI();
 const response = await client.responses.parse({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'Return the weather in Paris in Celsius.',
   text: {
     format: standardTextFormat(Weather, 'weather'),
@@ -279,7 +279,7 @@ const Answer = z.object({ value: z.string() });
 const client = new OpenAI();
 
 const completion = await client.chat.completions.parse({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   messages: [{ role: 'user', content: 'Answer in one word.' }],
   response_format: zodResponseFormat(Answer, 'answer'),
 });

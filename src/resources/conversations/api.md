@@ -6,6 +6,7 @@ Types:
 - <code><a href="../../../src/resources/conversations/conversations.ts">Conversation</a></code>
 - <code><a href="../../../src/resources/conversations/conversations.ts">ConversationDeleted</a></code>
 - <code><a href="../../../src/resources/conversations/conversations.ts">ConversationDeletedResource</a></code>
+- <code><a href="../../../src/resources/conversations/conversations.ts">ConversationInputItem</a></code>
 - <code><a href="../../../src/resources/conversations/conversations.ts">Message</a></code>
 - <code><a href="../../../src/resources/conversations/conversations.ts">SummaryTextContent</a></code>
 - <code><a href="../../../src/resources/conversations/conversations.ts">TextContent</a></code>

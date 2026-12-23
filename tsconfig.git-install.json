@@ -1,0 +1,20 @@
+{
+  "include": [
+    "scripts/utils/build-targets.cts",
+    "scripts/utils/check-version.mts",
+    "scripts/utils/fix-index-exports.mts",
+    "scripts/utils/make-dist-package-json.mts",
+    "scripts/utils/postprocess-files.mts"
+  ],
+  "compilerOptions": {
+    "rootDir": ".",
+    "module": "NodeNext",
+    "target": "es2024",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "noEmitOnError": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  }
+}

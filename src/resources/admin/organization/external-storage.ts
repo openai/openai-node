@@ -5,123 +5,11 @@ import { APIPromise } from '../../../core/api-promise';
 import { CursorPage, type CursorPageParams, PagePromise } from '../../../core/pagination';
 import { RequestOptions } from '../../../internal/request-options';
 import { path } from '../../../internal/utils/path';
-
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
-// Recognizable options across SDK runtime versions. Keep this independent of
-// private RequestOptions fields so older handwritten runtimes still compile.
-const normalizeRequestOptionsForQueryKeys = new Set([
-  'method',
-  'path',
-  'query',
-  'body',
-  'headers',
-  'maxRetries',
-  'stream',
-  'timeout',
-  'httpAgent',
-  'fetchOptions',
-  'signal',
-  'idempotencyKey',
-  'defaultBaseURL',
-  '__metadata',
-  '__binaryRequest',
-  '__binaryResponse',
-  '__streamClass',
-  '__streamMode',
-  '__security',
-  '__synthesizeEventData',
-]);
-
-function normalizeRequestOptionsForQuery(
-  value: unknown,
-  queryKeys: ReadonlyArray<string>,
-  options: RequestOptions | undefined,
-):
-  | ({
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    })
-  | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  // Optional never fields can still be explicitly undefined unless consumers
-  // enable exactOptionalPropertyTypes. Snapshot data without invoking getters.
-  const entries = Object.entries(Object.getOwnPropertyDescriptors(value)).filter(
-    ([, descriptor]) => descriptor.enumerable && (!('value' in descriptor) || descriptor.value !== undefined),
-  );
-  const keys = entries.map(([key]) => key);
-  const requestOnly = keys.some(
-    (key) => normalizeRequestOptionsForQueryKeys.has(key) && !queryKeys.includes(key),
-  );
-  if (!requestOnly) return undefined;
-  // Declared query fields, including stream, must use the query argument.
-  // Mixing them with request-only options is ambiguous and could change the return type.
-  if (
-    options !== undefined ||
-    keys.some((key) => !normalizeRequestOptionsForQueryKeys.has(key) || queryKeys.includes(key))
-  ) {
-    throw new TypeError('Query parameters and request options must be passed as separate arguments.');
-  }
-  // The query position must not gain authority to change the request destination
-  // or transport. Those overrides require the explicit request options argument.
-  if (
-    keys.some(
-      (key) => !['headers', 'maxRetries', 'timeout', 'signal', 'idempotencyKey', 'query'].includes(key),
-    )
-  ) {
-    throw new TypeError('Pass transport overrides in the explicit request options argument.');
-  }
-  // Copy only the validated fields. Spreading value would reintroduce undefined
-  // transport overrides, and deleting them would mutate the caller's object.
-  return Object.fromEntries(
-    entries.map(([key, descriptor]) => {
-      if ('value' in descriptor) return [key, descriptor.value];
-      return [key, descriptor.get ? Reflect.apply(descriptor.get, value, []) : undefined];
-    }),
-  ) as {
-    [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-  } & {
-    [
-      K in
-        | 'method'
-        | 'path'
-        | 'body'
-        | 'stream'
-        | 'httpAgent'
-        | 'fetchOptions'
-        | 'defaultBaseURL'
-        | '__metadata'
-        | '__binaryRequest'
-        | '__binaryResponse'
-        | '__streamClass'
-        | '__streamMode'
-        | '__security'
-        | '__synthesizeEventData'
-    ]?: never;
-  };
-}
+import {
+  normalizeRequestOptionsForQuery,
+  type QueryParams,
+  type QueryRequestOptions,
+} from '../../../internal/query-request-options';
 
 export class ExternalStorage extends APIResource {
   /**
@@ -140,13 +28,25 @@ export class ExternalStorage extends APIResource {
    *   });
    * ```
    */
+  create<Provider extends ExternalStorageCreateParams['provider']>(
+    body: ExternalStorageCreateParams & { provider: Provider },
+    options?: RequestOptions,
+  ): APIPromise<
+    ExternalStorageConfiguration & {
+      provider: Extract<ExternalStorageConfiguration['provider'], { type: Provider['type'] }>;
+    }
+  >;
+  create(
+    body: ExternalStorageCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<ExternalStorageConfiguration>;
   create(
     body: ExternalStorageCreateParams,
     options?: RequestOptions,
   ): APIPromise<ExternalStorageConfiguration> {
     return this._client.post(
       '/organization/external_storage',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -168,7 +68,7 @@ export class ExternalStorage extends APIResource {
   retrieve(externalStorageID: string, options?: RequestOptions): APIPromise<ExternalStorageConfiguration> {
     return this._client.get(
       path`/organization/external_storage/${externalStorageID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -187,108 +87,30 @@ export class ExternalStorage extends APIResource {
    * ```
    */
   list(
-    query?:
-      | (ExternalStorageListParams &
-          (
-            | {
-                [
-                  K in
-                    | 'method'
-                    | 'path'
-                    | 'query'
-                    | 'body'
-                    | 'headers'
-                    | 'maxRetries'
-                    | 'stream'
-                    | 'timeout'
-                    | 'httpAgent'
-                    | 'fetchOptions'
-                    | 'signal'
-                    | 'idempotencyKey'
-                    | 'defaultBaseURL'
-                    | '__metadata'
-                    | '__binaryRequest'
-                    | '__binaryResponse'
-                    | '__streamClass'
-                    | '__streamMode'
-                    | '__security'
-                    | '__synthesizeEventData'
-                ]?: never;
-              }
-            | null
-            | undefined
-          ))
-      | null
-      | undefined,
+    query?: QueryParams<ExternalStorageListParams> | null | undefined,
     options?: RequestOptions,
   ): PagePromise<ExternalStorageConfigurationsPage, ExternalStorageConfiguration>;
   list(
-    options?: {
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    },
+    options?: QueryRequestOptions<ExternalStorageListParams>,
   ): PagePromise<ExternalStorageConfigurationsPage, ExternalStorageConfiguration>;
   list(
-    query:
-      | ExternalStorageListParams
-      | ({
-          [
-            K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query'
-          ]?: RequestOptions[K];
-        } & {
-          [
-            K in
-              | 'method'
-              | 'path'
-              | 'body'
-              | 'stream'
-              | 'httpAgent'
-              | 'fetchOptions'
-              | 'defaultBaseURL'
-              | '__metadata'
-              | '__binaryRequest'
-              | '__binaryResponse'
-              | '__streamClass'
-              | '__streamMode'
-              | '__security'
-              | '__synthesizeEventData'
-          ]?: never;
-        })
-      | null
-      | undefined = {},
+    query: ExternalStorageListParams | QueryRequestOptions | null | undefined = {},
     options?: RequestOptions,
   ): PagePromise<ExternalStorageConfigurationsPage, ExternalStorageConfiguration> {
-    const normalizeRequestOptionsForQueryOptions = normalizeRequestOptionsForQuery(
+    const normalizedOptions = normalizeRequestOptionsForQuery(
       query,
       ['after', 'limit', 'order', 'project_id'],
       options,
     );
-    if (normalizeRequestOptionsForQueryOptions !== undefined) {
-      options = normalizeRequestOptionsForQueryOptions;
+    if (normalizedOptions !== undefined) {
+      options = normalizedOptions;
       query = {};
     }
     query = query as ExternalStorageListParams | null | undefined;
     return this._client.getAPIList(
       '/organization/external_storage',
       CursorPage<ExternalStorageConfiguration>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -313,7 +135,7 @@ export class ExternalStorage extends APIResource {
   delete(externalStorageID: string, options?: RequestOptions): APIPromise<ExternalStorageDeleted> {
     return this._client.delete(
       path`/organization/external_storage/${externalStorageID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -334,7 +156,7 @@ export class ExternalStorage extends APIResource {
   validate(externalStorageID: string, options?: RequestOptions): APIPromise<ExternalStorageConfiguration> {
     return this._client.post(
       path`/organization/external_storage/${externalStorageID}/validate`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -374,6 +196,20 @@ export interface AzureExternalStorageProvider {
   type: 'azure';
 }
 
+export interface CustomEndpointProvider {
+  endpoint_url: string;
+
+  signing_secret_hint: string;
+
+  type: 'custom_endpoint';
+
+  /**
+   * Returned only when creating a custom endpoint. Save it when you create the
+   * endpoint.
+   */
+  signing_secret?: string;
+}
+
 export interface ExternalStorageConfiguration {
   id: string;
 
@@ -389,7 +225,8 @@ export interface ExternalStorageConfiguration {
     | AwsExternalStorageProvider
     | AzureExternalStorageProvider
     | GcpExternalStorageProvider
-    | OciExternalStorageProvider;
+    | OciExternalStorageProvider
+    | CustomEndpointProvider;
 
   status: 'pending' | 'validated' | 'degraded' | 'unhealthy';
 }
@@ -435,7 +272,8 @@ export interface ExternalStorageCreateParams {
     | ExternalStorageCreateParams.Aws
     | ExternalStorageCreateParams.Azure
     | ExternalStorageCreateParams.Gcp
-    | ExternalStorageCreateParams.Oci;
+    | ExternalStorageCreateParams.Oci
+    | ExternalStorageCreateParams.CustomEndpoint;
 }
 
 export namespace ExternalStorageCreateParams {
@@ -482,6 +320,22 @@ export namespace ExternalStorageCreateParams {
 
     type: 'oci';
   }
+
+  export interface CustomEndpoint {
+    /**
+     * The base URL for your storage endpoint. Use an absolute `https://` URL of up to
+     * 2,048 characters without credentials, a query string, or a fragment.
+     */
+    endpoint_url: string;
+
+    type: 'custom_endpoint';
+
+    /**
+     * Required for a global project. Defaults to the assigned geography for a regional
+     * project and must match it when supplied.
+     */
+    geography?: string;
+  }
 }
 
 export interface ExternalStorageListParams extends Omit<CursorPageParams, 'after'> {
@@ -499,6 +353,7 @@ export declare namespace ExternalStorage {
   export {
     type AwsExternalStorageProvider as AwsExternalStorageProvider,
     type AzureExternalStorageProvider as AzureExternalStorageProvider,
+    type CustomEndpointProvider as CustomEndpointProvider,
     type ExternalStorageConfiguration as ExternalStorageConfiguration,
     type ExternalStorageDeleted as ExternalStorageDeleted,
     type GcpExternalStorageProvider as GcpExternalStorageProvider,

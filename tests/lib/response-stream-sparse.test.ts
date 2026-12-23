@@ -44,6 +44,66 @@ const tool = {
   status: 'completed',
 };
 
+describe('citations in function call arguments', () => {
+  const search = { type: 'web_search_call', id: 'ws_test', status: 'completed' };
+  const target = { output_index: 1, item_id: tool.id };
+  const citation = {
+    type: 'response.output_text.annotation.added',
+    ...target,
+    content_index: 0,
+    annotation_index: 0,
+    annotation: {
+      type: 'url_citation',
+      start_index: 0,
+      end_index: 1,
+      title: 'Source',
+      url: 'https://example.com',
+    },
+  };
+
+  function streamWithCitation(event: Record<string, unknown>) {
+    return streamEvents([
+      { type: 'response.created', response: { id: 'resp_test', output: [search] } },
+      {
+        type: 'response.output_item.added',
+        output_index: 1,
+        item: { ...tool, status: 'in_progress', arguments: '' },
+      },
+      { type: 'response.function_call_arguments.delta', ...target, delta: '{"answer":' },
+      event,
+      { type: 'response.function_call_arguments.delta', ...target, delta: '4}' },
+      { type: 'response.output_item.done', output_index: 1, item: tool },
+      {
+        type: 'response.completed',
+        response: { id: 'resp_test', status: 'completed', output: [search, tool] },
+      },
+    ]);
+  }
+
+  test('emits the URL citation and continues accumulating arguments', async () => {
+    const stream = streamWithCitation(citation);
+    const onCitation = vi.fn();
+    const snapshots: string[] = [];
+    stream.on('response.output_text.annotation.added', onCitation);
+    stream.on('response.function_call_arguments.delta', (event) => snapshots.push(event.snapshot));
+
+    const final = await stream.finalResponse();
+    expect(onCitation).toHaveBeenCalledTimes(1);
+    expect(onCitation).toHaveBeenCalledWith({ ...citation, sequence_number: 3 });
+    expect(snapshots).toEqual(['{"answer":', tool.arguments]);
+    expect(final.output).toMatchObject([search, tool]);
+    expect(final.output[1]).not.toHaveProperty('annotations');
+  });
+
+  test.each([
+    [{ item_id: search.id }, "expected item_id 'fc_test', got 'ws_test'"],
+    [{ item_id: search.id, output_index: 0 }, "expected output item type 'message', got 'web_search_call'"],
+    [{ annotation: { type: 'file_citation' } }, "expected output item type 'message', got 'function_call'"],
+  ])('rejects an incompatible citation %j', async (fields, error) => {
+    await expect(streamWithCitation({ ...citation, ...fields }).finalResponse()).rejects.toThrow(error);
+  });
+});
+
 test('requires an own lifecycle response before reading a custom event getter', async () => {
   let reads = 0;
   const stream = streamEvents(

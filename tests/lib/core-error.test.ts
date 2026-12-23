@@ -211,7 +211,7 @@ describe('README error handling', () => {
       throw new Error('The rejected example operation must not reach fetch');
     });
     const client = new OpenAI({ apiKey: 'synthetic-test-key', fetch, maxRetries: 0 });
-    const create = vi.spyOn(client.fineTuning.jobs, 'create').mockRejectedValueOnce(failure);
+    const create = vi.spyOn(client.responses, 'create').mockRejectedValueOnce(failure);
     const log = vi.fn();
 
     try {

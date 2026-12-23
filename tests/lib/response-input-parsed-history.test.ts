@@ -156,7 +156,11 @@ test('preserves unrelated fields and unchanged input identities while removing k
     content: [outputText, refusal],
     future: '',
   };
-  const user: ResponseInputItem = { type: 'message', role: 'user', content: [inputText, inputImage] };
+  const user = {
+    type: 'message',
+    role: 'user',
+    content: [inputText, inputImage],
+  } satisfies ResponseInputItem;
   const stringMessage = {
     type: 'message' as const,
     role: 'assistant' as const,

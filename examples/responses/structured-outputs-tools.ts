@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npm run tsn -- -T
+#!/usr/bin/env node
 
 import { OpenAI } from 'openai';
 import { zodResponsesFunction } from 'openai/helpers/zod';
@@ -39,9 +39,10 @@ async function main() {
   const tool = zodResponsesFunction({ name: 'query', parameters: Query });
 
   const rsp = await client.responses.parse({
-    model: 'gpt-4o-2024-08-06',
+    model: 'gpt-6.2-sol',
     input: 'look up all my orders in november of last year that were fulfilled but not delivered on time',
     tools: [tool],
+    tool_choice: { type: 'function', name: 'query' },
   });
 
   if (rsp.status && rsp.status !== 'completed') {

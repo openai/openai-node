@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Castiron. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../../../core/resource';
+import * as ProjectsAPI from './projects';
 import { APIPromise } from '../../../../core/api-promise';
 import {
   ConversationCursorPage,
@@ -9,127 +10,21 @@ import {
 } from '../../../../core/pagination';
 import { RequestOptions } from '../../../../internal/request-options';
 import { path } from '../../../../internal/utils/path';
-
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
-// Recognizable options across SDK runtime versions. Keep this independent of
-// private RequestOptions fields so older handwritten runtimes still compile.
-const normalizeRequestOptionsForQueryKeys = new Set([
-  'method',
-  'path',
-  'query',
-  'body',
-  'headers',
-  'maxRetries',
-  'stream',
-  'timeout',
-  'httpAgent',
-  'fetchOptions',
-  'signal',
-  'idempotencyKey',
-  'defaultBaseURL',
-  '__metadata',
-  '__binaryRequest',
-  '__binaryResponse',
-  '__streamClass',
-  '__streamMode',
-  '__security',
-  '__synthesizeEventData',
-]);
-
-function normalizeRequestOptionsForQuery(
-  value: unknown,
-  queryKeys: ReadonlyArray<string>,
-  options: RequestOptions | undefined,
-):
-  | ({
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    })
-  | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  // Optional never fields can still be explicitly undefined unless consumers
-  // enable exactOptionalPropertyTypes. Snapshot data without invoking getters.
-  const entries = Object.entries(Object.getOwnPropertyDescriptors(value)).filter(
-    ([, descriptor]) => descriptor.enumerable && (!('value' in descriptor) || descriptor.value !== undefined),
-  );
-  const keys = entries.map(([key]) => key);
-  const requestOnly = keys.some(
-    (key) => normalizeRequestOptionsForQueryKeys.has(key) && !queryKeys.includes(key),
-  );
-  if (!requestOnly) return undefined;
-  // Declared query fields, including stream, must use the query argument.
-  // Mixing them with request-only options is ambiguous and could change the return type.
-  if (
-    options !== undefined ||
-    keys.some((key) => !normalizeRequestOptionsForQueryKeys.has(key) || queryKeys.includes(key))
-  ) {
-    throw new TypeError('Query parameters and request options must be passed as separate arguments.');
-  }
-  // The query position must not gain authority to change the request destination
-  // or transport. Those overrides require the explicit request options argument.
-  if (
-    keys.some(
-      (key) => !['headers', 'maxRetries', 'timeout', 'signal', 'idempotencyKey', 'query'].includes(key),
-    )
-  ) {
-    throw new TypeError('Pass transport overrides in the explicit request options argument.');
-  }
-  // Copy only the validated fields. Spreading value would reintroduce undefined
-  // transport overrides, and deleting them would mutate the caller's object.
-  return Object.fromEntries(
-    entries.map(([key, descriptor]) => {
-      if ('value' in descriptor) return [key, descriptor.value];
-      return [key, descriptor.get ? Reflect.apply(descriptor.get, value, []) : undefined];
-    }),
-  ) as {
-    [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-  } & {
-    [
-      K in
-        | 'method'
-        | 'path'
-        | 'body'
-        | 'stream'
-        | 'httpAgent'
-        | 'fetchOptions'
-        | 'defaultBaseURL'
-        | '__metadata'
-        | '__binaryRequest'
-        | '__binaryResponse'
-        | '__streamClass'
-        | '__streamMode'
-        | '__security'
-        | '__synthesizeEventData'
-    ]?: never;
-  };
-}
+import {
+  normalizeRequestOptionsForQuery,
+  type QueryParams,
+  type QueryRequestOptions,
+} from '../../../../internal/query-request-options';
 
 export class APIKeys extends APIResource {
   /**
-   * Retrieves an API key in the project.
+   * Retrieves an API key's current retained metadata in the project.
+   *
+   * Set `include_disabled=true` to retrieve disabled or revoked keys, or active keys
+   * whose owners have lost project access. Revoked keys return `status: "inactive"`.
+   * Without this option, existing not-found responses are preserved. Keys whose
+   * owner or redacted value is no longer retained return `404` even when
+   * `include_disabled=true`.
    *
    * @example
    * ```ts
@@ -145,10 +40,11 @@ export class APIKeys extends APIResource {
     params: APIKeyRetrieveParams,
     options?: RequestOptions,
   ): APIPromise<ProjectAPIKey> {
-    const { project_id } = params;
+    const { project_id, ...query } = params;
     return this._client.get(
       path`/organization/projects/${project_id}/api_keys/${apiKeyID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
+        query,
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -156,12 +52,12 @@ export class APIKeys extends APIResource {
   }
 
   /**
-   * Updates the scopes and/or expiration of an existing API key in the project,
-   * including a service-account-owned key. Requires permission to write project API
-   * keys.
+   * Updates the scopes, expiration, or monthly hard spend limit of an existing
+   * project API key, including keys owned by service accounts. Requires permission
+   * to write project API keys.
    *
-   * Provide at least one of `scopes` or `expires_in_seconds`. Omitted fields stay
-   * unchanged; neither field accepts `null`. Both changes are saved together.
+   * Provide at least one of `scopes`, `expires_in_seconds`, or `spend_limit`.
+   * Omitted fields stay unchanged. Set `spend_limit` to `null` to remove the limit.
    *
    * `scopes` replaces the key's scope restrictions using the same scope identifiers
    * as the dashboard. An empty array means All permissions, subject to the owner's
@@ -192,7 +88,7 @@ export class APIKeys extends APIResource {
     const { project_id, ...body } = params;
     return this._client.post(
       path`/organization/projects/${project_id}/api_keys/${apiKeyID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -201,7 +97,16 @@ export class APIKeys extends APIResource {
   }
 
   /**
-   * Returns a list of API keys in the project.
+   * Returns a list of API keys in the project. Use `status` to list active,
+   * inactive, or all retained keys. Inactive keys include expired, disabled, and
+   * revoked keys. Omitting `status` preserves the existing results and ordering,
+   * which can include expired keys.
+   *
+   * Status-filtered lists may take time to reflect changes, including revocations.
+   * Keep filters unchanged between pages; each page is a separate read. To check a
+   * known key's current retained metadata, use the retrieve endpoint with
+   * `include_disabled=true`. Keys whose owner or redacted value is no longer
+   * retained are omitted.
    *
    * @example
    * ```ts
@@ -215,110 +120,32 @@ export class APIKeys extends APIResource {
    */
   list(
     projectID: string,
-    query?:
-      | (APIKeyListParams &
-          (
-            | {
-                [
-                  K in
-                    | 'method'
-                    | 'path'
-                    | 'query'
-                    | 'body'
-                    | 'headers'
-                    | 'maxRetries'
-                    | 'stream'
-                    | 'timeout'
-                    | 'httpAgent'
-                    | 'fetchOptions'
-                    | 'signal'
-                    | 'idempotencyKey'
-                    | 'defaultBaseURL'
-                    | '__metadata'
-                    | '__binaryRequest'
-                    | '__binaryResponse'
-                    | '__streamClass'
-                    | '__streamMode'
-                    | '__security'
-                    | '__synthesizeEventData'
-                ]?: never;
-              }
-            | null
-            | undefined
-          ))
-      | null
-      | undefined,
+    query?: QueryParams<APIKeyListParams> | null | undefined,
     options?: RequestOptions,
   ): PagePromise<ProjectAPIKeysPage, ProjectAPIKey>;
   list(
     projectID: string,
-    options?: {
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    },
+    options?: QueryRequestOptions<APIKeyListParams>,
   ): PagePromise<ProjectAPIKeysPage, ProjectAPIKey>;
   list(
     projectID: string,
-    query:
-      | APIKeyListParams
-      | ({
-          [
-            K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query'
-          ]?: RequestOptions[K];
-        } & {
-          [
-            K in
-              | 'method'
-              | 'path'
-              | 'body'
-              | 'stream'
-              | 'httpAgent'
-              | 'fetchOptions'
-              | 'defaultBaseURL'
-              | '__metadata'
-              | '__binaryRequest'
-              | '__binaryResponse'
-              | '__streamClass'
-              | '__streamMode'
-              | '__security'
-              | '__synthesizeEventData'
-          ]?: never;
-        })
-      | null
-      | undefined = {},
+    query: APIKeyListParams | QueryRequestOptions | null | undefined = {},
     options?: RequestOptions,
   ): PagePromise<ProjectAPIKeysPage, ProjectAPIKey> {
-    const normalizeRequestOptionsForQueryOptions = normalizeRequestOptionsForQuery(
+    const normalizedOptions = normalizeRequestOptionsForQuery(
       query,
-      ['after', 'limit', 'owner_project_access'],
+      ['after', 'limit', 'owner_project_access', 'status'],
       options,
     );
-    if (normalizeRequestOptionsForQueryOptions !== undefined) {
-      options = normalizeRequestOptionsForQueryOptions;
+    if (normalizedOptions !== undefined) {
+      options = normalizedOptions;
       query = {};
     }
     query = query as APIKeyListParams | null | undefined;
     return this._client.getAPIList(
       path`/organization/projects/${projectID}/api_keys`,
       ConversationCursorPage<ProjectAPIKey>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -351,7 +178,7 @@ export class APIKeys extends APIResource {
     const { project_id } = params;
     return this._client.delete(
       path`/organization/projects/${project_id}/api_keys/${apiKeyID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         __security: { adminAPIKeyAuth: true },
       })),
@@ -403,10 +230,23 @@ export interface ProjectAPIKey {
   redacted_value: string;
 
   /**
+   * The Unix timestamp (in seconds) when the key was revoked, or null if
+   * unavailable.
+   */
+  deleted_at?: number | null;
+
+  /**
    * The Unix timestamp (in seconds) when the API key expires, or null if it does not
    * expire.
    */
   expires_at?: number | null;
+
+  /**
+   * Represents a hard spend limit configured for a project API key.
+   */
+  spend_limit?: ProjectsAPI.ProjectAPIKeySpendLimit | null;
+
+  status?: 'active' | 'inactive';
 }
 
 export namespace ProjectAPIKey {
@@ -495,9 +335,17 @@ export interface APIKeyDeleteResponse {
 
 export interface APIKeyRetrieveParams {
   /**
-   * The ID of the project.
+   * Path param: The ID of the project.
    */
   project_id: string;
+
+  /**
+   * Query param: Allow retrieval of disabled or revoked keys with retained owner and
+   * redacted metadata. Also returns active keys whose owners have lost project
+   * access; their `owner_project_access` is `inactive`. Defaults to `false`,
+   * preserving existing not-found responses.
+   */
+  include_disabled?: boolean;
 }
 
 export interface APIKeyUpdateParams {
@@ -521,17 +369,55 @@ export interface APIKeyUpdateParams {
    * Scopes do not change the owner's roles or grant administrative permissions.
    */
   scopes?: Array<string>;
+
+  /**
+   * Body param: The monthly hard spend limit for this API key. Set to `null` to
+   * remove the limit.
+   */
+  spend_limit?: APIKeyUpdateParams.SpendLimit | null;
+}
+
+export namespace APIKeyUpdateParams {
+  /**
+   * The monthly hard spend limit for this API key. Set to `null` to remove the
+   * limit.
+   */
+  export interface SpendLimit {
+    /**
+     * The currency for the threshold amount. Currently, only `USD` is supported.
+     */
+    currency: 'USD';
+
+    /**
+     * The time interval for evaluating spend against the threshold. Currently, only
+     * `month` is supported.
+     */
+    interval: 'month';
+
+    /**
+     * The monthly hard spend limit amount, in USD cents.
+     */
+    threshold_amount: number;
+  }
 }
 
 export interface APIKeyListParams extends ConversationCursorPageParams {
   /**
    * Filter API keys by whether the owner currently has effective access to the
    * project. Use `active` for owners with access, `inactive` for owners without
-   * access, or `any` for all enabled project API keys. If omitted, the endpoint
-   * applies its existing membership-based visibility rules, which may exclude some
-   * enabled keys.
+   * access, or `any` to include retained keys whose owners have lost access. This
+   * filter is independent of the key's `status`. If omitted, the endpoint applies
+   * its existing membership-based visibility rules.
    */
   owner_project_access?: 'active' | 'inactive' | 'any';
+
+  /**
+   * Filter by the credential's status, independently of its owner's project access.
+   * Use `active` for enabled, unexpired keys, `inactive` for expired, disabled, or
+   * revoked keys, or `all` for both. If omitted, existing results and ordering are
+   * preserved, which can include expired keys.
+   */
+  status?: 'active' | 'inactive' | 'all';
 }
 
 export interface APIKeyDeleteParams {

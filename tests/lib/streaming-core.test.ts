@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { vi } from 'vitest';
 import OpenAI from 'openai';
 import { APIError, APIUserAbortError, OpenAIError } from 'openai/core/error';
@@ -30,6 +31,121 @@ function settlesSoon<T>(promise: Promise<T>): Promise<T> {
 }
 
 describe('Stream.fromSSEResponse', () => {
+  test('keeps named events and payloads intact across a run of ignored keepalives', async () => {
+    const comments = ': keepalive\n\n'.repeat(1024);
+    const response = responseForSSE(
+      `${comments}event: thread.message.delta\n: ${'x'.repeat(60_000)}\ndata: {"i":1}\n\n`,
+    );
+    const stream = Stream.fromSSEResponse(response, new AbortController());
+    await expect(collect(stream)).resolves.toEqual([{ event: 'thread.message.delta', data: { i: 1 } }]);
+  });
+
+  test('reads an ArrayBuffer supplied by a different realm', async () => {
+    const chunk = runInNewContext('new Uint8Array(bytes).buffer', { bytes: encoder.encode('data: 42\n\n') });
+    const body = new ReadableStream({
+      start(c) {
+        c.enqueue(chunk);
+        c.close();
+      },
+    });
+    await expect(collect(Stream.fromSSEResponse(new Response(body), new AbortController()))).resolves.toEqual(
+      [42],
+    );
+  });
+
+  test('preserves a read error even when the caller aborts in the same turn', async () => {
+    const controller = new AbortController();
+    const error = new Error('transport failed');
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(source) {
+          controller.abort();
+          source.error(error);
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const stream = Stream.fromSSEResponse(new Response(body), controller);
+    await expect(collect(stream)).rejects.toBe(error);
+    expect(body.locked).toBe(false);
+  });
+
+  test('aborting a read does not depend on a prototype wrapper delegating cancel', async () => {
+    const body = new ReadableStream<Uint8Array>();
+    const controller = new AbortController();
+    const events = Stream.fromSSEResponse(new Response(body), controller);
+    const cancel = vi
+      .spyOn(ReadableStreamDefaultReader.prototype, 'cancel')
+      .mockRejectedValue(new Error('cancel rejected'));
+    try {
+      const first = events[Symbol.asyncIterator]().next();
+      expect(body.locked).toBe(true);
+      controller.abort();
+      await expect(settlesSoon(first)).resolves.toMatchObject({ done: true });
+      expect(body.locked).toBe(false);
+    } finally {
+      cancel.mockRestore();
+    }
+  });
+
+  test('draining a response does not inspect an unused cancel method', async () => {
+    const body = ReadableStreamFrom([encoder.encode('data: 42\n\n')]);
+    const response = new Response(body);
+    const reader = body.getReader();
+    Object.defineProperty(reader, 'cancel', {
+      get() {
+        throw new Error('unexpected cancel access');
+      },
+    });
+    const factory = vi.spyOn(ReadableStream.prototype, 'getReader').mockReturnValue(reader);
+    try {
+      await expect(collect(Stream.fromSSEResponse(response, new AbortController()))).resolves.toEqual([42]);
+      expect(body.locked).toBe(false);
+    } finally {
+      factory.mockRestore();
+    }
+  });
+
+  test('does not inspect a custom read result after abort', async () => {
+    const controller = new AbortController();
+    const body = new ReadableStream<Uint8Array>();
+    const response = new Response(body);
+    const reader = body.getReader();
+    Object.defineProperty(body, 'getReader', { value: () => reader });
+    vi.spyOn(reader, 'read').mockImplementation(async () => {
+      controller.abort();
+      return {
+        done: false,
+        get value(): Uint8Array {
+          throw new Error('read after abort');
+        },
+      };
+    });
+    await expect(collect(Stream.fromSSEResponse(response, controller))).resolves.toEqual([]);
+    expect(body.locked).toBe(false);
+  });
+
+  test('keeps deeply nested provider errors typed without losing the payload', async () => {
+    const nested = `${'['.repeat(12_000)}1${']'.repeat(12_000)}`;
+    const response = responseForSSE(`data: {"error":{"code":"nested","message":${nested}}}\n\n`);
+    const stream = Stream.fromSSEResponse(response, new AbortController());
+    const result = collect(stream);
+    await expect(result).rejects.toBeInstanceOf(APIError);
+    await expect(result).rejects.toMatchObject({ code: 'nested', error: { message: expect.any(Array) } });
+  });
+
+  test('aborts the parsed request if opening the response body fails', async () => {
+    const response = new Response();
+    const controller = new AbortController();
+    const error = new Error('read failed');
+    vi.spyOn(response, 'body', 'get').mockImplementation(() => {
+      throw error;
+    });
+    const stream = Stream.fromSSEResponse(response, controller);
+    await expect(collect(stream)).rejects.toBe(error);
+    expect(controller.signal.aborted).toBe(true);
+  });
+
   test('parses data events and ignores events after the completion sentinel', async () => {
     const response = responseForSSE('data: {"id":1}\n\ndata: {"id":2}\n\ndata: [DONE]\n\ndata: not-json\n\n');
     const stream = Stream.fromSSEResponse<{ id: number }>(response, new AbortController());
@@ -187,6 +303,41 @@ describe('Stream.fromSSEResponse', () => {
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(body.locked).toBe(false);
     expect(controller.signal.aborted).toBe(false);
+  });
+
+  test('abort interrupts a stalled cancellation after [DONE] without another read', async () => {
+    const cancel = vi.fn(() => Promise.race([]));
+    const body = new ReadableStream<Uint8Array>({
+      start(source) {
+        source.enqueue(encoder.encode('data: 42\n\ndata: [DONE]\n\ndata: bad\n\n'));
+      },
+      cancel,
+    });
+    const controller = new AbortController();
+    const stream = Stream.fromSSEResponse(new Response(body), controller);
+    const result = collect(stream);
+    await vi.waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
+    controller.abort();
+    await expect(settlesSoon(result)).resolves.toEqual([42]);
+    expect(body.locked).toBe(false);
+  });
+
+  test('reports a failed transport cancellation before delivering completion', async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(source) {
+        source.enqueue(encoder.encode('data: [DONE]\n\n'));
+      },
+      async cancel() {
+        await Promise.resolve();
+        throw new Error('cancel failed');
+      },
+    });
+    const controller = new AbortController();
+    const stream = Stream.fromSSEResponse(new Response(body), controller);
+    const end = await stream[Symbol.asyncIterator]().next();
+    expect(controller.signal.aborted).toBe(true);
+    expect(end.done).toBe(true);
+    expect(body.locked).toBe(false);
   });
 
   test('finishes at the completion sentinel and aborts when response cancellation rejects', async () => {
@@ -390,6 +541,22 @@ describe('Stream.fromReadableStream', () => {
 });
 
 describe('Stream.tee', () => {
+  test('preserves wire order when a pull immediately reads from the sibling branch', async () => {
+    let pending: Promise<IteratorResult<number>> | undefined;
+    const source = new Stream(async function* source() {
+      pending = sibling.next();
+      yield 0;
+      yield 1;
+    }, new AbortController());
+    const [left, right] = source.tee();
+    const sibling = right[Symbol.asyncIterator]();
+    const reader = left[Symbol.asyncIterator]();
+    const first = reader.next();
+    await expect(Promise.all([first, pending, reader.next(), sibling.next()])).resolves.toEqual(
+      [0, 0, 1, 1].map((value) => ({ value, done: false })),
+    );
+  });
+
   test('lets both readers consume every item at independent speeds', async () => {
     const controller = new AbortController();
     const source = new Stream(
@@ -745,6 +912,39 @@ describe('_iterSSEMessages', () => {
     expect(returned.mock.calls).toEqual([[]]);
   });
 
+  test('supports a custom reader factory with a shadowed call property', async () => {
+    const body = ReadableStreamFrom([encoder.encode('data: 42\n\n')]);
+    const response = new Response(body);
+    const getReader = body.getReader.bind(body);
+    Object.defineProperty(getReader, 'call', { value: null });
+    Object.defineProperty(body, 'getReader', { value: getReader });
+    await expect(collect(_iterSSEMessages(response, new AbortController()))).resolves.toMatchObject([
+      { data: '42' },
+    ]);
+    expect(body.locked).toBe(false);
+  });
+
+  test.each(['body', 'prototype'])('interrupts a stalled reader installed on the %s', async (target) => {
+    const body = new ReadableStream<Uint8Array>();
+    const response = new Response(body);
+    const reader = body.getReader();
+    const factory = vi.spyOn(target === 'body' ? body : ReadableStream.prototype, 'getReader');
+    factory.mockReturnValue(reader);
+    const read = vi.spyOn(reader, 'read').mockImplementation(() => Promise.race([]));
+    const cancel = vi.spyOn(reader, 'cancel').mockImplementation(() => Promise.race([]));
+    const controller = new AbortController();
+    const events = _iterSSEMessages(response, controller);
+    const pending = settlesSoon(events.next());
+    factory.mockRestore();
+
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+    controller.abort();
+
+    await expect(pending).resolves.toEqual({ done: true, value: undefined });
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(body.locked).toBe(false);
+  });
+
   test('preserves a primary reader failure when cancellation and lock release also fail', async () => {
     const primary = new Error('original response read failure');
     const body = new ReadableStream<Uint8Array>();
@@ -761,6 +961,16 @@ describe('_iterSSEMessages', () => {
     expect(cancel.mock.calls).toEqual([[]]);
     expect(release).toHaveBeenCalledTimes(1);
   });
+
+  test.each(['\n\n', '\r\r', '\r\n\r\n'])(
+    'keeps large events separate when a %j separator precedes a final LF-delimited event',
+    async (separator) => {
+      const text = '界'.repeat(20_000);
+      const response = responseForSSE(`data: ${text}${separator}data: next\n\n`);
+      const events = await collect(_iterSSEMessages(response, new AbortController()));
+      expect(events.map((event) => event.data)).toEqual([text, 'next']);
+    },
+  );
 
   test('ignores comments and handles CRLF-delimited multiline data', async () => {
     const response = responseForSSE(': keepalive\r\nevent: update\r\ndata: first\r\ndata: second\r\n\r\n');
@@ -907,6 +1117,55 @@ describe('_iterSSEMessages', () => {
       { event: null, data: 'second' },
       { event: null, data: 'third' },
     ]);
+  });
+
+  test('preserves event boundaries across fragmented, aligned and packed reads', async () => {
+    const aligned = encoder.encode('xxdata: one\n\nyy').subarray(2, -2);
+    const body = ReadableStreamFrom([
+      encoder.encode('data: pre'),
+      encoder.encode('fix\n\n'),
+      aligned,
+      encoder.encode('data: two\n\ndata: th'),
+      encoder.encode('ree\n\n'),
+      encoder.encode('data: last'),
+    ]);
+
+    const events = await collect(_iterSSEMessages(new Response(body), new AbortController()));
+    expect(events.map((event) => event.data)).toEqual(['prefix', 'one', 'two', 'three', 'last']);
+  });
+
+  test('preserves raw comments and strips only the first optional space in data records', async () => {
+    const wire = ': keepalive\n\ndata:  first\n\ndata:second\n\ndata:\n\n';
+    const events = _iterSSEMessages(responseForSSE(wire), new AbortController());
+    await expect(collect(events)).resolves.toEqual([
+      { event: null, data: ' first', raw: [': keepalive', 'data:  first'] },
+      { event: null, data: 'second', raw: ['data:second'] },
+      { event: null, data: '', raw: ['data:'] },
+    ]);
+  });
+
+  test('raw readers retain the sentinel and trailing records that a parsed stream ignores', async () => {
+    const wire = 'data: {"id":1}\n\ndata: [DONE]\n\nevent: extra\ndata: tail';
+    const raw = _iterSSEMessages(responseForSSE(wire), new AbortController());
+    await expect(collect(raw)).resolves.toEqual([
+      { event: null, data: '{"id":1}', raw: ['data: {"id":1}'] },
+      { event: null, data: '[DONE]', raw: ['data: [DONE]'] },
+      { event: 'extra', data: 'tail', raw: ['event: extra', 'data: tail'] },
+    ]);
+    const parsed = Stream.fromSSEResponse(responseForSSE(wire), new AbortController());
+    await expect(collect(parsed)).resolves.toEqual([{ id: 1 }]);
+  });
+
+  test('preserves unread events and a split UTF-8 character when a packed read is reused', async () => {
+    const bytes = encoder.encode('data: first\n\ndata: second\n\ndata: 🌊');
+    const chunk = bytes.subarray(0, -1);
+    const tail = bytes.subarray(-1);
+    const body = ReadableStreamFrom([chunk, tail]);
+    const events = _iterSSEMessages(new Response(body), new AbortController());
+
+    await expect(events.next()).resolves.toMatchObject({ value: { data: 'first' } });
+    chunk.fill(0);
+    await expect(collect(events)).resolves.toMatchObject([{ data: 'second' }, { data: '🌊' }]);
   });
 
   test('retains the longest partial separator between separately scanned chunks', async () => {

@@ -1,0 +1,14 @@
+{
+  "name": "openai-example-images",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "image-stream": "node image-stream.ts",
+    "picture": "node picture.ts",
+    "test:live": "node --test live.test.ts"
+  },
+  "dependencies": {
+    "openai": "workspace:*"
+  },
+  "type": "module"
+}

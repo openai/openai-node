@@ -1,0 +1,15 @@
+{
+  "name": "openai-example-audio",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "audio": "node audio.ts",
+    "speech-to-text": "node speech-to-text.ts",
+    "text-to-speech": "node text-to-speech.ts",
+    "test:live": "node --test live.test.ts"
+  },
+  "dependencies": {
+    "openai": "workspace:*"
+  },
+  "type": "module"
+}

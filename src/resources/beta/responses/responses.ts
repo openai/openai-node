@@ -12,129 +12,17 @@ import { Stream } from '../../../core/streaming';
 import { buildHeaders } from '../../../internal/headers';
 import { RequestOptions } from '../../../internal/request-options';
 import { path } from '../../../internal/utils/path';
-
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
+import {
+  normalizeRequestOptionsForQuery,
+  type QueryParams,
+  type QueryRequestOptions,
+} from '../../../internal/query-request-options';
 
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
 ): T {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
-}
-
-// Recognizable options across SDK runtime versions. Keep this independent of
-// private RequestOptions fields so older handwritten runtimes still compile.
-const normalizeRequestOptionsForQueryKeys = new Set([
-  'method',
-  'path',
-  'query',
-  'body',
-  'headers',
-  'maxRetries',
-  'stream',
-  'timeout',
-  'httpAgent',
-  'fetchOptions',
-  'signal',
-  'idempotencyKey',
-  'defaultBaseURL',
-  '__metadata',
-  '__binaryRequest',
-  '__binaryResponse',
-  '__streamClass',
-  '__streamMode',
-  '__security',
-  '__synthesizeEventData',
-]);
-
-function normalizeRequestOptionsForQuery(
-  value: unknown,
-  queryKeys: ReadonlyArray<string>,
-  options: RequestOptions | undefined,
-):
-  | ({
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    })
-  | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  // Optional never fields can still be explicitly undefined unless consumers
-  // enable exactOptionalPropertyTypes. Snapshot data without invoking getters.
-  const entries = Object.entries(Object.getOwnPropertyDescriptors(value)).filter(
-    ([, descriptor]) => descriptor.enumerable && (!('value' in descriptor) || descriptor.value !== undefined),
-  );
-  const keys = entries.map(([key]) => key);
-  const requestOnly = keys.some(
-    (key) => normalizeRequestOptionsForQueryKeys.has(key) && !queryKeys.includes(key),
-  );
-  if (!requestOnly) return undefined;
-  // Declared query fields, including stream, must use the query argument.
-  // Mixing them with request-only options is ambiguous and could change the return type.
-  if (
-    options !== undefined ||
-    keys.some((key) => !normalizeRequestOptionsForQueryKeys.has(key) || queryKeys.includes(key))
-  ) {
-    throw new TypeError('Query parameters and request options must be passed as separate arguments.');
-  }
-  // The query position must not gain authority to change the request destination
-  // or transport. Those overrides require the explicit request options argument.
-  if (
-    keys.some(
-      (key) => !['headers', 'maxRetries', 'timeout', 'signal', 'idempotencyKey', 'query'].includes(key),
-    )
-  ) {
-    throw new TypeError('Pass transport overrides in the explicit request options argument.');
-  }
-  // Copy only the validated fields. Spreading value would reintroduce undefined
-  // transport overrides, and deleting them would mutate the caller's object.
-  return Object.fromEntries(
-    entries.map(([key, descriptor]) => {
-      if ('value' in descriptor) return [key, descriptor.value];
-      return [key, descriptor.get ? Reflect.apply(descriptor.get, value, []) : undefined];
-    }),
-  ) as {
-    [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-  } & {
-    [
-      K in
-        | 'method'
-        | 'path'
-        | 'body'
-        | 'stream'
-        | 'httpAgent'
-        | 'fetchOptions'
-        | 'defaultBaseURL'
-        | '__metadata'
-        | '__binaryRequest'
-        | '__binaryResponse'
-        | '__streamClass'
-        | '__streamMode'
-        | '__security'
-        | '__synthesizeEventData'
-    ]?: never;
-  };
 }
 
 /**
@@ -160,7 +48,7 @@ export class Responses extends APIResource {
    * @example
    * ```ts
    * const betaResponse = await client.beta.responses.create({
-   *   model: 'gpt-6.2-astra',
+   *   model: 'gpt-6.2-sol',
    *   input: 'Write a one-sentence bedtime story about a unicorn.',
    * });
    * ```
@@ -181,7 +69,7 @@ export class Responses extends APIResource {
     const { betas, ...body } = params;
     return this._client.post(
       '/responses?beta=true',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         withBodyFinalization(
           {
             body,
@@ -211,173 +99,42 @@ export class Responses extends APIResource {
    */
   retrieve(
     responseID: string,
-    params?: ResponseRetrieveParamsNonStreaming &
-      (
-        | {
-            [
-              K in
-                | 'method'
-                | 'path'
-                | 'query'
-                | 'body'
-                | 'headers'
-                | 'maxRetries'
-                | 'timeout'
-                | 'httpAgent'
-                | 'fetchOptions'
-                | 'signal'
-                | 'idempotencyKey'
-                | 'defaultBaseURL'
-                | '__metadata'
-                | '__binaryRequest'
-                | '__binaryResponse'
-                | '__streamClass'
-                | '__streamMode'
-                | '__security'
-                | '__synthesizeEventData'
-            ]?: never;
-          }
-        | null
-        | undefined
-      ),
+    params?: QueryParams<ResponseRetrieveParamsNonStreaming>,
     options?: RequestOptions,
   ): APIPromise<BetaResponse>;
   retrieve(
     responseID: string,
-    params: ResponseRetrieveParamsStreaming &
-      (
-        | {
-            [
-              K in
-                | 'method'
-                | 'path'
-                | 'query'
-                | 'body'
-                | 'headers'
-                | 'maxRetries'
-                | 'timeout'
-                | 'httpAgent'
-                | 'fetchOptions'
-                | 'signal'
-                | 'idempotencyKey'
-                | 'defaultBaseURL'
-                | '__metadata'
-                | '__binaryRequest'
-                | '__binaryResponse'
-                | '__streamClass'
-                | '__streamMode'
-                | '__security'
-                | '__synthesizeEventData'
-            ]?: never;
-          }
-        | null
-        | undefined
-      ),
+    params: QueryParams<ResponseRetrieveParamsStreaming>,
     options?: RequestOptions,
   ): APIPromise<Stream<BetaResponseStreamEvent>>;
   retrieve(
     responseID: string,
-    params?:
-      | (ResponseRetrieveParamsBase &
-          (
-            | {
-                [
-                  K in
-                    | 'method'
-                    | 'path'
-                    | 'query'
-                    | 'body'
-                    | 'headers'
-                    | 'maxRetries'
-                    | 'timeout'
-                    | 'httpAgent'
-                    | 'fetchOptions'
-                    | 'signal'
-                    | 'idempotencyKey'
-                    | 'defaultBaseURL'
-                    | '__metadata'
-                    | '__binaryRequest'
-                    | '__binaryResponse'
-                    | '__streamClass'
-                    | '__streamMode'
-                    | '__security'
-                    | '__synthesizeEventData'
-                ]?: never;
-              }
-            | null
-            | undefined
-          ))
-      | undefined,
+    params?: QueryParams<ResponseRetrieveParamsBase> | undefined,
     options?: RequestOptions,
   ): APIPromise<Stream<BetaResponseStreamEvent> | BetaResponse>;
   retrieve(
     responseID: string,
-    options?: {
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    },
+    options?: QueryRequestOptions<ResponseRetrieveParams>,
   ): APIPromise<BetaResponse>;
   retrieve(
     responseID: string,
-    params:
-      | ResponseRetrieveParamsBase
-      | ({
-          [
-            K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query'
-          ]?: RequestOptions[K];
-        } & {
-          [
-            K in
-              | 'method'
-              | 'path'
-              | 'body'
-              | 'stream'
-              | 'httpAgent'
-              | 'fetchOptions'
-              | 'defaultBaseURL'
-              | '__metadata'
-              | '__binaryRequest'
-              | '__binaryResponse'
-              | '__streamClass'
-              | '__streamMode'
-              | '__security'
-              | '__synthesizeEventData'
-          ]?: never;
-        })
-      | undefined = {},
+    params: ResponseRetrieveParamsBase | QueryRequestOptions | undefined = {},
     options?: RequestOptions,
   ): APIPromise<BetaResponse> | APIPromise<Stream<BetaResponseStreamEvent>> {
-    const normalizeRequestOptionsForQueryOptions = normalizeRequestOptionsForQuery(
+    const normalizedOptions = normalizeRequestOptionsForQuery(
       params,
       ['betas', 'include', 'include_obfuscation', 'starting_after', 'stream'],
       options,
     );
-    if (normalizeRequestOptionsForQueryOptions !== undefined) {
-      options = normalizeRequestOptionsForQueryOptions;
+    if (normalizedOptions !== undefined) {
+      options = normalizedOptions;
       params = {};
     }
     params = params as ResponseRetrieveParams | undefined;
     const { betas, ...query } = params ?? {};
     return this._client.get(
       path`/responses/${responseID}?beta=true`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([
@@ -408,7 +165,7 @@ export class Responses extends APIResource {
     const { betas } = params ?? {};
     return this._client.delete(
       path`/responses/${responseID}?beta=true`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([
           {
@@ -442,7 +199,7 @@ export class Responses extends APIResource {
     const { betas } = params ?? {};
     return this._client.post(
       path`/responses/${responseID}/cancel?beta=true`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([
           { ...(betas?.toString() != null ? { 'openai-beta': betas?.toString() } : undefined) },
@@ -465,7 +222,7 @@ export class Responses extends APIResource {
    * ```ts
    * const betaCompactedResponse =
    *   await client.beta.responses.compact({
-   *     model: 'gpt-6-astra',
+   *     model: 'gpt-6.2-sol',
    *   });
    * ```
    */
@@ -473,7 +230,7 @@ export class Responses extends APIResource {
     const { betas, ...body } = params;
     return this._client.post(
       '/responses/compact?beta=true',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([
@@ -503,6 +260,13 @@ export interface BetaApplyPatchTool {
   allowed_callers?: Array<'direct' | 'programmatic'> | null;
 }
 
+export interface BetaClockTool {
+  /**
+   * The tool type. Always `clock`.
+   */
+  type: 'clock';
+}
+
 export interface BetaCompactedResponse {
   /**
    * The unique identifier for the compacted response.
@@ -520,8 +284,9 @@ export interface BetaCompactedResponse {
   object: 'response.compaction';
 
   /**
-   * The compacted list of output items. This is a list of all user messages,
-   * followed by a single compaction item.
+   * The compacted history can include retained messages, tool calls, other output
+   * items, and compaction records. To continue the conversation, pass the entire
+   * array as input in its original order.
    */
   output: Array<BetaResponseOutputItem>;
 
@@ -989,6 +754,14 @@ export namespace BetaCustomTool {
   }
 }
 
+export interface BetaCustomToolReference {
+  name: string;
+
+  type: 'custom';
+
+  namespace?: string;
+}
+
 /**
  * A message input to the model with a role indicating instruction following
  * hierarchy. Instructions given with the `developer` or `system` role take
@@ -998,7 +771,7 @@ export namespace BetaCustomTool {
  */
 export interface BetaEasyInputMessage {
   /**
-   * Text, image, or audio input to the model, used to generate a response. Can also
+   * Text, image, or file input to the model, used to generate a response. Can also
    * contain previous assistant responses.
    */
   content: string | BetaResponseInputMessageContentList;
@@ -1011,9 +784,9 @@ export interface BetaEasyInputMessage {
 
   /**
    * Labels an `assistant` message as intermediate commentary (`commentary`) or the
-   * final answer (`final_answer`). For models like `gpt-5.3-codex` and beyond, when
-   * sending follow-up requests, preserve and resend phase on all assistant messages
-   * — dropping it can degrade performance. Not used for user messages.
+   * final answer (`final_answer`). When sending follow-up requests, preserve the
+   * phase of every assistant message that includes it. Dropping the phase can
+   * degrade performance. User messages do not use this field.
    */
   phase?: 'commentary' | 'final_answer' | null;
 
@@ -1249,7 +1022,45 @@ export interface BetaFunctionTool {
   output_schema?: { [key: string]: unknown } | null;
 }
 
+export interface BetaFunctionToolReference {
+  name: string;
+
+  type: 'function';
+
+  namespace?: string;
+}
+
+export interface BetaHostedToolReference {
+  type:
+    | 'code_interpreter'
+    | 'programmatic_tool_calling'
+    | 'clock'
+    | 'tool_search'
+    | 'file_search'
+    | 'web_search'
+    | 'web_search_preview'
+    | 'web_search_preview_2025_03_11'
+    | 'web_search_2025_08_26'
+    | 'image_generation'
+    | 'computer'
+    | 'computer_use_preview'
+    | 'shell'
+    | 'apply_patch';
+}
+
 export type BetaImageDetail = 'low' | 'high' | 'auto' | 'original';
+
+export interface BetaIncrementalToolUpdate {
+  /**
+   * Add or update tool definitions, or restore tools by reference.
+   */
+  add?: Array<BetaToolUpdateEntry>;
+
+  /**
+   * Disable the tools selected by these references.
+   */
+  remove?: Array<BetaToolReference>;
+}
 
 export interface BetaInlineSkill {
   /**
@@ -1351,6 +1162,17 @@ export namespace BetaMcpToolCallError {
   }
 }
 
+export interface BetaMcpToolReference {
+  server_label: string;
+
+  type: 'mcp';
+
+  /**
+   * The MCP method name. Omit it to select the entire server.
+   */
+  name?: string;
+}
+
 /**
  * Groups function/custom tools under a shared namespace.
  */
@@ -1417,6 +1239,472 @@ export namespace BetaNamespaceTool {
   }
 }
 
+export interface BetaNamespaceToolReference {
+  name: string;
+
+  type: 'namespace';
+}
+
+export interface BetaReplaceToolUpdate {
+  /**
+   * Replace the active tools with these entries. An empty array clears all tools.
+   */
+  replace: Array<BetaToolUpdateEntry>;
+}
+
+/**
+ * A tool that can be used to generate a response.
+ */
+export type BetaReplayTool =
+  | BetaFunctionTool
+  | BetaFileSearchTool
+  | BetaComputerTool
+  | BetaComputerUsePreviewTool
+  | BetaWebSearchTool
+  | BetaReplayTool.Mcp
+  | BetaReplayTool.CodeInterpreter
+  | BetaReplayTool.ProgrammaticToolCalling
+  | BetaReplayTool.ImageGeneration
+  | BetaReplayTool.LocalShell
+  | BetaFunctionShellTool
+  | BetaCustomTool
+  | BetaNamespaceTool
+  | BetaToolSearchTool
+  | BetaWebSearchPreviewTool
+  | BetaApplyPatchTool;
+
+export namespace BetaReplayTool {
+  /**
+   * Give the model access to additional tools via remote Model Context Protocol
+   * (MCP) servers.
+   * [Learn more about MCP](https://developers.openai.com/api/docs/guides/tools-connectors-mcp).
+   */
+  export interface Mcp {
+    /**
+     * A label for this MCP server, used to identify it in tool calls.
+     */
+    server_label: string;
+
+    /**
+     * The type of the MCP tool. Always `mcp`.
+     */
+    type: 'mcp';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+
+    /**
+     * List of allowed tool names or a filter object.
+     */
+    allowed_tools?: Array<string> | Mcp.McpToolFilter | null;
+
+    /**
+     * An OAuth access token that can be used with a remote MCP server, either with a
+     * custom MCP server URL or a service connector. Your application must handle the
+     * OAuth authorization flow and provide the token here.
+     */
+    authorization?: string;
+
+    /**
+     * @deprecated Identifier for service connectors, like those available in ChatGPT.
+     * One of `server_url`, `connector_id`, or `tunnel_id` must be provided. Learn more
+     * about service connectors
+     * [here](https://developers.openai.com/api/docs/guides/tools-connectors-mcp#connectors).
+     *
+     * This field is deprecated for models released after September 1, 2026. Use
+     * `server_url` to connect to a remote MCP server, or `tunnel_id` to connect
+     * through a Secure MCP Tunnel.
+     *
+     * Currently supported `connector_id` values are:
+     *
+     * - Dropbox: `connector_dropbox`
+     * - Gmail: `connector_gmail`
+     * - Google Calendar: `connector_googlecalendar`
+     * - Google Drive: `connector_googledrive`
+     * - Microsoft Teams: `connector_microsoftteams`
+     * - Outlook Calendar: `connector_outlookcalendar`
+     * - Outlook Email: `connector_outlookemail`
+     * - SharePoint: `connector_sharepoint`
+     */
+    connector_id?:
+      | 'connector_dropbox'
+      | 'connector_gmail'
+      | 'connector_googlecalendar'
+      | 'connector_googledrive'
+      | 'connector_microsoftteams'
+      | 'connector_outlookcalendar'
+      | 'connector_outlookemail'
+      | 'connector_sharepoint';
+
+    /**
+     * Whether this MCP tool is deferred and discovered via tool search.
+     */
+    defer_loading?: boolean;
+
+    /**
+     * Optional HTTP headers to send to the MCP server. Use for authentication or other
+     * purposes.
+     */
+    headers?: { [key: string]: string } | null;
+
+    /**
+     * Specify which of the MCP server's tools require approval.
+     */
+    require_approval?: Mcp.McpToolApprovalFilter | 'always' | 'never' | null;
+
+    /**
+     * Optional description of the MCP server, used to provide more context.
+     */
+    server_description?: string;
+
+    /**
+     * The URL for the MCP server. One of `server_url`, `connector_id`, or `tunnel_id`
+     * must be provided.
+     */
+    server_url?: string;
+
+    /**
+     * The Secure MCP Tunnel ID to use instead of a direct server URL. One of
+     * `server_url`, `connector_id`, or `tunnel_id` must be provided.
+     */
+    tunnel_id?: string;
+  }
+
+  export namespace Mcp {
+    /**
+     * A filter object to specify which tools are allowed.
+     */
+    export interface McpToolFilter {
+      /**
+       * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+       * is
+       * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+       * it will match this filter.
+       */
+      read_only?: boolean;
+
+      /**
+       * List of allowed tool names.
+       */
+      tool_names?: Array<string>;
+    }
+
+    /**
+     * Specify which of the MCP server's tools require approval. Can be `always`,
+     * `never`, or a filter object associated with tools that require approval.
+     */
+    export interface McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      always?: McpToolApprovalFilter.Always;
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      never?: McpToolApprovalFilter.Never;
+    }
+
+    export namespace McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Always {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Never {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+    }
+  }
+
+  /**
+   * A tool that runs Python code to help generate a response to a prompt.
+   */
+  export interface CodeInterpreter {
+    /**
+     * The code interpreter container. Can be a container ID or an object that
+     * specifies uploaded file IDs to make available to your code, along with an
+     * optional `memory_limit` setting.
+     */
+    container: string | CodeInterpreter.CodeInterpreterToolAuto;
+
+    /**
+     * The type of the code interpreter tool. Always `code_interpreter`.
+     */
+    type: 'code_interpreter';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+  }
+
+  export namespace CodeInterpreter {
+    /**
+     * Configuration for a code interpreter container. Optionally specify the IDs of
+     * the files to run the code on.
+     */
+    export interface CodeInterpreterToolAuto {
+      /**
+       * Always `auto`.
+       */
+      type: 'auto';
+
+      /**
+       * An optional list of uploaded files to make available to your code.
+       */
+      file_ids?: Array<string>;
+
+      /**
+       * The memory limit for the code interpreter container.
+       */
+      memory_limit?: '1g' | '4g' | '16g' | '64g' | null;
+
+      /**
+       * Network access policy for the container.
+       */
+      network_policy?:
+        | ResponsesAPI.BetaContainerNetworkPolicyDisabled
+        | ResponsesAPI.BetaContainerNetworkPolicyAllowlist;
+    }
+  }
+
+  export interface ProgrammaticToolCalling {
+    /**
+     * The type of the tool. Always `programmatic_tool_calling`.
+     */
+    type: 'programmatic_tool_calling';
+  }
+
+  /**
+   * A tool that generates images using the GPT image models.
+   */
+  export interface ImageGeneration {
+    /**
+     * The type of the image generation tool. Always `image_generation`.
+     */
+    type: 'image_generation';
+
+    /**
+     * Whether to generate a new image or edit an existing image. Default: `auto`.
+     */
+    action?: 'generate' | 'edit' | 'auto';
+
+    /**
+     * Allows to set transparency for the background of the generated image(s). Must be
+     * one of `transparent`, `opaque`, or `auto` (default value). When `auto` is used,
+     * the model will automatically determine the best background for the image.
+     *
+     * `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`, including their `2026-09-08`
+     * snapshots, support `opaque` and `transparent` backgrounds. Transparent
+     * backgrounds are available for supported GPT Image models. For `gpt-image-2` and
+     * `gpt-image-2-2026-04-21`, this support is in preview. When using `transparent`,
+     * set the output format to `png` or `webp`.
+     */
+    background?: 'transparent' | 'opaque' | 'auto';
+
+    /**
+     * Computation spent planning the image, independently of rendering quality.
+     * Overrides the outer response's `reasoning.effort` for image generation. When
+     * omitted, inherits a supported outer reasoning effort or uses the image model's
+     * configured default. For SVG output, controls the reference image, not the SVG
+     * author's reasoning.
+     */
+    complexity?: 'low' | 'medium' | 'high';
+
+    /**
+     * Number of GIF frames. Requires `output_format` to be `gif`. Default: 9.
+     */
+    frame_count?: number;
+
+    /**
+     * Duration of each GIF frame in milliseconds, rounded to 10 ms. Requires
+     * `output_format` to be `gif`. Default: 200.
+     */
+    frame_duration_ms?: number;
+
+    /**
+     * Legacy control for matching the style and features of input images. Omit this
+     * parameter for GPT Image 2 and later.
+     */
+    input_fidelity?: 'high' | 'low' | null;
+
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    input_image_mask?: ImageGeneration.InputImageMask;
+
+    /**
+     * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+     * fine detail. The default is `gpt-image-2.6-sunburst`.
+     *
+     * Deprecated values:
+     *
+     * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
+     *   gpt-image-2.6-sunburst or gpt-image-2.6-flare instead.
+     * - "gpt-image-1-mini", "gpt-image-1.5", "chatgpt-image-latest": Announced
+     *   shutdown date: 2026-12-01. See
+     *   https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     * - "gpt-image-2", "gpt-image-2-2026-04-21": Announced shutdown date: 2027-02-10.
+     *   See https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     */
+    model?:
+      | (string & {})
+      | 'gpt-image-1'
+      | 'gpt-image-1-mini'
+      | 'gpt-image-2'
+      | 'gpt-image-2-2026-04-21'
+      | 'gpt-image-2.5-sunburst'
+      | 'gpt-image-2.5-sunburst-2026-09-08'
+      | 'gpt-image-2.5-flare'
+      | 'gpt-image-2.5-flare-2026-09-08'
+      | 'gpt-image-2.6-sunburst'
+      | 'gpt-image-2.6-flare'
+      | 'gpt-image-1.5'
+      | 'chatgpt-image-latest';
+
+    /**
+     * Moderation level for the generated image. Default: `auto`.
+     */
+    moderation?: 'auto' | 'low';
+
+    /**
+     * Compression level for the output image. Default: 100.
+     */
+    output_compression?: number;
+
+    /**
+     * The output format of the generated image. One of `png`, `webp`, `jpeg`, `gif`,
+     * or `svg`. Default: `png`. GIF and SVG output require a model that supports the
+     * selected format. GIF output does not support partial image streaming
+     * (`partial_images` greater than `0`), `input_image_mask`, or custom
+     * `output_compression`. Responses lifecycle events can still be streamed for GIF
+     * output.
+     */
+    output_format?: 'png' | 'webp' | 'jpeg' | 'gif' | 'svg';
+
+    /**
+     * Number of partial images to generate in streaming mode, from 0 (default value)
+     * to 3.
+     */
+    partial_images?: number;
+
+    /**
+     * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+     * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
+     */
+    quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
+
+    /**
+     * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+     * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+     * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+     * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+     * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+     * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+     * 2.5, resolutions above `2560x1440` are experimental.
+     */
+    size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    svg?: ImageGeneration.Svg;
+  }
+
+  export namespace ImageGeneration {
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    export interface InputImageMask {
+      /**
+       * File ID for the mask image.
+       */
+      file_id?: string;
+
+      /**
+       * Base64-encoded mask image.
+       */
+      image_url?: string;
+    }
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    export interface Svg {
+      model?: string;
+
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      reasoning?: Svg.Reasoning | null;
+    }
+
+    export namespace Svg {
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      export interface Reasoning {
+        /**
+         * Controls how much effort the model should spend on reasoning for this request.
+         */
+        effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+      }
+    }
+  }
+
+  /**
+   * A tool that allows the model to execute shell commands in a local environment.
+   */
+  export interface LocalShell {
+    /**
+     * The type of the local shell tool. Always `local_shell`.
+     */
+    type: 'local_shell';
+  }
+}
+
 export interface BetaResponse {
   /**
    * Unique identifier for this Response.
@@ -1459,11 +1747,15 @@ export interface BetaResponse {
   metadata: { [key: string]: string } | null;
 
   /**
-   * Model ID used to generate the response, like `gpt-6.2-astra`. OpenAI offers a
+   * Model ID used to generate the response, like `gpt-6.3-astra`. OpenAI offers a
    * wide range of models with different capabilities, performance characteristics,
    * and price points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
    * compare available models.
+   *
+   * For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+   * explicit model ID approved for your project. Set `access_programs.cyber` to
+   * match your approved access.
    *
    * Deprecated values:
    *
@@ -1541,10 +1833,16 @@ export interface BetaResponse {
    * - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
    *   https://developers.openai.com/api/docs/deprecations for details and
    *   recommended replacements.
+   * - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+   *   December 14, 2026 for organizations with an approved exception. Use an
+   *   explicit model ID approved for your project. For response creation requests,
+   *   choose an `access_programs.cyber` value compatible with the model and your
+   *   access. See https://developers.openai.com/api/docs/guides/daybreak.
    */
   model:
     | 'gpt-6-astra'
     | 'gpt-6.2-astra'
+    | 'gpt-6.3-astra'
     | 'gpt-6.1-sol'
     | 'gpt-6.2-sol'
     | 'gpt-6.1-terra'
@@ -1658,10 +1956,14 @@ export interface BetaResponse {
     | 'gpt-rosalind-research'
     | 'gpt-6-rosalind'
     | 'gpt-6.2-astra-law'
+    | 'gpt-6.3-astra-law'
     | 'gpt-6-astra-healthcare'
     | 'gpt-6.1-sol-healthcare'
     | 'gpt-6.2-astra-healthcare'
     | 'gpt-6.2-sol-healthcare'
+    | 'gpt-6.3-astra-healthcare'
+    | 'gpt-6.1-terra-healthcare'
+    | 'gpt-6-luna-healthcare'
     | (string & {});
 
   /**
@@ -1882,9 +2184,10 @@ export interface BetaResponse {
    *   `service_tier=priority` regardless of if you specify `service_tier=fast` or
    *   `priority` in your request.
    * - If set to 'ultrafast', then the request will be processed with the
-   *   access-controlled Ultrafast Processing service tier. This tier is currently
-   *   available for `gpt-5.6-sol`; a response served through it will show
-   *   `service_tier=ultrafast`.
+   *   access-controlled Ultrafast Processing service tier. Check
+   *   [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+   *   for eligible models and access requirements. A response served through this
+   *   tier shows `service_tier=ultrafast`.
    * - When not set, the default behavior is 'auto'.
    *
    * When the `service_tier` parameter is set, the response body will include the
@@ -1979,7 +2282,12 @@ export namespace BetaResponse {
      * at a safe output boundary after a WebSocket `response.steer` event. The server
      * can then create a successor response automatically with the queued input.
      */
-    reason?: 'max_output_tokens' | 'max_messages' | 'content_filter' | 'steered';
+    reason?:
+      | 'max_output_tokens'
+      | 'max_messages'
+      | 'content_filter'
+      | 'steered'
+      | 'reasoning_deadline_exceeded';
   }
 
   export interface BetaSpecificProgrammaticToolCallingParam {
@@ -2245,6 +2553,11 @@ export namespace BetaResponse {
     effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
 
     /**
+     * Experimental reasoning capabilities.
+     */
+    experimental?: Reasoning.Experimental;
+
+    /**
      * @deprecated **Deprecated:** use `summary` instead.
      *
      * A summary of the reasoning performed by the model. This can be useful for
@@ -2265,10 +2578,41 @@ export namespace BetaResponse {
      * debugging and understanding the model's reasoning process. One of `auto`,
      * `concise`, or `detailed`.
      *
-     * `concise` is supported for `computer-use-preview` models and all reasoning
-     * models after `gpt-5`.
+     * Summary formats vary by model. Use `auto` to select the most detailed supported
+     * summary.
      */
     summary?: 'auto' | 'concise' | 'detailed' | null;
+  }
+
+  export namespace Reasoning {
+    /**
+     * Experimental reasoning capabilities.
+     */
+    export interface Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      persistent?: Experimental.Persistent;
+    }
+
+    export namespace Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      export interface Persistent {
+        /**
+         * Allow up to 24 hours for the turn, including time spent waiting for tools. The
+         * `reasoning_deadline` item records the exact UTC cutoff.
+         */
+        deadline: '24h';
+      }
+    }
   }
 
   /**
@@ -2719,6 +3063,124 @@ export namespace BetaResponseAudioTranscriptDoneEvent {
      */
     agent_name: string;
   }
+}
+
+/**
+ * A video the client reads locally.
+ */
+export interface BetaResponseClientVideoReference {
+  execution: 'client';
+
+  type: 'input_video_reference';
+
+  /**
+   * The client video ID, 1 to 64 UTF-8 bytes.
+   */
+  video_id: string;
+
+  /**
+   * Marks the end of the prompt prefix through this reference, before any reads.
+   */
+  prompt_cache_breakpoint?: BetaResponseClientVideoReference.PromptCacheBreakpoint | null;
+}
+
+export namespace BetaResponseClientVideoReference {
+  /**
+   * Marks the end of the prompt prefix through this reference, before any reads.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * A call to the hosted clock. The server provides the result automatically.
+ */
+export interface BetaResponseClockCall {
+  id: string;
+
+  call_id: string;
+
+  type: 'clock_call';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseClockCall.Agent;
+}
+
+export namespace BetaResponseClockCall {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * The UTC time returned by the hosted clock for the matching `call_id`.
+ */
+export interface BetaResponseClockCallOutput {
+  id: string;
+
+  call_id: string;
+
+  /**
+   * RFC 3339 timestamp in UTC.
+   */
+  output: string;
+
+  type: 'clock_call_output';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseClockCallOutput.Agent;
+}
+
+export namespace BetaResponseClockCallOutput {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+export interface BetaResponseClockCallOutputParam {
+  id: string;
+
+  call_id: string;
+
+  /**
+   * RFC 3339 timestamp in UTC.
+   */
+  output: string;
+
+  type: 'clock_call_output';
+}
+
+export interface BetaResponseClockCallParam {
+  id: string;
+
+  call_id: string;
+
+  type: 'clock_call';
 }
 
 /**
@@ -3370,7 +3832,7 @@ export interface BetaResponseComputerToolCallOutputScreenshot {
 
 /**
  * A configuration update for subsequent responses. Each setting stays in effect
- * until a later update replaces that setting.
+ * until a later update changes it.
  */
 export interface BetaResponseConfigurationUpdateItem {
   /**
@@ -3397,6 +3859,11 @@ export interface BetaResponseConfigurationUpdateItem {
    * The text output configuration for subsequent responses.
    */
   text?: BetaResponseConfigurationUpdateItem.Text;
+
+  /**
+   * The tool changes made by this update.
+   */
+  tools?: BetaToolUpdate;
 }
 
 export namespace BetaResponseConfigurationUpdateItem {
@@ -3419,6 +3886,28 @@ export namespace BetaResponseConfigurationUpdateItem {
      * update replaces it.
      */
     effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
+
+    experimental?: Reasoning.Experimental;
+  }
+
+  export namespace Reasoning {
+    export interface Experimental {
+      /**
+       * The active deadline setting is `"24h"`. The latest `reasoning_deadline` item in
+       * the conversation gives the exact UTC cutoff.
+       */
+      persistent: Experimental.Persistent;
+    }
+
+    export namespace Experimental {
+      /**
+       * The active deadline setting is `"24h"`. The latest `reasoning_deadline` item in
+       * the conversation gives the exact UTC cutoff.
+       */
+      export interface Persistent {
+        deadline: '24h';
+      }
+    }
   }
 
   /**
@@ -3445,8 +3934,9 @@ export namespace BetaResponseConfigurationUpdateItem {
 }
 
 /**
- * An update to the conversation's response configuration. Supply reasoning, text,
- * or both. Each setting stays in effect until a later update replaces it.
+ * An update to the conversation's response configuration. Supply one or more of
+ * `reasoning`, `text`, and `tools`. Each setting stays in effect until a later
+ * update changes it.
  */
 export interface BetaResponseConfigurationUpdateItemParam {
   /**
@@ -3465,7 +3955,7 @@ export interface BetaResponseConfigurationUpdateItemParam {
   agent?: BetaResponseConfigurationUpdateItemParam.Agent | null;
 
   /**
-   * Updates to reasoning configuration. Only effort is supported.
+   * Update the reasoning settings.
    */
   reasoning?: BetaResponseConfigurationUpdateItemParam.Reasoning;
 
@@ -3473,6 +3963,16 @@ export interface BetaResponseConfigurationUpdateItemParam {
    * The text output configuration for subsequent responses.
    */
   text?: BetaResponseConfigurationUpdateItemParam.Text;
+
+  /**
+   * On supported models, change which tools are available from this point in the
+   * conversation. Use `add` or `remove`, or both for different tools. Use `replace`
+   * on its own. For an existing MCP server, use references to enable or disable
+   * methods. To change the server configuration, declare a new `server_label`. Keep
+   * the top-level `tools` and earlier input items unchanged so the API can reuse the
+   * cached prompt prefix.
+   */
+  tools?: BetaToolUpdate;
 }
 
 export namespace BetaResponseConfigurationUpdateItemParam {
@@ -3487,7 +3987,7 @@ export namespace BetaResponseConfigurationUpdateItemParam {
   }
 
   /**
-   * Updates to reasoning configuration. Only effort is supported.
+   * Update the reasoning settings.
    */
   export interface Reasoning {
     /**
@@ -3495,6 +3995,36 @@ export namespace BetaResponseConfigurationUpdateItemParam {
      * update replaces it.
      */
     effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
+
+    experimental?: Reasoning.Experimental;
+  }
+
+  export namespace Reasoning {
+    export interface Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      persistent?: Experimental.Persistent;
+    }
+
+    export namespace Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      export interface Persistent {
+        /**
+         * Allow up to 24 hours for the turn, including time spent waiting for tools. The
+         * `reasoning_deadline` item records the exact UTC cutoff.
+         */
+        deadline: '24h';
+      }
+    }
   }
 
   /**
@@ -3539,6 +4069,8 @@ export type BetaResponseContent =
   | BetaResponseInputText
   | BetaResponseInputImage
   | BetaResponseInputFile
+  | BetaResponseReturnedInputAudio
+  | BetaResponseReturnedVideoReference
   | BetaResponseOutputText
   | BetaResponseOutputRefusal
   | BetaResponseContent.ReasoningText;
@@ -3628,6 +4160,180 @@ export namespace BetaResponseContentPartAddedEvent {
 }
 
 /**
+ * Append successive chunks of one recording in order. Encode each chunk
+ * independently as standard base64, without a data URL prefix, and wait for
+ * `content_part_buffer.appended` before appending again or creating a response.
+ * Each append is limited to 256 KiB of decoded audio and 512 KiB of control-event
+ * JSON. The complete clip must be at most 20 minutes and fit within the 50 MiB
+ * data URL limit after base64 encoding, including its prefix. Do not replay an
+ * append after an error or connection loss when acceptance is uncertain.
+ */
+export interface BetaResponseContentPartBufferAppendEvent {
+  /**
+   * The buffer identifier, scoped to this WebSocket connection and lane.
+   */
+  buffer_id: string;
+
+  /**
+   * Independently encoded standard base64 audio bytes, without a data URL prefix.
+   */
+  data: string;
+
+  type: 'content_part_buffer.append';
+
+  /**
+   * The WebSocket lane. Omit this field to use the default lane.
+   */
+  stream_id?: string;
+}
+
+/**
+ * Acknowledges an append and reports the refreshed expiration time.
+ */
+export interface BetaResponseContentPartBufferAppendedEvent {
+  /**
+   * The buffer identifier, scoped to this WebSocket connection and lane.
+   */
+  buffer_id: string;
+
+  /**
+   * Unix timestamp in seconds when this unused buffer expires.
+   */
+  expires_at: number;
+
+  type: 'content_part_buffer.appended';
+
+  /**
+   * The WebSocket lane. Omit this field to use the default lane.
+   */
+  stream_id?: string;
+}
+
+/**
+ * Declares the format of the audio that will be appended to a buffer. Encoded
+ * chunks must concatenate into a single valid file; raw chunks must concatenate
+ * into valid samples in the declared format.
+ */
+export interface BetaResponseContentPartBufferAudio {
+  /**
+   * Audio format. For WAV, MP3, M4A, WebM, and Ogg, omit `sample_rate`. For raw PCM,
+   * use `audio/pcm` with an integer `sample_rate` from 8,000 to 48,000 Hz. Raw PCM
+   * must be mono, signed 16-bit little-endian.
+   */
+  format: BetaResponseInputAudioFormat;
+
+  type: 'input_audio';
+}
+
+/**
+ * Create a temporary audio buffer on this connection and lane. Declare the actual
+ * source format and wait for `content_part_buffer.created` before appending. The
+ * buffer expires five minutes after creation or the last successful append. At
+ * most 16 buffers may be live on one connection. Live buffers and accepted
+ * in-flight buffered responses share a 64 MiB audio budget. Closing the connection
+ * discards its buffers. Each control event must fit within 512 KiB of JSON.
+ */
+export interface BetaResponseContentPartBufferCreateEvent {
+  /**
+   * The buffer identifier, scoped to this WebSocket connection and lane.
+   */
+  buffer_id: string;
+
+  /**
+   * Declares the format of the audio that will be appended to a buffer. Encoded
+   * chunks must concatenate into a single valid file; raw chunks must concatenate
+   * into valid samples in the declared format.
+   */
+  content: BetaResponseContentPartBufferAudio;
+
+  type: 'content_part_buffer.create';
+
+  /**
+   * The WebSocket lane. Omit this field to use the default lane.
+   */
+  stream_id?: string;
+}
+
+/**
+ * Acknowledges buffer creation and reports its expiration time.
+ */
+export interface BetaResponseContentPartBufferCreatedEvent {
+  /**
+   * The buffer identifier, scoped to this WebSocket connection and lane.
+   */
+  buffer_id: string;
+
+  /**
+   * Declares the format of the audio that will be appended to a buffer. Encoded
+   * chunks must concatenate into a single valid file; raw chunks must concatenate
+   * into valid samples in the declared format.
+   */
+  content: BetaResponseContentPartBufferAudio;
+
+  /**
+   * Unix timestamp in seconds when this unused buffer expires.
+   */
+  expires_at: number;
+
+  type: 'content_part_buffer.created';
+
+  /**
+   * The WebSocket lane. Omit this field to use the default lane.
+   */
+  stream_id?: string;
+}
+
+/**
+ * Discard a live, unused audio buffer on this connection and lane.
+ */
+export interface BetaResponseContentPartBufferDeleteEvent {
+  /**
+   * The buffer identifier, scoped to this WebSocket connection and lane.
+   */
+  buffer_id: string;
+
+  type: 'content_part_buffer.delete';
+
+  /**
+   * The WebSocket lane. Omit this field to use the default lane.
+   */
+  stream_id?: string;
+}
+
+/**
+ * Acknowledges deletion of an unused audio buffer.
+ */
+export interface BetaResponseContentPartBufferDeletedEvent {
+  /**
+   * The buffer identifier, scoped to this WebSocket connection and lane.
+   */
+  buffer_id: string;
+
+  type: 'content_part_buffer.deleted';
+
+  /**
+   * The WebSocket lane. Omit this field to use the default lane.
+   */
+  stream_id?: string;
+}
+
+/**
+ * A reference to one temporary content buffer on this WebSocket connection and
+ * lane. Only valid inside user-message content in `response.create`. Acceptance
+ * consumes the buffer once. A connection accepts at most 16 in-flight buffered
+ * responses. The reference contains exactly `type` and `buffer_id`; it is not a
+ * stored item or output content.
+ */
+export interface BetaResponseContentPartBufferReference {
+  /**
+   * The identifier supplied when creating the buffer.
+   */
+  buffer_id: string;
+
+  type: 'content_part_buffer_reference';
+}
+
+/**
  * Emitted when a content part is done.
  */
 export interface BetaResponseContentPartDoneEvent {
@@ -3695,2230 +4401,56 @@ export namespace BetaResponseContentPartDoneEvent {
 }
 
 /**
- * The conversation that this response belongs to.
- */
-export interface BetaResponseConversationParam {
-  /**
-   * The unique ID of the conversation.
-   */
-  id: string;
-}
-
-/**
- * An event that is emitted when a response is created.
- */
-export interface BetaResponseCreatedEvent {
-  /**
-   * The response that was created.
-   */
-  response: BetaResponse;
-
-  /**
-   * The sequence number for this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always `response.created`.
-   */
-  type: 'response.created';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseCreatedEvent.Agent | null;
-}
-
-export namespace BetaResponseCreatedEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * A call to a custom tool created by the model.
- */
-export interface BetaResponseCustomToolCall {
-  /**
-   * An identifier used to map this custom tool call to a tool call output.
-   */
-  call_id: string;
-
-  /**
-   * The input for the custom tool call generated by the model.
-   */
-  input: string;
-
-  /**
-   * The name of the custom tool being called.
-   */
-  name: string;
-
-  /**
-   * The type of the custom tool call. Always `custom_tool_call`.
-   */
-  type: 'custom_tool_call';
-
-  /**
-   * The unique ID of the custom tool call in the OpenAI platform.
-   */
-  id?: string;
-
-  /**
-   * The agent that produced this item.
-   */
-  agent?: BetaResponseCustomToolCall.Agent | null;
-
-  /**
-   * Whether the custom tool call runs asynchronously.
-   */
-  async?: boolean;
-
-  /**
-   * The execution context that produced this tool call.
-   */
-  caller?: BetaResponseCustomToolCall.Direct | BetaResponseCustomToolCall.Program | null;
-
-  /**
-   * The namespace of the custom tool being called.
-   */
-  namespace?: string;
-}
-
-export namespace BetaResponseCustomToolCall {
-  /**
-   * The agent that produced this item.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-
-  export interface Direct {
-    type: 'direct';
-  }
-
-  export interface Program {
-    /**
-     * The call ID of the program item that produced this tool call.
-     */
-    caller_id: string;
-
-    type: 'program';
-  }
-}
-
-/**
- * Event representing a delta (partial update) to the input of a custom tool call.
- */
-export interface BetaResponseCustomToolCallInputDeltaEvent {
-  /**
-   * The incremental input data (delta) for the custom tool call.
-   */
-  delta: string;
-
-  /**
-   * Unique identifier for the API item associated with this event.
-   */
-  item_id: string;
-
-  /**
-   * The index of the output this delta applies to.
-   */
-  output_index: number;
-
-  /**
-   * The sequence number of this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The event type identifier.
-   */
-  type: 'response.custom_tool_call_input.delta';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseCustomToolCallInputDeltaEvent.Agent | null;
-}
-
-export namespace BetaResponseCustomToolCallInputDeltaEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * Event indicating that input for a custom tool call is complete.
- */
-export interface BetaResponseCustomToolCallInputDoneEvent {
-  /**
-   * The complete input data for the custom tool call.
-   */
-  input: string;
-
-  /**
-   * Unique identifier for the API item associated with this event.
-   */
-  item_id: string;
-
-  /**
-   * The index of the output this event applies to.
-   */
-  output_index: number;
-
-  /**
-   * The sequence number of this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The event type identifier.
-   */
-  type: 'response.custom_tool_call_input.done';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseCustomToolCallInputDoneEvent.Agent | null;
-}
-
-export namespace BetaResponseCustomToolCallInputDoneEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * A call to a custom tool created by the model.
- */
-export interface BetaResponseCustomToolCallItem extends BetaResponseCustomToolCall {
-  /**
-   * The unique ID of the custom tool call item.
-   */
-  id: string;
-
-  /**
-   * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
-   * Populated when items are returned via API.
-   */
-  status: 'in_progress' | 'completed' | 'incomplete';
-
-  /**
-   * The identifier of the actor that created the item.
-   */
-  created_by?: string;
-}
-
-/**
- * The output of a custom tool call from your code, being sent back to the model.
- */
-export interface BetaResponseCustomToolCallOutput {
-  /**
-   * The call ID, used to map this custom tool call output to a custom tool call.
-   */
-  call_id: string;
-
-  /**
-   * The output from the custom tool call generated by your code. Can be a string or
-   * an list of output content.
-   */
-  output: string | Array<BetaResponseInputText | BetaResponseInputImage | BetaResponseInputFile>;
-
-  /**
-   * The type of the custom tool call output. Always `custom_tool_call_output`.
-   */
-  type: 'custom_tool_call_output';
-
-  /**
-   * The unique ID of the custom tool call output in the OpenAI platform.
-   */
-  id?: string;
-
-  /**
-   * The agent that produced this item.
-   */
-  agent?: BetaResponseCustomToolCallOutput.Agent | null;
-
-  /**
-   * The execution context that produced this tool call.
-   */
-  caller?: BetaResponseCustomToolCallOutput.Direct | BetaResponseCustomToolCallOutput.Program | null;
-}
-
-export namespace BetaResponseCustomToolCallOutput {
-  /**
-   * The agent that produced this item.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-
-  export interface Direct {
-    /**
-     * The caller type. Always `direct`.
-     */
-    type: 'direct';
-  }
-
-  export interface Program {
-    /**
-     * The call ID of the program item that produced this tool call.
-     */
-    caller_id: string;
-
-    /**
-     * The caller type. Always `program`.
-     */
-    type: 'program';
-  }
-}
-
-/**
- * The output of a custom tool call from your code, being sent back to the model.
- */
-export interface BetaResponseCustomToolCallOutputItem extends BetaResponseCustomToolCallOutput {
-  /**
-   * The unique ID of the custom tool call output item.
-   */
-  id: string;
-
-  /**
-   * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
-   * Populated when items are returned via API.
-   */
-  status: 'in_progress' | 'completed' | 'incomplete';
-
-  /**
-   * The identifier of the actor that created the item.
-   */
-  created_by?: string;
-}
-
-/**
- * An error object returned when the model fails to generate a Response.
- */
-export interface BetaResponseError {
-  /**
-   * The error code for the response.
-   */
-  code:
-    | 'server_error'
-    | 'rate_limit_exceeded'
-    | 'invalid_prompt'
-    | 'data_residency_mismatch'
-    | 'bio_policy'
-    | 'misalignment_policy_violation'
-    | 'vector_store_timeout'
-    | 'invalid_image'
-    | 'invalid_image_format'
-    | 'invalid_base64_image'
-    | 'invalid_image_url'
-    | 'image_too_large'
-    | 'image_too_small'
-    | 'image_parse_error'
-    | 'image_content_policy_violation'
-    | 'invalid_image_mode'
-    | 'image_file_too_large'
-    | 'unsupported_image_media_type'
-    | 'empty_image_file'
-    | 'failed_to_download_image'
-    | 'image_file_not_found';
-
-  /**
-   * A human-readable description of the error.
-   */
-  message: string;
-
-  misalignment?: BetaResponseError.Misalignment;
-
-  /**
-   * The request parameter associated with the error, or null if none was recorded.
-   */
-  param?: string | null;
-
-  /**
-   * The original error type, or null if it was not recorded.
-   */
-  type?: string | null;
-}
-
-export namespace BetaResponseError {
-  export interface Misalignment {
-    /**
-     * The public explanation for this block.
-     */
-    detailed_explanation?: string;
-
-    /**
-     * An optional classification; clients must accept additional values.
-     */
-    error_type?:
-      | (string & {})
-      | 'potentially_unintended_data_transfer'
-      | 'potentially_unintended_data_access'
-      | 'potentially_unintended_destructive_activity'
-      | 'other';
-
-    /**
-     * An opaque target for explicitly continuing this review, or null when
-     * unavailable.
-     */
-    review_target?: string | null;
-
-    /**
-     * An optional public continuation instruction.
-     */
-    steer?: Misalignment.Steer;
-  }
-
-  export namespace Misalignment {
-    /**
-     * An optional public continuation instruction.
-     */
-    export interface Steer {
-      /**
-       * The public continuation instruction.
-       */
-      message: string;
-    }
-  }
-}
-
-/**
- * Emitted when an error occurs.
- */
-export interface BetaResponseErrorEvent {
-  /**
-   * The error code.
-   */
-  code: string | null;
-
-  /**
-   * The error message.
-   */
-  message: string;
-
-  /**
-   * The error parameter.
-   */
-  param: string | null;
-
-  /**
-   * The sequence number of this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always `error`.
-   */
-  type: 'error';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseErrorEvent.Agent | null;
-}
-
-export namespace BetaResponseErrorEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * An event that is emitted when a response fails.
- */
-export interface BetaResponseFailedEvent {
-  /**
-   * The response that failed.
-   */
-  response: BetaResponse;
-
-  /**
-   * The sequence number of this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always `response.failed`.
-   */
-  type: 'response.failed';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseFailedEvent.Agent | null;
-}
-
-export namespace BetaResponseFailedEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * Emitted when a file search call is completed (results found).
- */
-export interface BetaResponseFileSearchCallCompletedEvent {
-  /**
-   * The ID of the output item that the file search call is initiated.
-   */
-  item_id: string;
-
-  /**
-   * The index of the output item that the file search call is initiated.
-   */
-  output_index: number;
-
-  /**
-   * The sequence number of this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always `response.file_search_call.completed`.
-   */
-  type: 'response.file_search_call.completed';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseFileSearchCallCompletedEvent.Agent | null;
-}
-
-export namespace BetaResponseFileSearchCallCompletedEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * Emitted when a file search call is initiated.
- */
-export interface BetaResponseFileSearchCallInProgressEvent {
-  /**
-   * The ID of the output item that the file search call is initiated.
-   */
-  item_id: string;
-
-  /**
-   * The index of the output item that the file search call is initiated.
-   */
-  output_index: number;
-
-  /**
-   * The sequence number of this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always `response.file_search_call.in_progress`.
-   */
-  type: 'response.file_search_call.in_progress';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseFileSearchCallInProgressEvent.Agent | null;
-}
-
-export namespace BetaResponseFileSearchCallInProgressEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * Emitted when a file search is currently searching.
- */
-export interface BetaResponseFileSearchCallSearchingEvent {
-  /**
-   * The ID of the output item that the file search call is initiated.
-   */
-  item_id: string;
-
-  /**
-   * The index of the output item that the file search call is searching.
-   */
-  output_index: number;
-
-  /**
-   * The sequence number of this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always `response.file_search_call.searching`.
-   */
-  type: 'response.file_search_call.searching';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseFileSearchCallSearchingEvent.Agent | null;
-}
-
-export namespace BetaResponseFileSearchCallSearchingEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * The results of a file search tool call. See the
- * [file search guide](https://developers.openai.com/api/docs/guides/tools-file-search)
- * for more information.
- */
-export interface BetaResponseFileSearchToolCall {
-  /**
-   * The unique ID of the file search tool call.
-   */
-  id: string;
-
-  /**
-   * The queries used to search for files.
-   */
-  queries: Array<string>;
-
-  /**
-   * The status of the file search tool call. One of `in_progress`, `searching`,
-   * `incomplete` or `failed`,
-   */
-  status: 'in_progress' | 'searching' | 'completed' | 'incomplete' | 'failed';
-
-  /**
-   * The type of the file search tool call. Always `file_search_call`.
-   */
-  type: 'file_search_call';
-
-  /**
-   * The agent that produced this item.
-   */
-  agent?: BetaResponseFileSearchToolCall.Agent | null;
-
-  /**
-   * The results of the file search tool call.
-   */
-  results?: Array<BetaResponseFileSearchToolCall.Result> | null;
-}
-
-export namespace BetaResponseFileSearchToolCall {
-  /**
-   * The agent that produced this item.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-
-  export interface Result {
-    /**
-     * Set of 16 key-value pairs that can be attached to an object. This can be useful
-     * for storing additional information about the object in a structured format, and
-     * querying for objects via API or the dashboard. Keys are strings with a maximum
-     * length of 64 characters. Values are strings with a maximum length of 512
-     * characters, booleans, or numbers.
-     */
-    attributes?: { [key: string]: string | number | boolean } | null;
-
-    /**
-     * The unique ID of the file.
-     */
-    file_id?: string;
-
-    /**
-     * The name of the file.
-     */
-    filename?: string;
-
-    /**
-     * The relevance score of the file - a value between 0 and 1.
-     */
-    score?: number;
-
-    /**
-     * The text that was retrieved from the file.
-     */
-    text?: string;
-  }
-}
-
-/**
- * An object specifying the format that the model must output.
- *
- * Configuring `{ "type": "json_schema" }` enables Structured Outputs, which
- * ensures the model will match your supplied JSON schema. Learn more in the
- * [Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs).
- *
- * The default format is `{ "type": "text" }` with no additional options.
- *
- * **Not recommended for gpt-4o and newer models:**
- *
- * Setting to `{ "type": "json_object" }` enables the older JSON mode, which
- * ensures the message the model generates is valid JSON. Using `json_schema` is
- * preferred for models that support it.
- */
-export type BetaResponseFormatTextConfig =
-  | BetaResponseFormatTextConfig.Text
-  | BetaResponseFormatTextJSONSchemaConfig
-  | BetaResponseFormatTextConfig.JSONObject;
-
-export namespace BetaResponseFormatTextConfig {
-  /**
-   * Default response format. Used to generate text responses.
-   */
-  export interface Text {
-    /**
-     * The type of response format being defined. Always `text`.
-     */
-    type: 'text';
-  }
-
-  /**
-   * JSON object response format. An older method of generating JSON responses. Using
-   * `json_schema` is recommended for models that support it. Note that the model
-   * will not generate JSON without a system or user message instructing it to do so.
-   */
-  export interface JSONObject {
-    /**
-     * The type of response format being defined. Always `json_object`.
-     */
-    type: 'json_object';
-  }
-}
-
-/**
- * JSON Schema response format. Used to generate structured JSON responses. Learn
- * more about
- * [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
- */
-export interface BetaResponseFormatTextJSONSchemaConfig {
-  /**
-   * The name of the response format. Must be a-z, A-Z, 0-9, or contain underscores
-   * and dashes, with a maximum length of 64.
-   */
-  name: string;
-
-  /**
-   * The schema for the response format, described as a JSON Schema object. Learn how
-   * to build JSON schemas [here](https://json-schema.org/).
-   */
-  schema: { [key: string]: unknown };
-
-  /**
-   * The type of response format being defined. Always `json_schema`.
-   */
-  type: 'json_schema';
-
-  /**
-   * A description of what the response format is for, used by the model to determine
-   * how to respond in the format.
-   */
-  description?: string;
-
-  /**
-   * Whether to enable strict schema adherence when generating the output. If set to
-   * true, the model will always follow the exact schema defined in the `schema`
-   * field. Only a subset of JSON Schema is supported when `strict` is `true`. To
-   * learn more, read the
-   * [Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs).
-   */
-  strict?: boolean | null;
-}
-
-/**
- * Emitted when there is a partial function-call arguments delta.
- */
-export interface BetaResponseFunctionCallArgumentsDeltaEvent {
-  /**
-   * The function-call arguments delta that is added.
-   */
-  delta: string;
-
-  /**
-   * The ID of the output item that the function-call arguments delta is added to.
-   */
-  item_id: string;
-
-  /**
-   * The index of the output item that the function-call arguments delta is added to.
-   */
-  output_index: number;
-
-  /**
-   * The sequence number of this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always `response.function_call_arguments.delta`.
-   */
-  type: 'response.function_call_arguments.delta';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseFunctionCallArgumentsDeltaEvent.Agent | null;
-}
-
-export namespace BetaResponseFunctionCallArgumentsDeltaEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * Emitted when function-call arguments are finalized.
- */
-export interface BetaResponseFunctionCallArgumentsDoneEvent {
-  /**
-   * The function-call arguments.
-   */
-  arguments: string;
-
-  /**
-   * The ID of the item.
-   */
-  item_id: string;
-
-  /**
-   * The index of the output item.
-   */
-  output_index: number;
-
-  /**
-   * The sequence number of this event.
-   */
-  sequence_number: number;
-
-  type: 'response.function_call_arguments.done';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseFunctionCallArgumentsDoneEvent.Agent | null;
-}
-
-export namespace BetaResponseFunctionCallArgumentsDoneEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * A piece of message content, such as text, an image, or a file.
- */
-export type BetaResponseFunctionCallOutputItem =
-  | BetaResponseInputTextContent
-  | BetaResponseInputImageContent
-  | BetaResponseInputFileContent;
-
-/**
- * An array of content outputs (text, image, file) for the function tool call.
- */
-export type BetaResponseFunctionCallOutputItemList = Array<BetaResponseFunctionCallOutputItem>;
-
-/**
- * Captured stdout and stderr for a portion of a shell tool call output.
- */
-export interface BetaResponseFunctionShellCallOutputContent {
-  /**
-   * The exit or timeout outcome associated with this shell call.
-   */
-  outcome:
-    | BetaResponseFunctionShellCallOutputContent.Timeout
-    | BetaResponseFunctionShellCallOutputContent.Exit;
-
-  /**
-   * Captured stderr output for the shell call.
-   */
-  stderr: string;
-
-  /**
-   * Captured stdout output for the shell call.
-   */
-  stdout: string;
-}
-
-export namespace BetaResponseFunctionShellCallOutputContent {
-  /**
-   * Indicates that the shell call exceeded its configured time limit.
-   */
-  export interface Timeout {
-    /**
-     * The outcome type. Always `timeout`.
-     */
-    type: 'timeout';
-  }
-
-  /**
-   * Indicates that the shell commands finished and returned an exit code.
-   */
-  export interface Exit {
-    /**
-     * The exit code returned by the shell process.
-     */
-    exit_code: number;
-
-    /**
-     * The outcome type. Always `exit`.
-     */
-    type: 'exit';
-  }
-}
-
-/**
- * A tool call that executes one or more shell commands in a managed environment.
- */
-export interface BetaResponseFunctionShellToolCall {
-  /**
-   * The unique ID of the shell tool call. Populated when this item is returned via
-   * API.
-   */
-  id: string;
-
-  /**
-   * The shell commands and limits that describe how to run the tool call.
-   */
-  action: BetaResponseFunctionShellToolCall.Action;
-
-  /**
-   * The unique ID of the shell tool call generated by the model.
-   */
-  call_id: string;
-
-  /**
-   * Represents the use of a local environment to perform shell actions.
-   */
-  environment: BetaResponseLocalEnvironment | BetaResponseContainerReference | null;
-
-  /**
-   * The status of the shell call. One of `in_progress`, `completed`, or
-   * `incomplete`.
-   */
-  status: 'in_progress' | 'completed' | 'incomplete';
-
-  /**
-   * The type of the item. Always `shell_call`.
-   */
-  type: 'shell_call';
-
-  /**
-   * The agent that produced this item.
-   */
-  agent?: BetaResponseFunctionShellToolCall.Agent;
-
-  /**
-   * The execution context that produced this tool call.
-   */
-  caller?: BetaResponseFunctionShellToolCall.Direct | BetaResponseFunctionShellToolCall.Program | null;
-
-  /**
-   * The ID of the entity that created this tool call.
-   */
-  created_by?: string;
-}
-
-export namespace BetaResponseFunctionShellToolCall {
-  /**
-   * The shell commands and limits that describe how to run the tool call.
-   */
-  export interface Action {
-    commands: Array<string>;
-
-    /**
-     * Optional maximum number of characters to return from each command.
-     */
-    max_output_length: number | null;
-
-    /**
-     * Optional timeout in milliseconds for the commands.
-     */
-    timeout_ms: number | null;
-  }
-
-  /**
-   * The agent that produced this item.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-
-  export interface Direct {
-    type: 'direct';
-  }
-
-  export interface Program {
-    /**
-     * The call ID of the program item that produced this tool call.
-     */
-    caller_id: string;
-
-    type: 'program';
-  }
-}
-
-/**
- * The output of a shell tool call that was emitted.
- */
-export interface BetaResponseFunctionShellToolCallOutput {
-  /**
-   * The unique ID of the shell call output. Populated when this item is returned via
-   * API.
-   */
-  id: string;
-
-  /**
-   * The unique ID of the shell tool call generated by the model.
-   */
-  call_id: string;
-
-  /**
-   * The maximum length of the shell command output. This is generated by the model
-   * and should be passed back with the raw output.
-   */
-  max_output_length: number | null;
-
-  /**
-   * An array of shell call output contents
-   */
-  output: Array<BetaResponseFunctionShellToolCallOutput.Output>;
-
-  /**
-   * The status of the shell call output. One of `in_progress`, `completed`, or
-   * `incomplete`.
-   */
-  status: 'in_progress' | 'completed' | 'incomplete';
-
-  /**
-   * The type of the shell call output. Always `shell_call_output`.
-   */
-  type: 'shell_call_output';
-
-  /**
-   * The agent that produced this item.
-   */
-  agent?: BetaResponseFunctionShellToolCallOutput.Agent;
-
-  /**
-   * The execution context that produced this tool call.
-   */
-  caller?:
-    | BetaResponseFunctionShellToolCallOutput.Direct
-    | BetaResponseFunctionShellToolCallOutput.Program
-    | null;
-
-  /**
-   * The identifier of the actor that created the item.
-   */
-  created_by?: string;
-}
-
-export namespace BetaResponseFunctionShellToolCallOutput {
-  /**
-   * The content of a shell tool call output that was emitted.
-   */
-  export interface Output {
-    /**
-     * Represents either an exit outcome (with an exit code) or a timeout outcome for a
-     * shell call output chunk.
-     */
-    outcome: Output.Timeout | Output.Exit;
-
-    /**
-     * The standard error output that was captured.
-     */
-    stderr: string;
-
-    /**
-     * The standard output that was captured.
-     */
-    stdout: string;
-
-    /**
-     * The identifier of the actor that created the item.
-     */
-    created_by?: string;
-  }
-
-  export namespace Output {
-    /**
-     * Indicates that the shell call exceeded its configured time limit.
-     */
-    export interface Timeout {
-      /**
-       * The outcome type. Always `timeout`.
-       */
-      type: 'timeout';
-    }
-
-    /**
-     * Indicates that the shell commands finished and returned an exit code.
-     */
-    export interface Exit {
-      /**
-       * Exit code from the shell process.
-       */
-      exit_code: number;
-
-      /**
-       * The outcome type. Always `exit`.
-       */
-      type: 'exit';
-    }
-  }
-
-  /**
-   * The agent that produced this item.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-
-  export interface Direct {
-    type: 'direct';
-  }
-
-  export interface Program {
-    /**
-     * The call ID of the program item that produced this tool call.
-     */
-    caller_id: string;
-
-    type: 'program';
-  }
-}
-
-/**
- * A tool call to run a function. See the
- * [function calling guide](https://developers.openai.com/api/docs/guides/function-calling)
- * for more information.
- */
-export interface BetaResponseFunctionToolCall {
-  /**
-   * A JSON string of the arguments to pass to the function.
-   */
-  arguments: string;
-
-  /**
-   * The unique ID of the function tool call generated by the model.
-   */
-  call_id: string;
-
-  /**
-   * The name of the function to run.
-   */
-  name: string;
-
-  /**
-   * The type of the function tool call. Always `function_call`.
-   */
-  type: 'function_call';
-
-  /**
-   * The unique ID of the function tool call.
-   */
-  id?: string;
-
-  /**
-   * The agent that produced this item.
-   */
-  agent?: BetaResponseFunctionToolCall.Agent | null;
-
-  /**
-   * Whether the function tool call runs asynchronously.
-   */
-  async?: boolean;
-
-  /**
-   * The execution context that produced this tool call.
-   */
-  caller?: BetaResponseFunctionToolCall.Direct | BetaResponseFunctionToolCall.Program | null;
-
-  /**
-   * The namespace of the function to run.
-   */
-  namespace?: string;
-
-  /**
-   * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
-   * Populated when items are returned via API.
-   */
-  status?: 'in_progress' | 'completed' | 'incomplete';
-}
-
-export namespace BetaResponseFunctionToolCall {
-  /**
-   * The agent that produced this item.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-
-  export interface Direct {
-    type: 'direct';
-  }
-
-  export interface Program {
-    /**
-     * The call ID of the program item that produced this tool call.
-     */
-    caller_id: string;
-
-    type: 'program';
-  }
-}
-
-/**
- * A tool call to run a function. See the
- * [function calling guide](https://developers.openai.com/api/docs/guides/function-calling)
- * for more information.
- */
-export interface BetaResponseFunctionToolCallItem extends BetaResponseFunctionToolCall {
-  /**
-   * The unique ID of the function tool call.
-   */
-  id: string;
-
-  /**
-   * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
-   * Populated when items are returned via API.
-   */
-  status: 'in_progress' | 'completed' | 'incomplete';
-
-  /**
-   * The identifier of the actor that created the item.
-   */
-  created_by?: string;
-}
-
-export interface BetaResponseFunctionToolCallOutputItem {
-  /**
-   * The unique ID of the function call tool output.
-   */
-  id: string;
-
-  /**
-   * The output from the function call generated by your code. Can be a string or an
-   * list of output content.
-   */
-  output: string | Array<BetaResponseInputText | BetaResponseInputImage | BetaResponseInputFile>;
-
-  /**
-   * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
-   * Populated when items are returned via API.
-   */
-  status: 'in_progress' | 'completed' | 'incomplete';
-
-  /**
-   * The type of the function tool call output. Always `function_call_output`.
-   */
-  type: 'function_call_output';
-
-  /**
-   * The agent that produced this item.
-   */
-  agent?: BetaResponseFunctionToolCallOutputItem.Agent | null;
-
-  /**
-   * The unique ID of the function tool call generated by the model.
-   */
-  call_id?: string;
-
-  /**
-   * The execution context that produced this tool call.
-   */
-  caller?:
-    | BetaResponseFunctionToolCallOutputItem.Direct
-    | BetaResponseFunctionToolCallOutputItem.Program
-    | null;
-
-  /**
-   * The identifier of the actor that created the item.
-   */
-  created_by?: string;
-
-  /**
-   * The name of the tool that produced the output.
-   */
-  name?: string;
-
-  /**
-   * The namespace of the tool that produced the output.
-   */
-  namespace?: string;
-}
-
-export namespace BetaResponseFunctionToolCallOutputItem {
-  /**
-   * The agent that produced this item.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-
-  export interface Direct {
-    /**
-     * The caller type. Always `direct`.
-     */
-    type: 'direct';
-  }
-
-  export interface Program {
-    /**
-     * The call ID of the program item that produced this tool call.
-     */
-    caller_id: string;
-
-    /**
-     * The caller type. Always `program`.
-     */
-    type: 'program';
-  }
-}
-
-/**
- * The results of a web search tool call. See the
- * [web search guide](https://developers.openai.com/api/docs/guides/tools-web-search)
- * for more information.
- */
-export interface BetaResponseFunctionWebSearch {
-  /**
-   * The unique ID of the web search tool call.
-   */
-  id: string;
-
-  /**
-   * An object describing the specific action taken in this web search call. Includes
-   * details on how the model used the web (search, open_page, find_in_page).
-   */
-  action:
-    | BetaResponseFunctionWebSearch.Search
-    | BetaResponseFunctionWebSearch.OpenPage
-    | BetaResponseFunctionWebSearch.FindInPage;
-
-  /**
-   * The status of the web search tool call.
-   */
-  status: 'in_progress' | 'searching' | 'completed' | 'failed' | 'incomplete';
-
-  /**
-   * The type of the web search tool call. Always `web_search_call`.
-   */
-  type: 'web_search_call';
-
-  /**
-   * The agent that produced this item.
-   */
-  agent?: BetaResponseFunctionWebSearch.Agent | null;
-}
-
-export namespace BetaResponseFunctionWebSearch {
-  /**
-   * Action type "search" - Performs a web search query.
-   */
-  export interface Search {
-    /**
-     * The action type.
-     */
-    type: 'search';
-
-    /**
-     * The search queries.
-     */
-    queries?: Array<string>;
-
-    /**
-     * @deprecated The search query.
-     */
-    query?: string;
-
-    /**
-     * The sources used in the search.
-     */
-    sources?: Array<Search.Source>;
-  }
-
-  export namespace Search {
-    /**
-     * A source used in the search.
-     */
-    export interface Source {
-      /**
-       * The type of source. Always `url`.
-       */
-      type: 'url';
-
-      /**
-       * The URL of the source.
-       */
-      url: string;
-    }
-  }
-
-  /**
-   * Action type "open_page" - Opens a specific URL from search results.
-   */
-  export interface OpenPage {
-    /**
-     * The action type.
-     */
-    type: 'open_page';
-
-    /**
-     * The URL opened by the model.
-     */
-    url?: string | null;
-  }
-
-  /**
-   * Action type "find_in_page": Searches for a pattern within a loaded page.
-   */
-  export interface FindInPage {
-    /**
-     * The pattern or text to search for within the page.
-     */
-    pattern: string;
-
-    /**
-     * The action type.
-     */
-    type: 'find_in_page';
-
-    /**
-     * The URL of the page searched for the pattern.
-     */
-    url: string;
-  }
-
-  /**
-   * The agent that produced this item.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * Emitted when an image generation tool call has completed and the final image is
- * available.
- */
-export interface BetaResponseImageGenCallCompletedEvent {
-  /**
-   * The unique identifier of the image generation item being processed.
-   */
-  item_id: string;
-
-  /**
-   * The index of the output item in the response's output array.
-   */
-  output_index: number;
-
-  /**
-   * The sequence number of this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always 'response.image_generation_call.completed'.
-   */
-  type: 'response.image_generation_call.completed';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseImageGenCallCompletedEvent.Agent | null;
-}
-
-export namespace BetaResponseImageGenCallCompletedEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * Emitted when an image generation tool call is actively generating an image
- * (intermediate state).
- */
-export interface BetaResponseImageGenCallGeneratingEvent {
-  /**
-   * The unique identifier of the image generation item being processed.
-   */
-  item_id: string;
-
-  /**
-   * The index of the output item in the response's output array.
-   */
-  output_index: number;
-
-  /**
-   * The sequence number of the image generation item being processed.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always 'response.image_generation_call.generating'.
-   */
-  type: 'response.image_generation_call.generating';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseImageGenCallGeneratingEvent.Agent | null;
-}
-
-export namespace BetaResponseImageGenCallGeneratingEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * Emitted when an image generation tool call is in progress.
- */
-export interface BetaResponseImageGenCallInProgressEvent {
-  /**
-   * The unique identifier of the image generation item being processed.
-   */
-  item_id: string;
-
-  /**
-   * The index of the output item in the response's output array.
-   */
-  output_index: number;
-
-  /**
-   * The sequence number of the image generation item being processed.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always 'response.image_generation_call.in_progress'.
-   */
-  type: 'response.image_generation_call.in_progress';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseImageGenCallInProgressEvent.Agent | null;
-}
-
-export namespace BetaResponseImageGenCallInProgressEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * Emitted when a partial image is available during image generation streaming.
- */
-export interface BetaResponseImageGenCallPartialImageEvent {
-  /**
-   * The unique identifier of the image generation item being processed.
-   */
-  item_id: string;
-
-  /**
-   * The index of the output item in the response's output array.
-   */
-  output_index: number;
-
-  /**
-   * Base64-encoded partial image data, suitable for rendering as an image.
-   */
-  partial_image_b64: string;
-
-  /**
-   * 0-based index for the partial image (backend is 1-based, but this is 0-based for
-   * the user).
-   */
-  partial_image_index: number;
-
-  /**
-   * The sequence number of the image generation item being processed.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always 'response.image_generation_call.partial_image'.
-   */
-  type: 'response.image_generation_call.partial_image';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseImageGenCallPartialImageEvent.Agent | null;
-
-  /**
-   * The background setting that was used.
-   */
-  background?: string;
-
-  /**
-   * The output format that was used.
-   */
-  output_format?: string;
-
-  /**
-   * The image quality that was used.
-   */
-  quality?: string;
-
-  /**
-   * The image size that was used.
-   */
-  size?: string;
-}
-
-export namespace BetaResponseImageGenCallPartialImageEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * Emitted when the response is in progress.
- */
-export interface BetaResponseInProgressEvent {
-  /**
-   * The response that is in progress.
-   */
-  response: BetaResponse;
-
-  /**
-   * The sequence number of this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always `response.in_progress`.
-   */
-  type: 'response.in_progress';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseInProgressEvent.Agent | null;
-}
-
-export namespace BetaResponseInProgressEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * Specify additional output data to include in the model response. Currently
- * supported values are:
- *
- * - `web_search_call.results`: Include the search results of the web search tool
- *   call.
- * - `web_search_call.action.sources`: Include the sources of the web search tool
- *   call.
- * - `code_interpreter_call.outputs`: Includes the outputs of python code execution
- *   in code interpreter tool call items.
- * - `computer_call_output.output.image_url`: Include image urls from the computer
- *   call output.
- * - `file_search_call.results`: Include the search results of the file search tool
- *   call.
- * - `message.input_image.image_url`: Include image urls from the input message.
- * - `message.output_text.logprobs`: Include logprobs with assistant messages.
- * - `reasoning.encrypted_content`: Includes an encrypted version of reasoning
- *   tokens in reasoning item outputs. This enables reasoning items to be used in
- *   multi-turn conversations when using the Responses API statelessly (like when
- *   the `store` parameter is set to `false`, or when an organization is enrolled
- *   in the zero data retention program).
- */
-export type BetaResponseIncludable =
-  | 'file_search_call.results'
-  | 'web_search_call.results'
-  | 'web_search_call.action.sources'
-  | 'message.input_image.image_url'
-  | 'computer_call_output.output.image_url'
-  | 'code_interpreter_call.outputs'
-  | 'reasoning.encrypted_content'
-  | 'message.output_text.logprobs';
-
-/**
- * An event that is emitted when a response finishes as incomplete.
- *
- * Over WebSocket, steering can finish a response with
- * `response.incomplete_details.reason` set to `steered`, followed automatically by
- * a successor `response.created` that commits the queued steering input.
- */
-export interface BetaResponseIncompleteEvent {
-  /**
-   * The response that was incomplete.
-   */
-  response: BetaResponse;
-
-  /**
-   * The sequence number of this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The type of the event. Always `response.incomplete`.
-   */
-  type: 'response.incomplete';
-
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  agent?: BetaResponseIncompleteEvent.Agent | null;
-}
-
-export namespace BetaResponseIncompleteEvent {
-  /**
-   * The agent that owns this multi-agent streaming event.
-   */
-  export interface Agent {
-    /**
-     * The canonical name of the agent that produced this item.
-     */
-    agent_name: string;
-  }
-}
-
-/**
- * Emitted when all injected input items were validated and committed to the active
- * response.
- */
-export interface BetaResponseInjectCreatedEvent {
-  /**
-   * The ID of the response that accepted the input.
-   */
-  response_id: string;
-
-  /**
-   * The sequence number for this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The event discriminator. Always `response.inject.created`.
-   */
-  type: 'response.inject.created';
-
-  /**
-   * The multiplexed WebSocket stream that emitted the event. This field is present
-   * only when WebSocket multiplexing is enabled separately.
-   */
-  stream_id?: string;
-}
-
-/**
- * Injects input items into an active response over a WebSocket connection. The
- * items are validated and committed atomically. Currently, the server accepts
- * client-owned tool outputs that resume a waiting agent.
- */
-export interface BetaResponseInjectEvent {
-  /**
-   * Input items to inject into the active response.
-   */
-  input: Array<BetaResponseInputItem>;
-
-  /**
-   * The ID of the active response that should receive the input.
-   */
-  response_id: string;
-
-  /**
-   * The event discriminator. Always `response.inject`.
-   */
-  type: 'response.inject';
-}
-
-/**
- * Emitted when injected input could not be committed to a response. The event
- * returns the uncommitted raw input so the client can retry it in another response
- * when appropriate.
- */
-export interface BetaResponseInjectFailedEvent {
-  /**
-   * Information about why the input was not committed.
-   */
-  error: BetaResponseInjectFailedEvent.Error;
-
-  /**
-   * The raw input items that were not committed.
-   */
-  input: Array<BetaResponseInputItem>;
-
-  /**
-   * The ID of the response that rejected the input.
-   */
-  response_id: string;
-
-  /**
-   * The sequence number for this event.
-   */
-  sequence_number: number;
-
-  /**
-   * The event discriminator. Always `response.inject.failed`.
-   */
-  type: 'response.inject.failed';
-
-  /**
-   * The multiplexed WebSocket stream that emitted the event. This field is present
-   * only when WebSocket multiplexing is enabled separately.
-   */
-  stream_id?: string;
-}
-
-export namespace BetaResponseInjectFailedEvent {
-  /**
-   * Information about why the input was not committed.
-   */
-  export interface Error {
-    /**
-     * A machine-readable error code.
-     */
-    code: 'response_already_completed' | 'response_not_found';
-
-    /**
-     * A human-readable description of the error.
-     */
-    message: string;
-  }
-}
-
-/**
- * A list of one or many input items to the model, containing different content
- * types.
- */
-export type BetaResponseInput = Array<BetaResponseInputItem>;
-
-/**
- * An audio input to the model.
- */
-export interface BetaResponseInputAudio {
-  input_audio: BetaResponseInputAudio.InputAudio;
-
-  /**
-   * The type of the input item. Always `input_audio`.
-   */
-  type: 'input_audio';
-}
-
-export namespace BetaResponseInputAudio {
-  export interface InputAudio {
-    /**
-     * Base64-encoded audio data.
-     */
-    data: string;
-
-    /**
-     * The format of the audio data. Currently supported formats are `mp3` and `wav`.
-     */
-    format: 'mp3' | 'wav';
-  }
-}
-
-/**
- * A text input to the model.
- */
-export type BetaResponseInputContent = BetaResponseInputText | BetaResponseInputImage | BetaResponseInputFile;
-
-/**
- * A file input to the model.
- */
-export interface BetaResponseInputFile {
-  /**
-   * The type of the input item. Always `input_file`.
-   */
-  type: 'input_file';
-
-  /**
-   * The detail level of the file to be sent to the model. Use `auto` to let the
-   * system select the detail level; for GPT-5.6 and later models, `auto` uses
-   * high-quality rendering, which may increase input token usage. Use `low` for
-   * lower-cost rendering, or `high` to render the file at higher quality. Defaults
-   * to `auto`.
-   */
-  detail?: 'auto' | 'low' | 'high';
-
-  /**
-   * The content of the file to be sent to the model.
-   */
-  file_data?: string;
-
-  /**
-   * The ID of the file to be sent to the model.
-   */
-  file_id?: string | null;
-
-  /**
-   * The URL of the file to be sent to the model.
-   */
-  file_url?: string;
-
-  /**
-   * The name of the file to be sent to the model.
-   */
-  filename?: string;
-
-  /**
-   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
-   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
-   * not rounded to a token block.
-   */
-  prompt_cache_breakpoint?: BetaResponseInputFile.PromptCacheBreakpoint;
-}
-
-export namespace BetaResponseInputFile {
-  /**
-   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
-   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
-   * not rounded to a token block.
-   */
-  export interface PromptCacheBreakpoint {
-    /**
-     * The breakpoint mode. Always `explicit`.
-     */
-    mode: 'explicit';
-
-    /**
-     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
-     */
-    ttl?: '30m' | '12h';
-  }
-}
-
-/**
- * A file input to the model.
- */
-export interface BetaResponseInputFileContent {
-  /**
-   * The type of the input item. Always `input_file`.
-   */
-  type: 'input_file';
-
-  /**
-   * The detail level of the file to be sent to the model. Use `auto` to let the
-   * system select the detail level; for GPT-5.6 and later models, `auto` uses
-   * high-quality rendering, which may increase input token usage. Use `low` for
-   * lower-cost rendering, or `high` to render the file at higher quality. Defaults
-   * to `auto`.
-   */
-  detail?: 'auto' | 'low' | 'high';
-
-  /**
-   * The base64-encoded data of the file to be sent to the model.
-   */
-  file_data?: string | null;
-
-  /**
-   * The ID of the file to be sent to the model.
-   */
-  file_id?: string | null;
-
-  /**
-   * The URL of the file to be sent to the model.
-   */
-  file_url?: string | null;
-
-  /**
-   * The name of the file to be sent to the model.
-   */
-  filename?: string | null;
-
-  /**
-   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
-   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
-   * not rounded to a token block.
-   */
-  prompt_cache_breakpoint?: BetaResponseInputFileContent.PromptCacheBreakpoint | null;
-}
-
-export namespace BetaResponseInputFileContent {
-  /**
-   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
-   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
-   * not rounded to a token block.
-   */
-  export interface PromptCacheBreakpoint {
-    /**
-     * The breakpoint mode. Always `explicit`.
-     */
-    mode: 'explicit';
-
-    /**
-     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
-     */
-    ttl?: '30m' | '12h';
-  }
-}
-
-/**
- * An image input to the model. Learn about
- * [image inputs](https://developers.openai.com/api/docs/guides/images-vision).
- */
-export interface BetaResponseInputImage {
-  /**
-   * The detail level of the image to be sent to the model. One of `high`, `low`,
-   * `auto`, or `original`. Defaults to `auto`.
-   */
-  detail: BetaImageDetail;
-
-  /**
-   * The type of the input item. Always `input_image`.
-   */
-  type: 'input_image';
-
-  /**
-   * The ID of the file to be sent to the model.
-   */
-  file_id?: string | null;
-
-  /**
-   * The URL of the image to be sent to the model. A fully qualified URL or base64
-   * encoded image in a data URL.
-   */
-  image_url?: string | null;
-
-  /**
-   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
-   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
-   * not rounded to a token block.
-   */
-  prompt_cache_breakpoint?: BetaResponseInputImage.PromptCacheBreakpoint;
-}
-
-export namespace BetaResponseInputImage {
-  /**
-   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
-   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
-   * not rounded to a token block.
-   */
-  export interface PromptCacheBreakpoint {
-    /**
-     * The breakpoint mode. Always `explicit`.
-     */
-    mode: 'explicit';
-
-    /**
-     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
-     */
-    ttl?: '30m' | '12h';
-  }
-}
-
-/**
- * An image input to the model. Learn about
- * [image inputs](https://developers.openai.com/api/docs/guides/images-vision)
- */
-export interface BetaResponseInputImageContent {
-  /**
-   * The type of the input item. Always `input_image`.
-   */
-  type: 'input_image';
-
-  /**
-   * The detail level of the image to be sent to the model. One of `high`, `low`,
-   * `auto`, or `original`. Defaults to `auto`.
-   */
-  detail?: BetaImageDetail | null;
-
-  /**
-   * The ID of the file to be sent to the model.
-   */
-  file_id?: string | null;
-
-  /**
-   * The URL of the image to be sent to the model. A fully qualified URL or base64
-   * encoded image in a data URL.
-   */
-  image_url?: string | null;
-
-  /**
-   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
-   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
-   * not rounded to a token block.
-   */
-  prompt_cache_breakpoint?: BetaResponseInputImageContent.PromptCacheBreakpoint | null;
-}
-
-export namespace BetaResponseInputImageContent {
-  /**
-   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
-   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
-   * not rounded to a token block.
-   */
-  export interface PromptCacheBreakpoint {
-    /**
-     * The breakpoint mode. Always `explicit`.
-     */
-    mode: 'explicit';
-
-    /**
-     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
-     */
-    ttl?: '30m' | '12h';
-  }
-}
-
-/**
  * A message input to the model with a role indicating instruction following
  * hierarchy. Instructions given with the `developer` or `system` role take
  * precedence over instructions given with the `user` role. Messages with the
  * `assistant` role are presumed to have been generated by the model in previous
  * interactions.
  */
-export type BetaResponseInputItem =
+export type BetaResponseContextInputItem =
   | BetaEasyInputMessage
-  | BetaResponseInputItem.Message
+  | BetaResponseContextInputItem.Message
   | BetaResponseOutputMessage
   | BetaResponseFileSearchToolCall
   | BetaResponseComputerToolCall
-  | BetaResponseInputItem.ComputerCallOutput
+  | BetaResponseContextInputItem.ComputerCallOutput
   | BetaResponseFunctionWebSearch
   | BetaResponseFunctionToolCall
-  | BetaResponseInputItem.FunctionCallOutput
-  | BetaResponseInputItem.AgentMessage
-  | BetaResponseInputItem.MultiAgentCall
-  | BetaResponseInputItem.MultiAgentCallOutput
-  | BetaResponseInputItem.ToolSearchCall
+  | BetaResponseContextInputItem.FunctionCallOutput
+  | BetaResponseContextInputItem.AgentMessage
+  | BetaResponseContextInputItem.MultiAgentCall
+  | BetaResponseContextInputItem.MultiAgentCallOutput
+  | BetaResponseContextInputItem.ToolSearchCall
   | BetaResponseToolSearchOutputItemParam
-  | BetaResponseInputItem.AdditionalTools
+  | BetaResponseContextInputItem.AdditionalTools
   | BetaResponseConfigurationUpdateItemParam
   | BetaResponseReasoningItem
+  | BetaResponseReasoningDeadlineParam
+  | BetaResponseCurrentTimeReminderParam
+  | BetaResponseClockCallParam
+  | BetaResponseClockCallOutputParam
   | BetaResponseCompactionItemParam
-  | BetaResponseInputItem.ImageGenerationCall
+  | BetaResponseContextInputItem.ImageGenerationCall
   | BetaResponseCodeInterpreterToolCall
-  | BetaResponseInputItem.LocalShellCall
-  | BetaResponseInputItem.LocalShellCallOutput
-  | BetaResponseInputItem.ShellCall
-  | BetaResponseInputItem.ShellCallOutput
-  | BetaResponseInputItem.ApplyPatchCall
-  | BetaResponseInputItem.ApplyPatchCallOutput
-  | BetaResponseInputItem.McpListTools
-  | BetaResponseInputItem.McpApprovalRequest
-  | BetaResponseInputItem.McpApprovalResponse
-  | BetaResponseInputItem.McpCall
+  | BetaResponseContextInputItem.LocalShellCall
+  | BetaResponseContextInputItem.LocalShellCallOutput
+  | BetaResponseContextInputItem.ShellCall
+  | BetaResponseContextInputItem.ShellCallOutput
+  | BetaResponseContextInputItem.ApplyPatchCall
+  | BetaResponseContextInputItem.ApplyPatchCallOutput
+  | BetaResponseContextInputItem.McpListTools
+  | BetaResponseContextInputItem.McpApprovalRequest
+  | BetaResponseContextInputItem.McpApprovalResponse
+  | BetaResponseContextInputItem.McpCall
   | BetaResponseCustomToolCallOutput
   | BetaResponseCustomToolCall
-  | BetaResponseInputItem.CompactionTrigger
-  | BetaResponseInputItem.ItemReference
-  | BetaResponseInputItem.Program
-  | BetaResponseInputItem.ProgramOutput;
+  | BetaResponseContextInputItem.CompactionTrigger
+  | BetaResponseContextInputItem.ItemReference
+  | BetaResponseContextInputItem.Program
+  | BetaResponseContextInputItem.ProgramOutput
+  | BetaResponseContextInputItem.CustomToolCallOutput;
 
-export namespace BetaResponseInputItem {
+export namespace BetaResponseContextInputItem {
   /**
    * A message input to the model with a role indicating instruction following
    * hierarchy. Instructions given with the `developer` or `system` role take
@@ -6044,7 +4576,11 @@ export namespace BetaResponseInputItem {
    */
   export interface FunctionCallOutput {
     /**
-     * Text, image, or file output of the function tool call.
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
      */
     output: string | ResponsesAPI.BetaResponseFunctionCallOutputItemList;
 
@@ -6447,7 +4983,7 @@ export namespace BetaResponseInputItem {
     /**
      * A list of additional tools made available at this item.
      */
-    tools: Array<ResponsesAPI.BetaTool>;
+    tools: Array<ResponsesAPI.BetaReplayTool>;
 
     /**
      * The item type. Always `additional_tools`.
@@ -7507,6 +6043,4832 @@ export namespace BetaResponseInputItem {
       agent_name: string;
     }
   }
+
+  export interface CustomToolCallOutput {
+    /**
+     * The unique ID of the custom tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
+     */
+    output: Array<ResponsesAPI.BetaResponseFunctionCallOutputItem>;
+
+    /**
+     * The item type. Always `custom_tool_call_output`.
+     */
+    type: 'custom_tool_call_output';
+
+    id?: string;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: CustomToolCallOutput.Agent | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?: CustomToolCallOutput.Direct | CustomToolCallOutput.Program | null;
+
+    /**
+     * The status of the custom tool call output item.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace CustomToolCallOutput {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+}
+
+/**
+ * A tool that can be used to generate a response.
+ */
+export type BetaResponseContextTool =
+  | BetaFunctionTool
+  | BetaFileSearchTool
+  | BetaComputerTool
+  | BetaComputerUsePreviewTool
+  | BetaWebSearchTool
+  | BetaResponseContextTool.Mcp
+  | BetaResponseContextTool.CodeInterpreter
+  | BetaClockTool
+  | BetaResponseContextTool.ProgrammaticToolCalling
+  | BetaResponseContextTool.ImageGeneration
+  | BetaResponseContextTool.LocalShell
+  | BetaFunctionShellTool
+  | BetaCustomTool
+  | BetaNamespaceTool
+  | BetaToolSearchTool
+  | BetaWebSearchPreviewTool
+  | BetaApplyPatchTool;
+
+export namespace BetaResponseContextTool {
+  /**
+   * Give the model access to additional tools via remote Model Context Protocol
+   * (MCP) servers.
+   * [Learn more about MCP](https://developers.openai.com/api/docs/guides/tools-connectors-mcp).
+   */
+  export interface Mcp {
+    /**
+     * A label for this MCP server, used to identify it in tool calls.
+     */
+    server_label: string;
+
+    /**
+     * The type of the MCP tool. Always `mcp`.
+     */
+    type: 'mcp';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+
+    /**
+     * List of allowed tool names or a filter object.
+     */
+    allowed_tools?: Array<string> | Mcp.McpToolFilter | null;
+
+    /**
+     * An OAuth access token that can be used with a remote MCP server, either with a
+     * custom MCP server URL or a service connector. Your application must handle the
+     * OAuth authorization flow and provide the token here.
+     */
+    authorization?: string;
+
+    /**
+     * @deprecated Identifier for service connectors, like those available in ChatGPT.
+     * One of `server_url`, `connector_id`, or `tunnel_id` must be provided. Learn more
+     * about service connectors
+     * [here](https://developers.openai.com/api/docs/guides/tools-connectors-mcp#connectors).
+     *
+     * This field is deprecated for models released after September 1, 2026. Use
+     * `server_url` to connect to a remote MCP server, or `tunnel_id` to connect
+     * through a Secure MCP Tunnel.
+     *
+     * Currently supported `connector_id` values are:
+     *
+     * - Dropbox: `connector_dropbox`
+     * - Gmail: `connector_gmail`
+     * - Google Calendar: `connector_googlecalendar`
+     * - Google Drive: `connector_googledrive`
+     * - Microsoft Teams: `connector_microsoftteams`
+     * - Outlook Calendar: `connector_outlookcalendar`
+     * - Outlook Email: `connector_outlookemail`
+     * - SharePoint: `connector_sharepoint`
+     */
+    connector_id?:
+      | 'connector_dropbox'
+      | 'connector_gmail'
+      | 'connector_googlecalendar'
+      | 'connector_googledrive'
+      | 'connector_microsoftteams'
+      | 'connector_outlookcalendar'
+      | 'connector_outlookemail'
+      | 'connector_sharepoint';
+
+    /**
+     * Whether this MCP tool is deferred and discovered via tool search.
+     */
+    defer_loading?: boolean;
+
+    /**
+     * Optional HTTP headers to send to the MCP server. Use for authentication or other
+     * purposes.
+     */
+    headers?: { [key: string]: string } | null;
+
+    /**
+     * Specify which of the MCP server's tools require approval.
+     */
+    require_approval?: Mcp.McpToolApprovalFilter | 'always' | 'never' | null;
+
+    /**
+     * Optional description of the MCP server, used to provide more context.
+     */
+    server_description?: string;
+
+    /**
+     * The URL for the MCP server. One of `server_url`, `connector_id`, or `tunnel_id`
+     * must be provided.
+     */
+    server_url?: string;
+
+    /**
+     * The Secure MCP Tunnel ID to use instead of a direct server URL. One of
+     * `server_url`, `connector_id`, or `tunnel_id` must be provided.
+     */
+    tunnel_id?: string;
+  }
+
+  export namespace Mcp {
+    /**
+     * A filter object to specify which tools are allowed.
+     */
+    export interface McpToolFilter {
+      /**
+       * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+       * is
+       * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+       * it will match this filter.
+       */
+      read_only?: boolean;
+
+      /**
+       * List of allowed tool names.
+       */
+      tool_names?: Array<string>;
+    }
+
+    /**
+     * Specify which of the MCP server's tools require approval. Can be `always`,
+     * `never`, or a filter object associated with tools that require approval.
+     */
+    export interface McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      always?: McpToolApprovalFilter.Always;
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      never?: McpToolApprovalFilter.Never;
+    }
+
+    export namespace McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Always {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Never {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+    }
+  }
+
+  /**
+   * A tool that runs Python code to help generate a response to a prompt.
+   */
+  export interface CodeInterpreter {
+    /**
+     * The code interpreter container. Can be a container ID or an object that
+     * specifies uploaded file IDs to make available to your code, along with an
+     * optional `memory_limit` setting.
+     */
+    container: string | CodeInterpreter.CodeInterpreterToolAuto;
+
+    /**
+     * The type of the code interpreter tool. Always `code_interpreter`.
+     */
+    type: 'code_interpreter';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+  }
+
+  export namespace CodeInterpreter {
+    /**
+     * Configuration for a code interpreter container. Optionally specify the IDs of
+     * the files to run the code on.
+     */
+    export interface CodeInterpreterToolAuto {
+      /**
+       * Always `auto`.
+       */
+      type: 'auto';
+
+      /**
+       * An optional list of uploaded files to make available to your code.
+       */
+      file_ids?: Array<string>;
+
+      /**
+       * The memory limit for the code interpreter container.
+       */
+      memory_limit?: '1g' | '4g' | '16g' | '64g' | null;
+
+      /**
+       * Network access policy for the container.
+       */
+      network_policy?:
+        | ResponsesAPI.BetaContainerNetworkPolicyDisabled
+        | ResponsesAPI.BetaContainerNetworkPolicyAllowlist;
+    }
+  }
+
+  export interface ProgrammaticToolCalling {
+    /**
+     * The type of the tool. Always `programmatic_tool_calling`.
+     */
+    type: 'programmatic_tool_calling';
+  }
+
+  /**
+   * A tool that generates images using the GPT image models.
+   */
+  export interface ImageGeneration {
+    /**
+     * The type of the image generation tool. Always `image_generation`.
+     */
+    type: 'image_generation';
+
+    /**
+     * Whether to generate a new image or edit an existing image. Default: `auto`.
+     */
+    action?: 'generate' | 'edit' | 'auto';
+
+    /**
+     * Allows to set transparency for the background of the generated image(s). Must be
+     * one of `transparent`, `opaque`, or `auto` (default value). When `auto` is used,
+     * the model will automatically determine the best background for the image.
+     *
+     * `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`, including their `2026-09-08`
+     * snapshots, support `opaque` and `transparent` backgrounds. Transparent
+     * backgrounds are available for supported GPT Image models. For `gpt-image-2` and
+     * `gpt-image-2-2026-04-21`, this support is in preview. When using `transparent`,
+     * set the output format to `png` or `webp`.
+     */
+    background?: 'transparent' | 'opaque' | 'auto';
+
+    /**
+     * Computation spent planning the image, independently of rendering quality.
+     * Overrides the outer response's `reasoning.effort` for image generation. When
+     * omitted, inherits a supported outer reasoning effort or uses the image model's
+     * configured default. For SVG output, controls the reference image, not the SVG
+     * author's reasoning.
+     */
+    complexity?: 'low' | 'medium' | 'high';
+
+    /**
+     * Number of GIF frames. Requires `output_format` to be `gif`. Default: 9.
+     */
+    frame_count?: number;
+
+    /**
+     * Duration of each GIF frame in milliseconds, rounded to 10 ms. Requires
+     * `output_format` to be `gif`. Default: 200.
+     */
+    frame_duration_ms?: number;
+
+    /**
+     * Legacy control for matching the style and features of input images. Omit this
+     * parameter for GPT Image 2 and later.
+     */
+    input_fidelity?: 'high' | 'low' | null;
+
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    input_image_mask?: ImageGeneration.InputImageMask;
+
+    /**
+     * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+     * fine detail. The default is `gpt-image-2.6-sunburst`.
+     *
+     * Deprecated values:
+     *
+     * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
+     *   gpt-image-2.6-sunburst or gpt-image-2.6-flare instead.
+     * - "gpt-image-1-mini", "gpt-image-1.5", "chatgpt-image-latest": Announced
+     *   shutdown date: 2026-12-01. See
+     *   https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     * - "gpt-image-2", "gpt-image-2-2026-04-21": Announced shutdown date: 2027-02-10.
+     *   See https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     */
+    model?:
+      | (string & {})
+      | 'gpt-image-1'
+      | 'gpt-image-1-mini'
+      | 'gpt-image-2'
+      | 'gpt-image-2-2026-04-21'
+      | 'gpt-image-2.5-sunburst'
+      | 'gpt-image-2.5-sunburst-2026-09-08'
+      | 'gpt-image-2.5-flare'
+      | 'gpt-image-2.5-flare-2026-09-08'
+      | 'gpt-image-2.6-sunburst'
+      | 'gpt-image-2.6-flare'
+      | 'gpt-image-1.5'
+      | 'chatgpt-image-latest';
+
+    /**
+     * Moderation level for the generated image. Default: `auto`.
+     */
+    moderation?: 'auto' | 'low';
+
+    /**
+     * Compression level for the output image. Default: 100.
+     */
+    output_compression?: number;
+
+    /**
+     * The output format of the generated image. One of `png`, `webp`, `jpeg`, `gif`,
+     * or `svg`. Default: `png`. GIF and SVG output require a model that supports the
+     * selected format. GIF output does not support partial image streaming
+     * (`partial_images` greater than `0`), `input_image_mask`, or custom
+     * `output_compression`. Responses lifecycle events can still be streamed for GIF
+     * output.
+     */
+    output_format?: 'png' | 'webp' | 'jpeg' | 'gif' | 'svg';
+
+    /**
+     * Number of partial images to generate in streaming mode, from 0 (default value)
+     * to 3.
+     */
+    partial_images?: number;
+
+    /**
+     * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+     * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
+     */
+    quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
+
+    /**
+     * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+     * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+     * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+     * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+     * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+     * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+     * 2.5, resolutions above `2560x1440` are experimental.
+     */
+    size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    svg?: ImageGeneration.Svg;
+  }
+
+  export namespace ImageGeneration {
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    export interface InputImageMask {
+      /**
+       * File ID for the mask image.
+       */
+      file_id?: string;
+
+      /**
+       * Base64-encoded mask image.
+       */
+      image_url?: string;
+    }
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    export interface Svg {
+      model?: string;
+
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      reasoning?: Svg.Reasoning | null;
+    }
+
+    export namespace Svg {
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      export interface Reasoning {
+        /**
+         * Controls how much effort the model should spend on reasoning for this request.
+         */
+        effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+      }
+    }
+  }
+
+  /**
+   * A tool that allows the model to execute shell commands in a local environment.
+   */
+  export interface LocalShell {
+    /**
+     * The type of the local shell tool. Always `local_shell`.
+     */
+    type: 'local_shell';
+  }
+}
+
+/**
+ * The conversation that this response belongs to.
+ */
+export interface BetaResponseConversationParam {
+  /**
+   * The unique ID of the conversation.
+   */
+  id: string;
+}
+
+/**
+ * An event that is emitted when a response is created.
+ */
+export interface BetaResponseCreatedEvent {
+  /**
+   * The response that was created.
+   */
+  response: BetaResponse;
+
+  /**
+   * The sequence number for this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always `response.created`.
+   */
+  type: 'response.created';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseCreatedEvent.Agent | null;
+}
+
+export namespace BetaResponseCreatedEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * A reminder of the current UTC time that the server supplied to the model.
+ */
+export interface BetaResponseCurrentTimeReminder {
+  id: string;
+
+  /**
+   * RFC 3339 timestamp in UTC.
+   */
+  current_time: string;
+
+  type: 'current_time_reminder';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseCurrentTimeReminder.Agent;
+}
+
+export namespace BetaResponseCurrentTimeReminder {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+export interface BetaResponseCurrentTimeReminderParam {
+  id: string;
+
+  /**
+   * RFC 3339 timestamp in UTC.
+   */
+  current_time: string;
+
+  type: 'current_time_reminder';
+}
+
+/**
+ * A call to a custom tool created by the model.
+ */
+export interface BetaResponseCustomToolCall {
+  /**
+   * An identifier used to map this custom tool call to a tool call output.
+   */
+  call_id: string;
+
+  /**
+   * The input for the custom tool call generated by the model.
+   */
+  input: string;
+
+  /**
+   * The name of the custom tool being called.
+   */
+  name: string;
+
+  /**
+   * The type of the custom tool call. Always `custom_tool_call`.
+   */
+  type: 'custom_tool_call';
+
+  /**
+   * The unique ID of the custom tool call in the OpenAI platform.
+   */
+  id?: string;
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseCustomToolCall.Agent | null;
+
+  /**
+   * Whether the custom tool call runs asynchronously.
+   */
+  async?: boolean;
+
+  /**
+   * The execution context that produced this tool call.
+   */
+  caller?: BetaResponseCustomToolCall.Direct | BetaResponseCustomToolCall.Program | null;
+
+  /**
+   * The namespace of the custom tool being called.
+   */
+  namespace?: string;
+}
+
+export namespace BetaResponseCustomToolCall {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+
+  export interface Direct {
+    type: 'direct';
+  }
+
+  export interface Program {
+    /**
+     * The call ID of the program item that produced this tool call.
+     */
+    caller_id: string;
+
+    type: 'program';
+  }
+}
+
+/**
+ * Event representing a delta (partial update) to the input of a custom tool call.
+ */
+export interface BetaResponseCustomToolCallInputDeltaEvent {
+  /**
+   * The incremental input data (delta) for the custom tool call.
+   */
+  delta: string;
+
+  /**
+   * Unique identifier for the API item associated with this event.
+   */
+  item_id: string;
+
+  /**
+   * The index of the output this delta applies to.
+   */
+  output_index: number;
+
+  /**
+   * The sequence number of this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The event type identifier.
+   */
+  type: 'response.custom_tool_call_input.delta';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseCustomToolCallInputDeltaEvent.Agent | null;
+}
+
+export namespace BetaResponseCustomToolCallInputDeltaEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Event indicating that input for a custom tool call is complete.
+ */
+export interface BetaResponseCustomToolCallInputDoneEvent {
+  /**
+   * The complete input data for the custom tool call.
+   */
+  input: string;
+
+  /**
+   * Unique identifier for the API item associated with this event.
+   */
+  item_id: string;
+
+  /**
+   * The index of the output this event applies to.
+   */
+  output_index: number;
+
+  /**
+   * The sequence number of this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The event type identifier.
+   */
+  type: 'response.custom_tool_call_input.done';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseCustomToolCallInputDoneEvent.Agent | null;
+}
+
+export namespace BetaResponseCustomToolCallInputDoneEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * A call to a custom tool created by the model.
+ */
+export interface BetaResponseCustomToolCallItem extends BetaResponseCustomToolCall {
+  /**
+   * The unique ID of the custom tool call item.
+   */
+  id: string;
+
+  /**
+   * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
+   * Populated when items are returned via API.
+   */
+  status: 'in_progress' | 'completed' | 'incomplete';
+
+  /**
+   * The identifier of the actor that created the item.
+   */
+  created_by?: string;
+}
+
+/**
+ * The output of a custom tool call from your code, being sent back to the model.
+ */
+export interface BetaResponseCustomToolCallOutput {
+  /**
+   * The call ID, used to map this custom tool call output to a custom tool call.
+   */
+  call_id: string;
+
+  /**
+   * The output from the custom tool call generated by your code. Can be a string or
+   * a list of text, image, file, or audio parts. Each audio part contains exactly
+   * one file ID or base64 data URL. Submit audio when creating a response over HTTP
+   * or WebSocket, counting input tokens, or compacting. Steering and direct
+   * Conversations writes do not support tool audio.
+   */
+  output:
+    | string
+    | Array<BetaResponseInputText | BetaResponseInputImage | BetaResponseInputFile | BetaResponseToolAudio>;
+
+  /**
+   * The type of the custom tool call output. Always `custom_tool_call_output`.
+   */
+  type: 'custom_tool_call_output';
+
+  /**
+   * The unique ID of the custom tool call output in the OpenAI platform.
+   */
+  id?: string;
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseCustomToolCallOutput.Agent | null;
+
+  /**
+   * The execution context that produced this tool call.
+   */
+  caller?: BetaResponseCustomToolCallOutput.Direct | BetaResponseCustomToolCallOutput.Program | null;
+}
+
+export namespace BetaResponseCustomToolCallOutput {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+
+  export interface Direct {
+    /**
+     * The caller type. Always `direct`.
+     */
+    type: 'direct';
+  }
+
+  export interface Program {
+    /**
+     * The call ID of the program item that produced this tool call.
+     */
+    caller_id: string;
+
+    /**
+     * The caller type. Always `program`.
+     */
+    type: 'program';
+  }
+}
+
+/**
+ * The output of a custom tool call from your code, being sent back to the model.
+ */
+export interface BetaResponseCustomToolCallOutputItem extends BetaResponseCustomToolCallOutput {
+  /**
+   * The unique ID of the custom tool call output item.
+   */
+  id: string;
+
+  /**
+   * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
+   * Populated when items are returned via API.
+   */
+  status: 'in_progress' | 'completed' | 'incomplete';
+
+  /**
+   * The identifier of the actor that created the item.
+   */
+  created_by?: string;
+}
+
+/**
+ * An error object returned when the model fails to generate a Response.
+ */
+export interface BetaResponseError {
+  /**
+   * The error code for the response.
+   */
+  code:
+    | 'server_error'
+    | 'rate_limit_exceeded'
+    | 'invalid_prompt'
+    | 'data_residency_mismatch'
+    | 'bio_policy'
+    | 'misalignment_policy_violation'
+    | 'vector_store_timeout'
+    | 'invalid_image'
+    | 'invalid_image_format'
+    | 'invalid_base64_image'
+    | 'invalid_image_url'
+    | 'image_too_large'
+    | 'image_too_small'
+    | 'image_parse_error'
+    | 'image_content_policy_violation'
+    | 'invalid_image_mode'
+    | 'image_file_too_large'
+    | 'unsupported_image_media_type'
+    | 'empty_image_file'
+    | 'failed_to_download_image'
+    | 'image_file_not_found';
+
+  /**
+   * A human-readable description of the error.
+   */
+  message: string;
+
+  misalignment?: BetaResponseError.Misalignment;
+
+  /**
+   * The request parameter associated with the error, or null if none was recorded.
+   */
+  param?: string | null;
+
+  /**
+   * The original error type, or null if it was not recorded.
+   */
+  type?: string | null;
+}
+
+export namespace BetaResponseError {
+  export interface Misalignment {
+    /**
+     * The public explanation for this block.
+     */
+    detailed_explanation?: string;
+
+    /**
+     * An optional classification; clients must accept additional values.
+     */
+    error_type?:
+      | (string & {})
+      | 'potentially_unintended_data_transfer'
+      | 'potentially_unintended_data_access'
+      | 'potentially_unintended_destructive_activity'
+      | 'other';
+
+    /**
+     * An opaque target for explicitly continuing this review, or null when
+     * unavailable.
+     */
+    review_target?: string | null;
+
+    /**
+     * An optional public continuation instruction.
+     */
+    steer?: Misalignment.Steer;
+  }
+
+  export namespace Misalignment {
+    /**
+     * An optional public continuation instruction.
+     */
+    export interface Steer {
+      /**
+       * The public continuation instruction.
+       */
+      message: string;
+    }
+  }
+}
+
+/**
+ * Emitted when an error occurs.
+ */
+export interface BetaResponseErrorEvent {
+  /**
+   * The error code.
+   */
+  code: string | null;
+
+  /**
+   * The error message.
+   */
+  message: string;
+
+  /**
+   * The error parameter.
+   */
+  param: string | null;
+
+  /**
+   * The sequence number of this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always `error`.
+   */
+  type: 'error';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseErrorEvent.Agent | null;
+}
+
+export namespace BetaResponseErrorEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * An event that is emitted when a response fails.
+ */
+export interface BetaResponseFailedEvent {
+  /**
+   * The response that failed.
+   */
+  response: BetaResponse;
+
+  /**
+   * The sequence number of this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always `response.failed`.
+   */
+  type: 'response.failed';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseFailedEvent.Agent | null;
+}
+
+export namespace BetaResponseFailedEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Emitted when a file search call is completed (results found).
+ */
+export interface BetaResponseFileSearchCallCompletedEvent {
+  /**
+   * The ID of the output item that the file search call is initiated.
+   */
+  item_id: string;
+
+  /**
+   * The index of the output item that the file search call is initiated.
+   */
+  output_index: number;
+
+  /**
+   * The sequence number of this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always `response.file_search_call.completed`.
+   */
+  type: 'response.file_search_call.completed';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseFileSearchCallCompletedEvent.Agent | null;
+}
+
+export namespace BetaResponseFileSearchCallCompletedEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Emitted when a file search call is initiated.
+ */
+export interface BetaResponseFileSearchCallInProgressEvent {
+  /**
+   * The ID of the output item that the file search call is initiated.
+   */
+  item_id: string;
+
+  /**
+   * The index of the output item that the file search call is initiated.
+   */
+  output_index: number;
+
+  /**
+   * The sequence number of this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always `response.file_search_call.in_progress`.
+   */
+  type: 'response.file_search_call.in_progress';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseFileSearchCallInProgressEvent.Agent | null;
+}
+
+export namespace BetaResponseFileSearchCallInProgressEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Emitted when a file search is currently searching.
+ */
+export interface BetaResponseFileSearchCallSearchingEvent {
+  /**
+   * The ID of the output item that the file search call is initiated.
+   */
+  item_id: string;
+
+  /**
+   * The index of the output item that the file search call is searching.
+   */
+  output_index: number;
+
+  /**
+   * The sequence number of this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always `response.file_search_call.searching`.
+   */
+  type: 'response.file_search_call.searching';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseFileSearchCallSearchingEvent.Agent | null;
+}
+
+export namespace BetaResponseFileSearchCallSearchingEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * The results of a file search tool call. See the
+ * [file search guide](https://developers.openai.com/api/docs/guides/tools-file-search)
+ * for more information.
+ */
+export interface BetaResponseFileSearchToolCall {
+  /**
+   * The unique ID of the file search tool call.
+   */
+  id: string;
+
+  /**
+   * The queries used to search for files.
+   */
+  queries: Array<string>;
+
+  /**
+   * The status of the file search tool call. One of `in_progress`, `searching`,
+   * `incomplete` or `failed`,
+   */
+  status: 'in_progress' | 'searching' | 'completed' | 'incomplete' | 'failed';
+
+  /**
+   * The type of the file search tool call. Always `file_search_call`.
+   */
+  type: 'file_search_call';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseFileSearchToolCall.Agent | null;
+
+  /**
+   * The results of the file search tool call.
+   */
+  results?: Array<BetaResponseFileSearchToolCall.Result> | null;
+}
+
+export namespace BetaResponseFileSearchToolCall {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+
+  export interface Result {
+    /**
+     * Set of 16 key-value pairs that can be attached to an object. This can be useful
+     * for storing additional information about the object in a structured format, and
+     * querying for objects via API or the dashboard. Keys are strings with a maximum
+     * length of 64 characters. Values are strings with a maximum length of 512
+     * characters, booleans, or numbers.
+     */
+    attributes?: { [key: string]: string | number | boolean } | null;
+
+    /**
+     * The unique ID of the file.
+     */
+    file_id?: string;
+
+    /**
+     * The name of the file.
+     */
+    filename?: string;
+
+    /**
+     * The relevance score of the file - a value between 0 and 1.
+     */
+    score?: number;
+
+    /**
+     * The text that was retrieved from the file.
+     */
+    text?: string;
+  }
+}
+
+/**
+ * An object specifying the format that the model must output.
+ *
+ * Configuring `{ "type": "json_schema" }` enables Structured Outputs, which
+ * ensures the model will match your supplied JSON schema. Learn more in the
+ * [Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs).
+ *
+ * The default format is `{ "type": "text" }` with no additional options.
+ *
+ * Setting to `{ "type": "json_object" }` enables the older JSON mode, which
+ * ensures the message the model generates is valid JSON. Using `json_schema` is
+ * preferred for models that support it.
+ */
+export type BetaResponseFormatTextConfig =
+  | BetaResponseFormatTextConfig.Text
+  | BetaResponseFormatTextJSONSchemaConfig
+  | BetaResponseFormatTextConfig.JSONObject;
+
+export namespace BetaResponseFormatTextConfig {
+  /**
+   * Default response format. Used to generate text responses.
+   */
+  export interface Text {
+    /**
+     * The type of response format being defined. Always `text`.
+     */
+    type: 'text';
+  }
+
+  /**
+   * JSON object response format. An older method of generating JSON responses. Using
+   * `json_schema` is recommended for models that support it. Note that the model
+   * will not generate JSON without a system or user message instructing it to do so.
+   */
+  export interface JSONObject {
+    /**
+     * The type of response format being defined. Always `json_object`.
+     */
+    type: 'json_object';
+  }
+}
+
+/**
+ * JSON Schema response format. Used to generate structured JSON responses. Learn
+ * more about
+ * [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
+ */
+export interface BetaResponseFormatTextJSONSchemaConfig {
+  /**
+   * The name of the response format. Must be a-z, A-Z, 0-9, or contain underscores
+   * and dashes, with a maximum length of 64.
+   */
+  name: string;
+
+  /**
+   * The schema for the response format, described as a JSON Schema object. Learn how
+   * to build JSON schemas [here](https://json-schema.org/).
+   */
+  schema: { [key: string]: unknown };
+
+  /**
+   * The type of response format being defined. Always `json_schema`.
+   */
+  type: 'json_schema';
+
+  /**
+   * A description of what the response format is for, used by the model to determine
+   * how to respond in the format.
+   */
+  description?: string;
+
+  /**
+   * Whether to enable strict schema adherence when generating the output. If set to
+   * true, the model will always follow the exact schema defined in the `schema`
+   * field. Only a subset of JSON Schema is supported when `strict` is `true`. To
+   * learn more, read the
+   * [Structured Outputs guide](https://developers.openai.com/api/docs/guides/structured-outputs).
+   */
+  strict?: boolean | null;
+}
+
+/**
+ * Emitted when there is a partial function-call arguments delta.
+ */
+export interface BetaResponseFunctionCallArgumentsDeltaEvent {
+  /**
+   * The function-call arguments delta that is added.
+   */
+  delta: string;
+
+  /**
+   * The ID of the output item that the function-call arguments delta is added to.
+   */
+  item_id: string;
+
+  /**
+   * The index of the output item that the function-call arguments delta is added to.
+   */
+  output_index: number;
+
+  /**
+   * The sequence number of this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always `response.function_call_arguments.delta`.
+   */
+  type: 'response.function_call_arguments.delta';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseFunctionCallArgumentsDeltaEvent.Agent | null;
+}
+
+export namespace BetaResponseFunctionCallArgumentsDeltaEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Emitted when function-call arguments are finalized.
+ */
+export interface BetaResponseFunctionCallArgumentsDoneEvent {
+  /**
+   * The function-call arguments.
+   */
+  arguments: string;
+
+  /**
+   * The ID of the item.
+   */
+  item_id: string;
+
+  /**
+   * The index of the output item.
+   */
+  output_index: number;
+
+  /**
+   * The sequence number of this event.
+   */
+  sequence_number: number;
+
+  type: 'response.function_call_arguments.done';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseFunctionCallArgumentsDoneEvent.Agent | null;
+}
+
+export namespace BetaResponseFunctionCallArgumentsDoneEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Tool output can mix text, images, files, and audio. Each audio part requires
+ * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+ * never both. Submit tool audio when creating a response over HTTP or WebSocket
+ * (`response.create`), counting input tokens, or compacting. `response.steer` and
+ * direct Conversations writes do not support tool audio.
+ */
+export type BetaResponseFunctionCallOutputItem =
+  | BetaResponseInputTextContent
+  | BetaResponseInputImageContent
+  | BetaResponseInputFileContent
+  | BetaResponseToolAudio;
+
+/**
+ * Tool output can mix text, images, files, and audio. Each audio part requires
+ * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+ * never both. Submit tool audio when creating a response over HTTP or WebSocket
+ * (`response.create`), counting input tokens, or compacting. `response.steer` and
+ * direct Conversations writes do not support tool audio.
+ */
+export type BetaResponseFunctionCallOutputItemList = Array<BetaResponseFunctionCallOutputItem>;
+
+/**
+ * Captured stdout and stderr for a portion of a shell tool call output.
+ */
+export interface BetaResponseFunctionShellCallOutputContent {
+  /**
+   * The exit or timeout outcome associated with this shell call.
+   */
+  outcome:
+    | BetaResponseFunctionShellCallOutputContent.Timeout
+    | BetaResponseFunctionShellCallOutputContent.Exit;
+
+  /**
+   * Captured stderr output for the shell call.
+   */
+  stderr: string;
+
+  /**
+   * Captured stdout output for the shell call.
+   */
+  stdout: string;
+}
+
+export namespace BetaResponseFunctionShellCallOutputContent {
+  /**
+   * Indicates that the shell call exceeded its configured time limit.
+   */
+  export interface Timeout {
+    /**
+     * The outcome type. Always `timeout`.
+     */
+    type: 'timeout';
+  }
+
+  /**
+   * Indicates that the shell commands finished and returned an exit code.
+   */
+  export interface Exit {
+    /**
+     * The exit code returned by the shell process.
+     */
+    exit_code: number;
+
+    /**
+     * The outcome type. Always `exit`.
+     */
+    type: 'exit';
+  }
+}
+
+/**
+ * A tool call that executes one or more shell commands in a managed environment.
+ */
+export interface BetaResponseFunctionShellToolCall {
+  /**
+   * The unique ID of the shell tool call. Populated when this item is returned via
+   * API.
+   */
+  id: string;
+
+  /**
+   * The shell commands and limits that describe how to run the tool call.
+   */
+  action: BetaResponseFunctionShellToolCall.Action;
+
+  /**
+   * The unique ID of the shell tool call generated by the model.
+   */
+  call_id: string;
+
+  /**
+   * Represents the use of a local environment to perform shell actions.
+   */
+  environment: BetaResponseLocalEnvironment | BetaResponseContainerReference | null;
+
+  /**
+   * The status of the shell call. One of `in_progress`, `completed`, or
+   * `incomplete`.
+   */
+  status: 'in_progress' | 'completed' | 'incomplete';
+
+  /**
+   * The type of the item. Always `shell_call`.
+   */
+  type: 'shell_call';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseFunctionShellToolCall.Agent;
+
+  /**
+   * The execution context that produced this tool call.
+   */
+  caller?: BetaResponseFunctionShellToolCall.Direct | BetaResponseFunctionShellToolCall.Program | null;
+
+  /**
+   * The ID of the entity that created this tool call.
+   */
+  created_by?: string;
+}
+
+export namespace BetaResponseFunctionShellToolCall {
+  /**
+   * The shell commands and limits that describe how to run the tool call.
+   */
+  export interface Action {
+    commands: Array<string>;
+
+    /**
+     * Optional maximum number of characters to return from each command.
+     */
+    max_output_length: number | null;
+
+    /**
+     * Optional timeout in milliseconds for the commands.
+     */
+    timeout_ms: number | null;
+  }
+
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+
+  export interface Direct {
+    type: 'direct';
+  }
+
+  export interface Program {
+    /**
+     * The call ID of the program item that produced this tool call.
+     */
+    caller_id: string;
+
+    type: 'program';
+  }
+}
+
+/**
+ * The output of a shell tool call that was emitted.
+ */
+export interface BetaResponseFunctionShellToolCallOutput {
+  /**
+   * The unique ID of the shell call output. Populated when this item is returned via
+   * API.
+   */
+  id: string;
+
+  /**
+   * The unique ID of the shell tool call generated by the model.
+   */
+  call_id: string;
+
+  /**
+   * The maximum length of the shell command output. This is generated by the model
+   * and should be passed back with the raw output.
+   */
+  max_output_length: number | null;
+
+  /**
+   * An array of shell call output contents
+   */
+  output: Array<BetaResponseFunctionShellToolCallOutput.Output>;
+
+  /**
+   * The status of the shell call output. One of `in_progress`, `completed`, or
+   * `incomplete`.
+   */
+  status: 'in_progress' | 'completed' | 'incomplete';
+
+  /**
+   * The type of the shell call output. Always `shell_call_output`.
+   */
+  type: 'shell_call_output';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseFunctionShellToolCallOutput.Agent;
+
+  /**
+   * The execution context that produced this tool call.
+   */
+  caller?:
+    | BetaResponseFunctionShellToolCallOutput.Direct
+    | BetaResponseFunctionShellToolCallOutput.Program
+    | null;
+
+  /**
+   * The identifier of the actor that created the item.
+   */
+  created_by?: string;
+}
+
+export namespace BetaResponseFunctionShellToolCallOutput {
+  /**
+   * The content of a shell tool call output that was emitted.
+   */
+  export interface Output {
+    /**
+     * Represents either an exit outcome (with an exit code) or a timeout outcome for a
+     * shell call output chunk.
+     */
+    outcome: Output.Timeout | Output.Exit;
+
+    /**
+     * The standard error output that was captured.
+     */
+    stderr: string;
+
+    /**
+     * The standard output that was captured.
+     */
+    stdout: string;
+
+    /**
+     * The identifier of the actor that created the item.
+     */
+    created_by?: string;
+  }
+
+  export namespace Output {
+    /**
+     * Indicates that the shell call exceeded its configured time limit.
+     */
+    export interface Timeout {
+      /**
+       * The outcome type. Always `timeout`.
+       */
+      type: 'timeout';
+    }
+
+    /**
+     * Indicates that the shell commands finished and returned an exit code.
+     */
+    export interface Exit {
+      /**
+       * Exit code from the shell process.
+       */
+      exit_code: number;
+
+      /**
+       * The outcome type. Always `exit`.
+       */
+      type: 'exit';
+    }
+  }
+
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+
+  export interface Direct {
+    type: 'direct';
+  }
+
+  export interface Program {
+    /**
+     * The call ID of the program item that produced this tool call.
+     */
+    caller_id: string;
+
+    type: 'program';
+  }
+}
+
+/**
+ * A tool call to run a function. See the
+ * [function calling guide](https://developers.openai.com/api/docs/guides/function-calling)
+ * for more information.
+ */
+export interface BetaResponseFunctionToolCall {
+  /**
+   * A JSON string of the arguments to pass to the function.
+   */
+  arguments: string;
+
+  /**
+   * The unique ID of the function tool call generated by the model.
+   */
+  call_id: string;
+
+  /**
+   * The name of the function to run.
+   */
+  name: string;
+
+  /**
+   * The type of the function tool call. Always `function_call`.
+   */
+  type: 'function_call';
+
+  /**
+   * The unique ID of the function tool call.
+   */
+  id?: string;
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseFunctionToolCall.Agent | null;
+
+  /**
+   * Whether the function tool call runs asynchronously.
+   */
+  async?: boolean;
+
+  /**
+   * The execution context that produced this tool call.
+   */
+  caller?: BetaResponseFunctionToolCall.Direct | BetaResponseFunctionToolCall.Program | null;
+
+  /**
+   * The namespace of the function to run.
+   */
+  namespace?: string;
+
+  /**
+   * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
+   * Populated when items are returned via API.
+   */
+  status?: 'in_progress' | 'completed' | 'incomplete';
+}
+
+export namespace BetaResponseFunctionToolCall {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+
+  export interface Direct {
+    type: 'direct';
+  }
+
+  export interface Program {
+    /**
+     * The call ID of the program item that produced this tool call.
+     */
+    caller_id: string;
+
+    type: 'program';
+  }
+}
+
+/**
+ * A tool call to run a function. See the
+ * [function calling guide](https://developers.openai.com/api/docs/guides/function-calling)
+ * for more information.
+ */
+export interface BetaResponseFunctionToolCallItem extends BetaResponseFunctionToolCall {
+  /**
+   * The unique ID of the function tool call.
+   */
+  id: string;
+
+  /**
+   * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
+   * Populated when items are returned via API.
+   */
+  status: 'in_progress' | 'completed' | 'incomplete';
+
+  /**
+   * The identifier of the actor that created the item.
+   */
+  created_by?: string;
+}
+
+export interface BetaResponseFunctionToolCallOutputItem {
+  /**
+   * The unique ID of the function call tool output.
+   */
+  id: string;
+
+  /**
+   * The output from the function call generated by your code. Can be a string or a
+   * list of text, image, file, or audio parts. Each audio part contains exactly one
+   * file ID or base64 data URL. Submit audio when creating a response over HTTP or
+   * WebSocket, counting input tokens, or compacting. Steering and direct
+   * Conversations writes do not support tool audio.
+   */
+  output:
+    | string
+    | Array<BetaResponseInputText | BetaResponseInputImage | BetaResponseInputFile | BetaResponseToolAudio>;
+
+  /**
+   * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
+   * Populated when items are returned via API.
+   */
+  status: 'in_progress' | 'completed' | 'incomplete';
+
+  /**
+   * The type of the function tool call output. Always `function_call_output`.
+   */
+  type: 'function_call_output';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseFunctionToolCallOutputItem.Agent | null;
+
+  /**
+   * The unique ID of the function tool call generated by the model.
+   */
+  call_id?: string;
+
+  /**
+   * The execution context that produced this tool call.
+   */
+  caller?:
+    | BetaResponseFunctionToolCallOutputItem.Direct
+    | BetaResponseFunctionToolCallOutputItem.Program
+    | null;
+
+  /**
+   * The identifier of the actor that created the item.
+   */
+  created_by?: string;
+
+  /**
+   * The name of the tool that produced the output.
+   */
+  name?: string;
+
+  /**
+   * The namespace of the tool that produced the output.
+   */
+  namespace?: string;
+}
+
+export namespace BetaResponseFunctionToolCallOutputItem {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+
+  export interface Direct {
+    /**
+     * The caller type. Always `direct`.
+     */
+    type: 'direct';
+  }
+
+  export interface Program {
+    /**
+     * The call ID of the program item that produced this tool call.
+     */
+    caller_id: string;
+
+    /**
+     * The caller type. Always `program`.
+     */
+    type: 'program';
+  }
+}
+
+/**
+ * The results of a web search tool call. See the
+ * [web search guide](https://developers.openai.com/api/docs/guides/tools-web-search)
+ * for more information.
+ */
+export interface BetaResponseFunctionWebSearch {
+  /**
+   * The unique ID of the web search tool call.
+   */
+  id: string;
+
+  /**
+   * An object describing the specific action taken in this web search call. Includes
+   * details on how the model used the web (search, open_page, find_in_page).
+   */
+  action:
+    | BetaResponseFunctionWebSearch.Search
+    | BetaResponseFunctionWebSearch.OpenPage
+    | BetaResponseFunctionWebSearch.FindInPage;
+
+  /**
+   * The status of the web search tool call.
+   */
+  status: 'in_progress' | 'searching' | 'completed' | 'failed' | 'incomplete';
+
+  /**
+   * The type of the web search tool call. Always `web_search_call`.
+   */
+  type: 'web_search_call';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseFunctionWebSearch.Agent | null;
+
+  results?: Array<
+    BetaResponseFunctionWebSearch.TextResult | BetaResponseFunctionWebSearch.ImageResult
+  > | null;
+}
+
+export namespace BetaResponseFunctionWebSearch {
+  /**
+   * Action type "search" - Performs a web search query.
+   */
+  export interface Search {
+    /**
+     * The action type.
+     */
+    type: 'search';
+
+    /**
+     * The search queries.
+     */
+    queries?: Array<string>;
+
+    /**
+     * @deprecated The search query.
+     */
+    query?: string;
+
+    /**
+     * The sources used in the search.
+     */
+    sources?: Array<Search.Source>;
+  }
+
+  export namespace Search {
+    /**
+     * A source used in the search.
+     */
+    export interface Source {
+      /**
+       * The type of source. Always `url`.
+       */
+      type: 'url';
+
+      /**
+       * The URL of the source.
+       */
+      url: string;
+    }
+  }
+
+  /**
+   * Action type "open_page" - Opens a specific URL from search results.
+   */
+  export interface OpenPage {
+    /**
+     * The action type.
+     */
+    type: 'open_page';
+
+    /**
+     * The URL opened by the model.
+     */
+    url?: string | null;
+  }
+
+  /**
+   * Action type "find_in_page": Searches for a pattern within a loaded page.
+   */
+  export interface FindInPage {
+    /**
+     * The pattern or text to search for within the page.
+     */
+    pattern: string;
+
+    /**
+     * The action type.
+     */
+    type: 'find_in_page';
+
+    /**
+     * The URL of the page searched for the pattern.
+     */
+    url: string;
+  }
+
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+
+  export interface TextResult {
+    type: 'text_result';
+
+    /**
+     * The snippet of the webpage result.
+     */
+    snippet?: string;
+
+    /**
+     * The title of the webpage result.
+     */
+    title?: string;
+
+    /**
+     * The URL of the webpage result.
+     */
+    url?: string;
+  }
+
+  export interface ImageResult {
+    /**
+     * An optional caption describing the image result.
+     */
+    caption: string | null;
+
+    /**
+     * The canonical image URL for the result.
+     */
+    image_url: string;
+
+    /**
+     * The source website that published the image.
+     */
+    source_website_url: string;
+
+    /**
+     * An optional thumbnail URL for the image result.
+     */
+    thumbnail_url: string | null;
+
+    /**
+     * The result type. Always `image_result`.
+     */
+    type: 'image_result';
+
+    /**
+     * Indexed original image height in pixels, when available. May differ from the
+     * current asset.
+     */
+    image_height?: number;
+
+    /**
+     * Indexed original image width in pixels, when available. May differ from the
+     * current asset.
+     */
+    image_width?: number;
+
+    /**
+     * Indexed thumbnail height in pixels, when available. May differ from the current
+     * asset.
+     */
+    thumbnail_height?: number;
+
+    /**
+     * Indexed thumbnail width in pixels, when available. May differ from the current
+     * asset.
+     */
+    thumbnail_width?: number;
+  }
+}
+
+/**
+ * An uploaded video the server reads through the Files API.
+ */
+export interface BetaResponseHostedVideoReference {
+  execution: 'server';
+
+  /**
+   * The ID of the uploaded video file, 1 to 64 UTF-8 bytes.
+   */
+  file_id: string;
+
+  type: 'input_video_reference';
+
+  /**
+   * Marks the end of the prompt prefix through this reference, before any reads.
+   */
+  prompt_cache_breakpoint?: BetaResponseHostedVideoReference.PromptCacheBreakpoint | null;
+}
+
+export namespace BetaResponseHostedVideoReference {
+  /**
+   * Marks the end of the prompt prefix through this reference, before any reads.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * Emitted when an image generation tool call has completed and the final image is
+ * available.
+ */
+export interface BetaResponseImageGenCallCompletedEvent {
+  /**
+   * The unique identifier of the image generation item being processed.
+   */
+  item_id: string;
+
+  /**
+   * The index of the output item in the response's output array.
+   */
+  output_index: number;
+
+  /**
+   * The sequence number of this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always 'response.image_generation_call.completed'.
+   */
+  type: 'response.image_generation_call.completed';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseImageGenCallCompletedEvent.Agent | null;
+}
+
+export namespace BetaResponseImageGenCallCompletedEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Emitted when an image generation tool call is actively generating an image
+ * (intermediate state).
+ */
+export interface BetaResponseImageGenCallGeneratingEvent {
+  /**
+   * The unique identifier of the image generation item being processed.
+   */
+  item_id: string;
+
+  /**
+   * The index of the output item in the response's output array.
+   */
+  output_index: number;
+
+  /**
+   * The sequence number of the image generation item being processed.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always 'response.image_generation_call.generating'.
+   */
+  type: 'response.image_generation_call.generating';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseImageGenCallGeneratingEvent.Agent | null;
+}
+
+export namespace BetaResponseImageGenCallGeneratingEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Emitted when an image generation tool call is in progress.
+ */
+export interface BetaResponseImageGenCallInProgressEvent {
+  /**
+   * The unique identifier of the image generation item being processed.
+   */
+  item_id: string;
+
+  /**
+   * The index of the output item in the response's output array.
+   */
+  output_index: number;
+
+  /**
+   * The sequence number of the image generation item being processed.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always 'response.image_generation_call.in_progress'.
+   */
+  type: 'response.image_generation_call.in_progress';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseImageGenCallInProgressEvent.Agent | null;
+}
+
+export namespace BetaResponseImageGenCallInProgressEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Emitted when a partial image is available during image generation streaming.
+ */
+export interface BetaResponseImageGenCallPartialImageEvent {
+  /**
+   * The unique identifier of the image generation item being processed.
+   */
+  item_id: string;
+
+  /**
+   * The index of the output item in the response's output array.
+   */
+  output_index: number;
+
+  /**
+   * Base64-encoded partial image data, suitable for rendering as an image.
+   */
+  partial_image_b64: string;
+
+  /**
+   * 0-based index for the partial image (backend is 1-based, but this is 0-based for
+   * the user).
+   */
+  partial_image_index: number;
+
+  /**
+   * The sequence number of the image generation item being processed.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always 'response.image_generation_call.partial_image'.
+   */
+  type: 'response.image_generation_call.partial_image';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseImageGenCallPartialImageEvent.Agent | null;
+
+  /**
+   * The background setting that was used.
+   */
+  background?: string;
+
+  /**
+   * The output format that was used.
+   */
+  output_format?: string;
+
+  /**
+   * The image quality that was used.
+   */
+  quality?: string;
+
+  /**
+   * The image size that was used.
+   */
+  size?: string;
+}
+
+export namespace BetaResponseImageGenCallPartialImageEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Emitted when the response is in progress.
+ */
+export interface BetaResponseInProgressEvent {
+  /**
+   * The response that is in progress.
+   */
+  response: BetaResponse;
+
+  /**
+   * The sequence number of this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always `response.in_progress`.
+   */
+  type: 'response.in_progress';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseInProgressEvent.Agent | null;
+}
+
+export namespace BetaResponseInProgressEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Specify additional output data to include in the model response. Currently
+ * supported values are:
+ *
+ * - `web_search_call.results`: Include the search results of the web search tool
+ *   call.
+ * - `web_search_call.action.sources`: Include the sources of the web search tool
+ *   call.
+ * - `code_interpreter_call.outputs`: Includes the outputs of python code execution
+ *   in code interpreter tool call items.
+ * - `computer_call_output.output.image_url`: Include image urls from the computer
+ *   call output.
+ * - `file_search_call.results`: Include the search results of the file search tool
+ *   call.
+ * - `message.input_image.image_url`: Include image urls from the input message.
+ * - `message.output_text.logprobs`: Include logprobs with assistant messages.
+ * - `reasoning.encrypted_content`: Includes an encrypted version of reasoning
+ *   tokens in reasoning item outputs. This enables reasoning items to be used in
+ *   multi-turn conversations when using the Responses API statelessly (like when
+ *   the `store` parameter is set to `false`, or when an organization is enrolled
+ *   in the zero data retention program).
+ */
+export type BetaResponseIncludable =
+  | 'file_search_call.results'
+  | 'web_search_call.results'
+  | 'web_search_call.action.sources'
+  | 'message.input_image.image_url'
+  | 'computer_call_output.output.image_url'
+  | 'code_interpreter_call.outputs'
+  | 'reasoning.encrypted_content'
+  | 'message.output_text.logprobs';
+
+/**
+ * An event that is emitted when a response finishes as incomplete.
+ *
+ * Over WebSocket, steering can finish a response with
+ * `response.incomplete_details.reason` set to `steered`, followed automatically by
+ * a successor `response.created` that commits the queued steering input.
+ */
+export interface BetaResponseIncompleteEvent {
+  /**
+   * The response that was incomplete.
+   */
+  response: BetaResponse;
+
+  /**
+   * The sequence number of this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The type of the event. Always `response.incomplete`.
+   */
+  type: 'response.incomplete';
+
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  agent?: BetaResponseIncompleteEvent.Agent | null;
+}
+
+export namespace BetaResponseIncompleteEvent {
+  /**
+   * The agent that owns this multi-agent streaming event.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Emitted when all injected input items were validated and committed to the active
+ * response.
+ */
+export interface BetaResponseInjectCreatedEvent {
+  /**
+   * The ID of the response that accepted the input.
+   */
+  response_id: string;
+
+  /**
+   * The sequence number for this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The event discriminator. Always `response.inject.created`.
+   */
+  type: 'response.inject.created';
+
+  /**
+   * The multiplexed WebSocket stream that emitted the event. This field is present
+   * only when WebSocket multiplexing is enabled separately.
+   */
+  stream_id?: string;
+}
+
+/**
+ * Injects input items into an active response over a WebSocket connection. The
+ * items are validated and committed atomically. Currently, the server accepts
+ * client-owned tool outputs that resume a waiting agent. Function and custom tool
+ * outputs can include audio.
+ */
+export interface BetaResponseInjectEvent {
+  /**
+   * Input items to inject into the active response.
+   */
+  input: Array<BetaResponseInputItem>;
+
+  /**
+   * The ID of the active response that should receive the input.
+   */
+  response_id: string;
+
+  /**
+   * The event discriminator. Always `response.inject`.
+   */
+  type: 'response.inject';
+}
+
+/**
+ * Emitted when injected input could not be committed to a response. The event
+ * returns the uncommitted raw input so the client can retry it in another response
+ * when appropriate.
+ */
+export interface BetaResponseInjectFailedEvent {
+  /**
+   * Information about why the input was not committed.
+   */
+  error: BetaResponseInjectFailedEvent.Error;
+
+  /**
+   * The raw input items that were not committed.
+   */
+  input: Array<BetaResponseInputItem>;
+
+  /**
+   * The ID of the response that rejected the input.
+   */
+  response_id: string;
+
+  /**
+   * The sequence number for this event.
+   */
+  sequence_number: number;
+
+  /**
+   * The event discriminator. Always `response.inject.failed`.
+   */
+  type: 'response.inject.failed';
+
+  /**
+   * The multiplexed WebSocket stream that emitted the event. This field is present
+   * only when WebSocket multiplexing is enabled separately.
+   */
+  stream_id?: string;
+}
+
+export namespace BetaResponseInjectFailedEvent {
+  /**
+   * Information about why the input was not committed.
+   */
+  export interface Error {
+    /**
+     * A machine-readable error code.
+     */
+    code: 'response_already_completed' | 'response_not_found';
+
+    /**
+     * A human-readable description of the error.
+     */
+    message: string;
+  }
+}
+
+export type BetaResponseInput = Array<BetaResponseInputItem>;
+
+/**
+ * An audio input to the model.
+ */
+export interface BetaResponseInputAudio {
+  input_audio: BetaResponseInputAudio.InputAudio;
+
+  /**
+   * The type of the input item. Always `input_audio`.
+   */
+  type: 'input_audio';
+}
+
+export namespace BetaResponseInputAudio {
+  export interface InputAudio {
+    /**
+     * Base64-encoded audio data.
+     */
+    data: string;
+
+    /**
+     * The format of the audio data. Currently supported formats are `mp3` and `wav`.
+     */
+    format: 'mp3' | 'wav';
+  }
+}
+
+/**
+ * Audio in a user message or tool result, supplied as a base64 data URL. The
+ * complete clip must be at most 20 minutes and its data URL at most 50 MiB,
+ * including the prefix and base64 payload. Remote URLs are not supported.
+ * Container formats may omit `format`; raw PCM requires it.
+ */
+export type BetaResponseInputAudioContent = BetaResponseInputAudioURL | BetaResponseInputAudioFile;
+
+/**
+ * Audio in a user message or tool result, supplied through the Files API. The
+ * uploaded file must be at most 100 MiB and the complete clip at most 20 minutes.
+ * Use a .wav, .mp3, .m4a, .webm, .ogg, or .pcm filename extension. Container
+ * formats may omit `format`; raw PCM requires it.
+ */
+export interface BetaResponseInputAudioFile {
+  /**
+   * The ID of an uploaded audio file.
+   */
+  file_id: string;
+
+  /**
+   * The type of the input item. Always `input_audio`.
+   */
+  type: 'input_audio';
+
+  audio_url?: never;
+
+  /**
+   * Audio format. For WAV, MP3, M4A, WebM, and Ogg, omit `sample_rate`. For raw PCM,
+   * use `audio/pcm` with an integer `sample_rate` from 8,000 to 48,000 Hz. Raw PCM
+   * must be mono, signed 16-bit little-endian.
+   */
+  format?: BetaResponseInputAudioFormat;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: BetaResponseInputAudioFile.PromptCacheBreakpoint | null;
+}
+
+export namespace BetaResponseInputAudioFile {
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * Audio format. For WAV, MP3, M4A, WebM, and Ogg, omit `sample_rate`. For raw PCM,
+ * use `audio/pcm` with an integer `sample_rate` from 8,000 to 48,000 Hz. Raw PCM
+ * must be mono, signed 16-bit little-endian.
+ */
+export type BetaResponseInputAudioFormat =
+  | BetaResponseInputAudioFormat.BetaEncodedAudioFormatParam
+  | BetaResponseInputAudioFormat.BetaRawAudioFormatParam;
+
+export namespace BetaResponseInputAudioFormat {
+  /**
+   * A WAV, MP3, M4A, WebM, or Ogg container. Omit `sample_rate`; the container
+   * carries its audio metadata.
+   */
+  export interface BetaEncodedAudioFormatParam {
+    type: 'audio/wav' | 'audio/mpeg' | 'audio/mp4' | 'audio/webm' | 'audio/ogg';
+  }
+
+  /**
+   * Headerless mono, signed 16-bit little-endian PCM. Declare the actual source
+   * sample rate.
+   */
+  export interface BetaRawAudioFormatParam {
+    /**
+     * Source sample rate in Hz, as an integer from 8,000 through 48,000.
+     */
+    sample_rate: number;
+
+    type: 'audio/pcm';
+  }
+}
+
+/**
+ * Audio in a user message or tool result, supplied as a base64 data URL. The
+ * complete clip must be at most 20 minutes and its data URL at most 50 MiB,
+ * including the prefix and base64 payload. Remote URLs are not supported.
+ * Container formats may omit `format`; raw PCM requires it.
+ */
+export interface BetaResponseInputAudioURL {
+  /**
+   * A base64-encoded audio file in a data URL. Remote URLs are not supported.
+   */
+  audio_url: string;
+
+  /**
+   * The type of the input item. Always `input_audio`.
+   */
+  type: 'input_audio';
+
+  file_id?: never;
+
+  /**
+   * Audio format. For WAV, MP3, M4A, WebM, and Ogg, omit `sample_rate`. For raw PCM,
+   * use `audio/pcm` with an integer `sample_rate` from 8,000 to 48,000 Hz. Raw PCM
+   * must be mono, signed 16-bit little-endian.
+   */
+  format?: BetaResponseInputAudioFormat;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: BetaResponseInputAudioURL.PromptCacheBreakpoint | null;
+}
+
+export namespace BetaResponseInputAudioURL {
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * A text input to the model.
+ */
+export type BetaResponseInputContent = BetaResponseInputText | BetaResponseInputImage | BetaResponseInputFile;
+
+/**
+ * A file input to the model.
+ */
+export interface BetaResponseInputFile {
+  /**
+   * The type of the input item. Always `input_file`.
+   */
+  type: 'input_file';
+
+  /**
+   * The detail level of the file to be sent to the model. Use `auto` to let the
+   * system select the detail level; for GPT-5.6 and later models, `auto` uses
+   * high-quality rendering, which may increase input token usage. Use `low` for
+   * lower-cost rendering, or `high` to render the file at higher quality. Defaults
+   * to `auto`.
+   */
+  detail?: 'auto' | 'low' | 'high';
+
+  /**
+   * The content of the file to be sent to the model.
+   */
+  file_data?: string;
+
+  /**
+   * The ID of the file to be sent to the model.
+   */
+  file_id?: string | null;
+
+  /**
+   * The URL of the file to be sent to the model.
+   */
+  file_url?: string;
+
+  /**
+   * The name of the file to be sent to the model.
+   */
+  filename?: string;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: BetaResponseInputFile.PromptCacheBreakpoint;
+}
+
+export namespace BetaResponseInputFile {
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * A file input to the model.
+ */
+export interface BetaResponseInputFileContent {
+  /**
+   * The type of the input item. Always `input_file`.
+   */
+  type: 'input_file';
+
+  /**
+   * The detail level of the file to be sent to the model. Use `auto` to let the
+   * system select the detail level; for GPT-5.6 and later models, `auto` uses
+   * high-quality rendering, which may increase input token usage. Use `low` for
+   * lower-cost rendering, or `high` to render the file at higher quality. Defaults
+   * to `auto`.
+   */
+  detail?: 'auto' | 'low' | 'high';
+
+  /**
+   * The base64-encoded data of the file to be sent to the model.
+   */
+  file_data?: string | null;
+
+  /**
+   * The ID of the file to be sent to the model.
+   */
+  file_id?: string | null;
+
+  /**
+   * The URL of the file to be sent to the model.
+   */
+  file_url?: string | null;
+
+  /**
+   * The name of the file to be sent to the model.
+   */
+  filename?: string | null;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: BetaResponseInputFileContent.PromptCacheBreakpoint | null;
+}
+
+export namespace BetaResponseInputFileContent {
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * An image input to the model. Learn about
+ * [image inputs](https://developers.openai.com/api/docs/guides/images-vision).
+ */
+export interface BetaResponseInputImage {
+  /**
+   * The detail level of the image to be sent to the model. One of `high`, `low`,
+   * `auto`, or `original`. Defaults to `auto`.
+   */
+  detail: BetaImageDetail;
+
+  /**
+   * The type of the input item. Always `input_image`.
+   */
+  type: 'input_image';
+
+  /**
+   * The ID of the file to be sent to the model.
+   */
+  file_id?: string | null;
+
+  /**
+   * The URL of the image to be sent to the model. A fully qualified URL or base64
+   * encoded image in a data URL.
+   */
+  image_url?: string | null;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: BetaResponseInputImage.PromptCacheBreakpoint;
+}
+
+export namespace BetaResponseInputImage {
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * An image input to the model. Learn about
+ * [image inputs](https://developers.openai.com/api/docs/guides/images-vision)
+ */
+export interface BetaResponseInputImageContent {
+  /**
+   * The type of the input item. Always `input_image`.
+   */
+  type: 'input_image';
+
+  /**
+   * The detail level of the image to be sent to the model. One of `high`, `low`,
+   * `auto`, or `original`. Defaults to `auto`.
+   */
+  detail?: BetaImageDetail | null;
+
+  /**
+   * The ID of the file to be sent to the model.
+   */
+  file_id?: string | null;
+
+  /**
+   * The URL of the image to be sent to the model. A fully qualified URL or base64
+   * encoded image in a data URL.
+   */
+  image_url?: string | null;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: BetaResponseInputImageContent.PromptCacheBreakpoint | null;
+}
+
+export namespace BetaResponseInputImageContent {
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * A message input to the model with a role indicating instruction following
+ * hierarchy. Instructions given with the `developer` or `system` role take
+ * precedence over instructions given with the `user` role. Messages with the
+ * `assistant` role are presumed to have been generated by the model in previous
+ * interactions.
+ */
+export type BetaResponseInputItem =
+  | BetaEasyInputMessage
+  | BetaResponseInputItem.Message
+  | BetaResponseOutputMessage
+  | BetaResponseFileSearchToolCall
+  | BetaResponseComputerToolCall
+  | BetaResponseInputItem.ComputerCallOutput
+  | BetaResponseFunctionWebSearch
+  | BetaResponseFunctionToolCall
+  | BetaResponseInputItem.FunctionCallOutput
+  | BetaResponseInputItem.AgentMessage
+  | BetaResponseInputItem.MultiAgentCall
+  | BetaResponseInputItem.MultiAgentCallOutput
+  | BetaResponseInputItem.ToolSearchCall
+  | BetaResponseToolSearchOutputItemParam
+  | BetaResponseInputItem.AdditionalTools
+  | BetaResponseConfigurationUpdateItemParam
+  | BetaResponseReasoningItem
+  | BetaResponseReasoningDeadlineParam
+  | BetaResponseCurrentTimeReminderParam
+  | BetaResponseClockCallParam
+  | BetaResponseClockCallOutputParam
+  | BetaResponseCompactionItemParam
+  | BetaResponseInputItem.ImageGenerationCall
+  | BetaResponseCodeInterpreterToolCall
+  | BetaResponseInputItem.LocalShellCall
+  | BetaResponseInputItem.LocalShellCallOutput
+  | BetaResponseInputItem.ShellCall
+  | BetaResponseInputItem.ShellCallOutput
+  | BetaResponseInputItem.ApplyPatchCall
+  | BetaResponseInputItem.ApplyPatchCallOutput
+  | BetaResponseInputItem.McpListTools
+  | BetaResponseInputItem.McpApprovalRequest
+  | BetaResponseInputItem.McpApprovalResponse
+  | BetaResponseInputItem.McpCall
+  | BetaResponseCustomToolCallOutput
+  | BetaResponseCustomToolCall
+  | BetaResponseInputItem.CompactionTrigger
+  | BetaResponseInputItem.ItemReference
+  | BetaResponseInputItem.Program
+  | BetaResponseInputItem.ProgramOutput
+  | BetaResponseMediaUserMessage
+  | BetaResponseInputItem.BetaResponsesCustomToolCallOutputItemParam
+  | BetaResponseVideoMetadataCallInput
+  | BetaResponseVideoReadCallInput
+  | BetaResponseInputItem.ClientVideoMetadataCallOutput
+  | BetaResponseInputItem.HostedVideoMetadataCallOutput
+  | BetaResponseVideoReadCallOutputInput;
+
+export namespace BetaResponseInputItem {
+  /**
+   * A message input to the model with a role indicating instruction following
+   * hierarchy. Instructions given with the `developer` or `system` role take
+   * precedence over instructions given with the `user` role.
+   */
+  export interface Message {
+    /**
+     * A list of one or many input items to the model, containing different content
+     * types.
+     */
+    content: ResponsesAPI.BetaResponseInputMessageContentList;
+
+    /**
+     * The role of the message input. One of `user`, `system`, or `developer`.
+     */
+    role: 'user' | 'system' | 'developer';
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: Message.Agent | null;
+
+    /**
+     * The status of item. One of `in_progress`, `completed`, or `incomplete`.
+     * Populated when items are returned via API.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete';
+
+    /**
+     * The type of the message input. Always set to `message`.
+     */
+    type?: 'message';
+  }
+
+  export namespace Message {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * The output of a computer tool call.
+   */
+  export interface ComputerCallOutput {
+    /**
+     * The ID of the computer tool call that produced the output.
+     */
+    call_id: string;
+
+    /**
+     * A computer screenshot image used with the computer use tool.
+     */
+    output: ResponsesAPI.BetaResponseComputerToolCallOutputScreenshot;
+
+    /**
+     * The type of the computer tool call output. Always `computer_call_output`.
+     */
+    type: 'computer_call_output';
+
+    /**
+     * The ID of the computer tool call output.
+     */
+    id?: string | null;
+
+    /**
+     * The safety checks reported by the API that have been acknowledged by the
+     * developer.
+     */
+    acknowledged_safety_checks?: Array<ComputerCallOutput.AcknowledgedSafetyCheck> | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: ComputerCallOutput.Agent | null;
+
+    /**
+     * The status of the message input. One of `in_progress`, `completed`, or
+     * `incomplete`. Populated when input items are returned via API.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace ComputerCallOutput {
+    /**
+     * A pending safety check for the computer call.
+     */
+    export interface AcknowledgedSafetyCheck {
+      /**
+       * The ID of the pending safety check.
+       */
+      id: string;
+
+      /**
+       * The type of the pending safety check.
+       */
+      code?: string | null;
+
+      /**
+       * Details about the pending safety check.
+       */
+      message?: string | null;
+    }
+
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * The output of a function tool call.
+   */
+  export interface FunctionCallOutput {
+    /**
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
+     */
+    output: string | ResponsesAPI.BetaResponseFunctionCallOutputItemList;
+
+    /**
+     * The type of the function tool call output. Always `function_call_output`.
+     */
+    type: 'function_call_output';
+
+    /**
+     * The unique ID of the function tool call output. Populated when this item is
+     * returned via API.
+     */
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: FunctionCallOutput.Agent | null;
+
+    /**
+     * The unique ID of the function tool call generated by the model.
+     */
+    call_id?: string | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?: FunctionCallOutput.Direct | FunctionCallOutput.Program | null;
+
+    /**
+     * The name of the tool that produced the output.
+     */
+    name?: string | null;
+
+    /**
+     * The namespace of the tool that produced the output.
+     */
+    namespace?: string | null;
+
+    /**
+     * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
+     * Populated when items are returned via API.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace FunctionCallOutput {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
+  /**
+   * A message routed between agents.
+   */
+  export interface AgentMessage {
+    /**
+     * The sending agent identity.
+     */
+    author: string;
+
+    /**
+     * Plaintext, image, or encrypted content sent between agents.
+     */
+    content: Array<
+      | ResponsesAPI.BetaResponseInputTextContent
+      | ResponsesAPI.BetaResponseInputImageContent
+      | AgentMessage.EncryptedContent
+    >;
+
+    /**
+     * The destination agent identity.
+     */
+    recipient: string;
+
+    /**
+     * The item type. Always `agent_message`.
+     */
+    type: 'agent_message';
+
+    /**
+     * The unique ID of this agent message item.
+     */
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: AgentMessage.Agent | null;
+  }
+
+  export namespace AgentMessage {
+    /**
+     * Opaque encrypted content that Responses API decrypts inside trusted model
+     * execution.
+     */
+    export interface EncryptedContent {
+      /**
+       * Opaque encrypted content.
+       */
+      encrypted_content: string;
+
+      /**
+       * The type of the input item. Always `encrypted_content`.
+       */
+      type: 'encrypted_content';
+    }
+
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  export interface MultiAgentCall {
+    /**
+     * The multi-agent action that was executed.
+     */
+    action:
+      | 'spawn_agent'
+      | 'interrupt_agent'
+      | 'list_agents'
+      | 'send_message'
+      | 'followup_task'
+      | 'wait_agent';
+
+    /**
+     * The action arguments as a JSON string.
+     */
+    arguments: string;
+
+    /**
+     * The unique ID linking this call to its output.
+     */
+    call_id: string;
+
+    /**
+     * The item type. Always `multi_agent_call`.
+     */
+    type: 'multi_agent_call';
+
+    /**
+     * The unique ID of this multi-agent call.
+     */
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: MultiAgentCall.Agent | null;
+  }
+
+  export namespace MultiAgentCall {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  export interface MultiAgentCallOutput {
+    /**
+     * The multi-agent action that produced this result.
+     */
+    action:
+      | 'spawn_agent'
+      | 'interrupt_agent'
+      | 'list_agents'
+      | 'send_message'
+      | 'followup_task'
+      | 'wait_agent';
+
+    /**
+     * The unique ID of the multi-agent call.
+     */
+    call_id: string;
+
+    /**
+     * Text output returned by the multi-agent action.
+     */
+    output: Array<MultiAgentCallOutput.Output>;
+
+    /**
+     * The item type. Always `multi_agent_call_output`.
+     */
+    type: 'multi_agent_call_output';
+
+    /**
+     * The unique ID of this multi-agent call output.
+     */
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: MultiAgentCallOutput.Agent | null;
+  }
+
+  export namespace MultiAgentCallOutput {
+    export interface Output {
+      /**
+       * The text content.
+       */
+      text: string;
+
+      /**
+       * The content type. Always `output_text`.
+       */
+      type: 'output_text';
+
+      /**
+       * Citations associated with the text content.
+       */
+      annotations?: Array<Output.FileCitation | Output.URLCitation | Output.ContainerFileCitation>;
+    }
+
+    export namespace Output {
+      export interface FileCitation {
+        /**
+         * The ID of the file.
+         */
+        file_id: string;
+
+        /**
+         * The filename of the file cited.
+         */
+        filename: string;
+
+        /**
+         * The index of the file in the list of files.
+         */
+        index: number;
+
+        /**
+         * The citation type. Always `file_citation`.
+         */
+        type: 'file_citation';
+      }
+
+      export interface URLCitation {
+        /**
+         * The index of the last character of the citation in the message.
+         */
+        end_index: number;
+
+        /**
+         * The index of the first character of the citation in the message.
+         */
+        start_index: number;
+
+        /**
+         * The title of the cited resource.
+         */
+        title: string;
+
+        /**
+         * The citation type. Always `url_citation`.
+         */
+        type: 'url_citation';
+
+        /**
+         * The URL of the cited resource.
+         */
+        url: string;
+      }
+
+      export interface ContainerFileCitation {
+        /**
+         * The ID of the container.
+         */
+        container_id: string;
+
+        /**
+         * The index of the last character of the citation in the message.
+         */
+        end_index: number;
+
+        /**
+         * The ID of the container file.
+         */
+        file_id: string;
+
+        /**
+         * The filename of the container file cited.
+         */
+        filename: string;
+
+        /**
+         * The index of the first character of the citation in the message.
+         */
+        start_index: number;
+
+        /**
+         * The citation type. Always `container_file_citation`.
+         */
+        type: 'container_file_citation';
+      }
+    }
+
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  export interface ToolSearchCall {
+    /**
+     * The arguments supplied to the tool search call.
+     */
+    arguments: unknown;
+
+    /**
+     * The item type. Always `tool_search_call`.
+     */
+    type: 'tool_search_call';
+
+    /**
+     * The unique ID of this tool search call.
+     */
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: ToolSearchCall.Agent | null;
+
+    /**
+     * The unique ID of the tool search call generated by the model.
+     */
+    call_id?: string | null;
+
+    /**
+     * Whether tool search was executed by the server or by the client.
+     */
+    execution?: 'server' | 'client';
+
+    /**
+     * The status of the tool search call.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace ToolSearchCall {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  export interface AdditionalTools {
+    /**
+     * The role that provided the additional tools. Only `developer` is supported.
+     */
+    role: 'developer';
+
+    /**
+     * A list of additional tools made available at this item.
+     */
+    tools: Array<ResponsesAPI.BetaReplayTool>;
+
+    /**
+     * The item type. Always `additional_tools`.
+     */
+    type: 'additional_tools';
+
+    /**
+     * The unique ID of this additional tools item.
+     */
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: AdditionalTools.Agent | null;
+  }
+
+  export namespace AdditionalTools {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * An image generation request made by the model.
+   */
+  export interface ImageGenerationCall {
+    /**
+     * The unique ID of the image generation call.
+     */
+    id: string;
+
+    /**
+     * The generated image encoded in base64.
+     */
+    result: string | null;
+
+    /**
+     * The status of the image generation call.
+     */
+    status: 'in_progress' | 'completed' | 'generating' | 'failed';
+
+    /**
+     * The type of the image generation call. Always `image_generation_call`.
+     */
+    type: 'image_generation_call';
+
+    /**
+     * The action used for image generation.
+     */
+    action?: 'generate' | 'edit' | 'auto' | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: ImageGenerationCall.Agent | null;
+
+    /**
+     * The background setting used for generation.
+     */
+    background?: 'transparent' | 'opaque' | 'auto' | null;
+
+    /**
+     * Details of a moderation failure, when available.
+     */
+    error?: ImageGenerationCall.Error;
+
+    /**
+     * The output format used for generation.
+     */
+    output_format?: 'png' | 'webp' | 'jpeg' | 'gif' | 'svg' | null;
+
+    /**
+     * The quality of the image generated by the image generation tool call. One of
+     * `low`, `medium`, `high`, `xhigh`, `max`, or `auto`.
+     */
+    quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto' | null;
+
+    /**
+     * The prompt that was used after any model prompt rewriting.
+     */
+    revised_prompt?: string | null;
+
+    /**
+     * The image dimensions as a `WIDTHxHEIGHT` string, for example `1536x864`.
+     */
+    size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | null;
+
+    svg_usage?: ImageGenerationCall.SvgUsage;
+  }
+
+  export namespace ImageGenerationCall {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+
+    /**
+     * Details of a moderation failure, when available.
+     */
+    export interface Error {
+      /**
+       * The error code.
+       */
+      code: string | null;
+
+      /**
+       * A description of the error.
+       */
+      message: string;
+
+      /**
+       * The related request parameter.
+       */
+      param: string | null;
+
+      /**
+       * The error type.
+       */
+      type: string;
+
+      /**
+       * Public details for a `moderation_blocked` error, when available.
+       */
+      moderation_details?: Error.ModerationDetails;
+    }
+
+    export namespace Error {
+      /**
+       * Public details for a `moderation_blocked` error, when available.
+       */
+      export interface ModerationDetails {
+        /**
+         * Public moderation categories. New category values may be added over time.
+         */
+        categories: Array<string>;
+
+        /**
+         * The stage where moderation blocked the image generation call.
+         */
+        moderation_stage: 'input' | 'output' | 'unknown';
+      }
+    }
+
+    export interface SvgUsage {
+      input_tokens: number;
+
+      model: string;
+
+      output_tokens: number;
+
+      reasoning_tokens: number;
+
+      total_tokens: number;
+    }
+  }
+
+  /**
+   * A tool call to run a command on the local shell.
+   */
+  export interface LocalShellCall {
+    /**
+     * The unique ID of the local shell call.
+     */
+    id: string;
+
+    /**
+     * Execute a shell command on the server.
+     */
+    action: LocalShellCall.Action;
+
+    /**
+     * The unique ID of the local shell tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * The status of the local shell call.
+     */
+    status: 'in_progress' | 'completed' | 'incomplete';
+
+    /**
+     * The type of the local shell call. Always `local_shell_call`.
+     */
+    type: 'local_shell_call';
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: LocalShellCall.Agent | null;
+  }
+
+  export namespace LocalShellCall {
+    /**
+     * Execute a shell command on the server.
+     */
+    export interface Action {
+      /**
+       * The command to run.
+       */
+      command: Array<string>;
+
+      /**
+       * Environment variables to set for the command.
+       */
+      env: { [key: string]: string };
+
+      /**
+       * The type of the local shell action. Always `exec`.
+       */
+      type: 'exec';
+
+      /**
+       * Optional timeout in milliseconds for the command.
+       */
+      timeout_ms?: number | null;
+
+      /**
+       * Optional user to run the command as.
+       */
+      user?: string | null;
+
+      /**
+       * Optional working directory to run the command in.
+       */
+      working_directory?: string | null;
+    }
+
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * The output of a local shell tool call.
+   */
+  export interface LocalShellCallOutput {
+    /**
+     * The unique ID of the local shell tool call generated by the model.
+     */
+    id: string;
+
+    /**
+     * A JSON string of the output of the local shell tool call.
+     */
+    output: string;
+
+    /**
+     * The type of the local shell tool call output. Always `local_shell_call_output`.
+     */
+    type: 'local_shell_call_output';
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: LocalShellCallOutput.Agent | null;
+
+    /**
+     * The status of the item. One of `in_progress`, `completed`, or `incomplete`.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace LocalShellCallOutput {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * A tool representing a request to execute one or more shell commands.
+   */
+  export interface ShellCall {
+    /**
+     * The shell commands and limits that describe how to run the tool call.
+     */
+    action: ShellCall.Action;
+
+    /**
+     * The unique ID of the shell tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * The type of the item. Always `shell_call`.
+     */
+    type: 'shell_call';
+
+    /**
+     * The unique ID of the shell tool call. Populated when this item is returned via
+     * API.
+     */
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: ShellCall.Agent | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?: ShellCall.Direct | ShellCall.Program | null;
+
+    /**
+     * The environment to execute the shell commands in.
+     */
+    environment?: ResponsesAPI.BetaLocalEnvironment | ResponsesAPI.BetaContainerReference | null;
+
+    /**
+     * The status of the shell call. One of `in_progress`, `completed`, or
+     * `incomplete`.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace ShellCall {
+    /**
+     * The shell commands and limits that describe how to run the tool call.
+     */
+    export interface Action {
+      /**
+       * Ordered shell commands for the execution environment to run.
+       */
+      commands: Array<string>;
+
+      /**
+       * Maximum number of UTF-8 characters to capture from combined stdout and stderr
+       * output.
+       */
+      max_output_length?: number | null;
+
+      /**
+       * Maximum wall-clock time in milliseconds to allow the shell commands to run.
+       */
+      timeout_ms?: number | null;
+    }
+
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
+  /**
+   * The streamed output items emitted by a shell tool call.
+   */
+  export interface ShellCallOutput {
+    /**
+     * The unique ID of the shell tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * Captured chunks of stdout and stderr output, along with their associated
+     * outcomes.
+     */
+    output: Array<ResponsesAPI.BetaResponseFunctionShellCallOutputContent>;
+
+    /**
+     * The type of the item. Always `shell_call_output`.
+     */
+    type: 'shell_call_output';
+
+    /**
+     * The unique ID of the shell tool call output. Populated when this item is
+     * returned via API.
+     */
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: ShellCallOutput.Agent | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?: ShellCallOutput.Direct | ShellCallOutput.Program | null;
+
+    /**
+     * The maximum number of UTF-8 characters captured for this shell call's combined
+     * output.
+     */
+    max_output_length?: number | null;
+
+    /**
+     * The status of the shell call output.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace ShellCallOutput {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
+  /**
+   * A tool call representing a request to create, delete, or update files using diff
+   * patches.
+   */
+  export interface ApplyPatchCall {
+    /**
+     * The unique ID of the apply patch tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * The specific create, delete, or update instruction for the apply_patch tool
+     * call.
+     */
+    operation: ApplyPatchCall.CreateFile | ApplyPatchCall.DeleteFile | ApplyPatchCall.UpdateFile;
+
+    /**
+     * The status of the apply patch tool call. One of `in_progress` or `completed`.
+     */
+    status: 'in_progress' | 'completed';
+
+    /**
+     * The type of the item. Always `apply_patch_call`.
+     */
+    type: 'apply_patch_call';
+
+    /**
+     * The unique ID of the apply patch tool call. Populated when this item is returned
+     * via API.
+     */
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: ApplyPatchCall.Agent | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?: ApplyPatchCall.Direct | ApplyPatchCall.Program | null;
+  }
+
+  export namespace ApplyPatchCall {
+    /**
+     * Instruction for creating a new file via the apply_patch tool.
+     */
+    export interface CreateFile {
+      /**
+       * Unified diff content to apply when creating the file.
+       */
+      diff: string;
+
+      /**
+       * Path of the file to create relative to the workspace root.
+       */
+      path: string;
+
+      /**
+       * The operation type. Always `create_file`.
+       */
+      type: 'create_file';
+    }
+
+    /**
+     * Instruction for deleting an existing file via the apply_patch tool.
+     */
+    export interface DeleteFile {
+      /**
+       * Path of the file to delete relative to the workspace root.
+       */
+      path: string;
+
+      /**
+       * The operation type. Always `delete_file`.
+       */
+      type: 'delete_file';
+    }
+
+    /**
+     * Instruction for updating an existing file via the apply_patch tool.
+     */
+    export interface UpdateFile {
+      /**
+       * Unified diff content to apply to the existing file.
+       */
+      diff: string;
+
+      /**
+       * Path of the file to update relative to the workspace root.
+       */
+      path: string;
+
+      /**
+       * The operation type. Always `update_file`.
+       */
+      type: 'update_file';
+    }
+
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
+  /**
+   * The streamed output emitted by an apply patch tool call.
+   */
+  export interface ApplyPatchCallOutput {
+    /**
+     * The unique ID of the apply patch tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * The status of the apply patch tool call output. One of `completed` or `failed`.
+     */
+    status: 'completed' | 'failed';
+
+    /**
+     * The type of the item. Always `apply_patch_call_output`.
+     */
+    type: 'apply_patch_call_output';
+
+    /**
+     * The unique ID of the apply patch tool call output. Populated when this item is
+     * returned via API.
+     */
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: ApplyPatchCallOutput.Agent | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?: ApplyPatchCallOutput.Direct | ApplyPatchCallOutput.Program | null;
+
+    /**
+     * Optional human-readable log text from the apply patch tool (e.g., patch results
+     * or errors).
+     */
+    output?: string | null;
+  }
+
+  export namespace ApplyPatchCallOutput {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
+  /**
+   * A list of tools available on an MCP server.
+   */
+  export interface McpListTools {
+    /**
+     * The unique ID of the list.
+     */
+    id: string;
+
+    /**
+     * The label of the MCP server.
+     */
+    server_label: string;
+
+    /**
+     * The tools available on the server.
+     */
+    tools: Array<McpListTools.Tool>;
+
+    /**
+     * The type of the item. Always `mcp_list_tools`.
+     */
+    type: 'mcp_list_tools';
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: McpListTools.Agent | null;
+
+    /**
+     * Error message if the server could not list tools.
+     */
+    error?: string | null;
+  }
+
+  export namespace McpListTools {
+    /**
+     * A tool available on an MCP server.
+     */
+    export interface Tool {
+      /**
+       * The JSON schema describing the tool's input.
+       */
+      input_schema: unknown;
+
+      /**
+       * The name of the tool.
+       */
+      name: string;
+
+      /**
+       * Additional annotations about the tool.
+       */
+      annotations?: unknown | null;
+
+      /**
+       * The description of the tool.
+       */
+      description?: string | null;
+    }
+
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * A request for human approval of a tool invocation.
+   */
+  export interface McpApprovalRequest {
+    /**
+     * The unique ID of the approval request.
+     */
+    id: string;
+
+    /**
+     * A JSON string of arguments for the tool.
+     */
+    arguments: string;
+
+    /**
+     * The name of the tool to run.
+     */
+    name: string;
+
+    /**
+     * The label of the MCP server making the request.
+     */
+    server_label: string;
+
+    /**
+     * The type of the item. Always `mcp_approval_request`.
+     */
+    type: 'mcp_approval_request';
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: McpApprovalRequest.Agent | null;
+  }
+
+  export namespace McpApprovalRequest {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * A response to an MCP approval request.
+   */
+  export interface McpApprovalResponse {
+    /**
+     * The ID of the approval request being answered.
+     */
+    approval_request_id: string;
+
+    /**
+     * Whether the request was approved.
+     */
+    approve: boolean;
+
+    /**
+     * The type of the item. Always `mcp_approval_response`.
+     */
+    type: 'mcp_approval_response';
+
+    /**
+     * The unique ID of the approval response
+     */
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: McpApprovalResponse.Agent | null;
+
+    /**
+     * Optional reason for the decision.
+     */
+    reason?: string | null;
+  }
+
+  export namespace McpApprovalResponse {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * An invocation of a tool on an MCP server.
+   */
+  export interface McpCall {
+    /**
+     * The unique ID of the tool call.
+     */
+    id: string;
+
+    /**
+     * A JSON string of the arguments passed to the tool.
+     */
+    arguments: string;
+
+    /**
+     * The name of the tool that was run.
+     */
+    name: string;
+
+    /**
+     * The label of the MCP server running the tool.
+     */
+    server_label: string;
+
+    /**
+     * The type of the item. Always `mcp_call`.
+     */
+    type: 'mcp_call';
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: McpCall.Agent | null;
+
+    /**
+     * Unique identifier for the MCP tool call approval request. Include this value in
+     * a subsequent `mcp_approval_response` input to approve or reject the
+     * corresponding tool call.
+     */
+    approval_request_id?: string | null;
+
+    /**
+     * The error from the tool call, if any.
+     */
+    error?: ResponsesAPI.BetaMcpToolCallError | null;
+
+    /**
+     * The output from the tool call.
+     */
+    output?: string | null;
+
+    /**
+     * The status of the tool call. One of `in_progress`, `completed`, `incomplete`,
+     * `calling`, or `failed`.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | 'calling' | 'failed';
+  }
+
+  export namespace McpCall {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * Compacts the current context. Must be the final input item.
+   */
+  export interface CompactionTrigger {
+    /**
+     * The type of the item. Always `compaction_trigger`.
+     */
+    type: 'compaction_trigger';
+
+    /**
+     * The unique ID of this compaction trigger.
+     */
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: CompactionTrigger.Agent | null;
+  }
+
+  export namespace CompactionTrigger {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * An internal identifier for an item to reference.
+   */
+  export interface ItemReference {
+    /**
+     * The ID of the item to reference.
+     */
+    id: string;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: ItemReference.Agent | null;
+
+    /**
+     * The type of item to reference. Always `item_reference`.
+     */
+    type?: 'item_reference' | null;
+  }
+
+  export namespace ItemReference {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  export interface Program {
+    /**
+     * The unique ID of this program item.
+     */
+    id: string;
+
+    /**
+     * The stable call ID of the program item.
+     */
+    call_id: string;
+
+    /**
+     * The JavaScript source executed by programmatic tool calling.
+     */
+    code: string;
+
+    /**
+     * Opaque program replay fingerprint that must be round-tripped.
+     */
+    fingerprint: string;
+
+    /**
+     * The item type. Always `program`.
+     */
+    type: 'program';
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: Program.Agent | null;
+  }
+
+  export namespace Program {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  export interface ProgramOutput {
+    /**
+     * The unique ID of this program output item.
+     */
+    id: string;
+
+    /**
+     * The call ID of the program item.
+     */
+    call_id: string;
+
+    /**
+     * The result produced by the program item.
+     */
+    result: string;
+
+    /**
+     * The terminal status of the program output.
+     */
+    status: 'completed' | 'incomplete';
+
+    /**
+     * The item type. Always `program_output`.
+     */
+    type: 'program_output';
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: ProgramOutput.Agent | null;
+  }
+
+  export namespace ProgramOutput {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  export interface BetaResponsesCustomToolCallOutputItemParam {
+    /**
+     * The unique ID of the custom tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
+     */
+    output: Array<ResponsesAPI.BetaResponseFunctionCallOutputItem>;
+
+    /**
+     * The item type. Always `custom_tool_call_output`.
+     */
+    type: 'custom_tool_call_output';
+
+    id?: string;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: BetaResponsesCustomToolCallOutputItemParam.Agent | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?:
+      | BetaResponsesCustomToolCallOutputItemParam.Direct
+      | BetaResponsesCustomToolCallOutputItemParam.Program
+      | null;
+
+    /**
+     * The status of the custom tool call output item.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace BetaResponsesCustomToolCallOutputItemParam {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
+  /**
+   * Source video metadata for a client call. Include the source frame rate even when
+   * you omit execution.
+   */
+  export interface ClientVideoMetadataCallOutput {
+    call_id: string;
+
+    /**
+     * Properties of the source video.
+     */
+    output: ClientVideoMetadataCallOutput.Output;
+
+    type: 'video_metadata_call_output';
+
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: ClientVideoMetadataCallOutput.Agent | null;
+
+    execution?: 'client';
+  }
+
+  export namespace ClientVideoMetadataCallOutput {
+    /**
+     * Properties of the source video.
+     */
+    export interface Output {
+      duration_seconds: number;
+
+      has_audio: boolean;
+
+      height: number;
+
+      /**
+       * The source frame rate. Required for client-executed metadata calls.
+       */
+      source_fps: number;
+
+      width: number;
+    }
+
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * Source video metadata or a diagnostic from a server metadata call.
+   */
+  export interface HostedVideoMetadataCallOutput {
+    call_id: string;
+
+    execution: 'server';
+
+    /**
+     * Properties of the source video.
+     */
+    output: ResponsesAPI.BetaResponseVideoMetadataInput | string;
+
+    type: 'video_metadata_call_output';
+
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: HostedVideoMetadataCallOutput.Agent | null;
+  }
+
+  export namespace HostedVideoMetadataCallOutput {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
 }
 
 /**
@@ -7515,6 +10877,11 @@ export namespace BetaResponseInputItem {
  */
 export type BetaResponseInputMessageContentList = Array<BetaResponseInputContent>;
 
+/**
+ * A message input to the model with a role indicating instruction following
+ * hierarchy. Instructions given with the `developer` or `system` role take
+ * precedence over instructions given with the `user` role.
+ */
 export interface BetaResponseInputMessageItem {
   /**
    * The unique ID of the message input.
@@ -7644,10 +11011,17 @@ export namespace BetaResponseInputTextContent {
 }
 
 /**
+ * A video source. Match its execution to the video_read tool when introducing it.
+ */
+export type BetaResponseInputVideoReference =
+  | BetaResponseClientVideoReference
+  | BetaResponseHostedVideoReference;
+
+/**
  * Content item used to generate a response.
  */
 export type BetaResponseItem =
-  | BetaResponseInputMessageItem
+  | BetaResponseItem.Message
   | BetaResponseOutputMessage
   | BetaResponseFileSearchToolCall
   | BetaResponseComputerToolCall
@@ -7663,6 +11037,10 @@ export type BetaResponseItem =
   | BetaResponseItem.AdditionalTools
   | BetaResponseConfigurationUpdateItem
   | BetaResponseReasoningItem
+  | BetaResponseReasoningDeadline
+  | BetaResponseCurrentTimeReminder
+  | BetaResponseClockCall
+  | BetaResponseClockCallOutput
   | BetaResponseItem.Program
   | BetaResponseItem.ProgramOutput
   | BetaResponseCompactionItem
@@ -7679,9 +11057,60 @@ export type BetaResponseItem =
   | BetaResponseItem.McpApprovalResponse
   | BetaResponseItem.McpCall
   | BetaResponseCustomToolCallItem
-  | BetaResponseCustomToolCallOutputItem;
+  | BetaResponseCustomToolCallOutputItem
+  | BetaResponseVideoMetadataCall
+  | BetaResponseVideoReadCall
+  | BetaResponseVideoMetadataCallOutput
+  | BetaResponseVideoReadCallOutput;
 
 export namespace BetaResponseItem {
+  /**
+   * A message input to the model with a role indicating instruction following
+   * hierarchy. Instructions given with the `developer` or `system` role take
+   * precedence over instructions given with the `user` role.
+   */
+  export interface Message {
+    /**
+     * The unique ID of the message input.
+     */
+    id: string;
+
+    content: Array<ResponsesAPI.BetaResponseReturnedInputContent>;
+
+    /**
+     * The role of the message input. One of `user`, `system`, or `developer`.
+     */
+    role: 'user' | 'system' | 'developer';
+
+    /**
+     * The type of the message input. Always set to `message`.
+     */
+    type: 'message';
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: Message.Agent | null;
+
+    /**
+     * The status of item. One of `in_progress`, `completed`, or `incomplete`.
+     * Populated when items are returned via API.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete';
+  }
+
+  export namespace Message {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
   export interface AgentMessage {
     /**
      * The unique ID of the agent message.
@@ -7959,7 +11388,7 @@ export namespace BetaResponseItem {
     /**
      * The additional tool definitions made available at this item.
      */
-    tools: Array<ResponsesAPI.BetaTool>;
+    tools: Array<ResponsesAPI.BetaReplayTool>;
 
     /**
      * The type of the item. Always `additional_tools`.
@@ -8932,6 +12361,19 @@ export namespace BetaResponseMcpListToolsInProgressEvent {
 }
 
 /**
+ * A user message containing text, images, files, audio, or video references. Each
+ * `input_audio` part requires exactly one source, either a base64 data URL in
+ * `audio_url` or an uploaded file ID in `file_id`.
+ */
+export interface BetaResponseMediaUserMessage {
+  content: Array<BetaResponseUserInputContent>;
+
+  role: 'user';
+
+  type?: 'message';
+}
+
+/**
  * An audio output from the model.
  */
 export interface BetaResponseOutputAudio {
@@ -8966,6 +12408,10 @@ export type BetaResponseOutputItem =
   | BetaResponseComputerToolCall
   | BetaResponseComputerToolCallOutputItem
   | BetaResponseReasoningItem
+  | BetaResponseReasoningDeadline
+  | BetaResponseCurrentTimeReminder
+  | BetaResponseClockCall
+  | BetaResponseClockCallOutput
   | BetaResponseOutputItem.Program
   | BetaResponseOutputItem.ProgramOutput
   | BetaResponseToolSearchCall
@@ -8985,7 +12431,12 @@ export type BetaResponseOutputItem =
   | BetaResponseOutputItem.McpApprovalRequest
   | BetaResponseOutputItem.McpApprovalResponse
   | BetaResponseCustomToolCall
-  | BetaResponseCustomToolCallOutputItem;
+  | BetaResponseCustomToolCallOutputItem
+  | BetaResponseVideoMetadataCall
+  | BetaResponseVideoMetadataCallOutput
+  | BetaResponseVideoReadCall
+  | BetaResponseVideoReadCallOutput
+  | BetaResponseConfigurationUpdateItem;
 
 export namespace BetaResponseOutputItem {
   export interface AgentMessage {
@@ -9353,7 +12804,7 @@ export namespace BetaResponseOutputItem {
     /**
      * The additional tool definitions made available at this item.
      */
-    tools: Array<ResponsesAPI.BetaTool>;
+    tools: Array<ResponsesAPI.BetaReplayTool>;
 
     /**
      * The type of the item. Always `additional_tools`.
@@ -10002,9 +13453,9 @@ export interface BetaResponseOutputMessage {
 
   /**
    * Labels an `assistant` message as intermediate commentary (`commentary`) or the
-   * final answer (`final_answer`). For models like `gpt-5.3-codex` and beyond, when
-   * sending follow-up requests, preserve and resend phase on all assistant messages
-   * — dropping it can degrade performance. Not used for user messages.
+   * final answer (`final_answer`). When sending follow-up requests, preserve the
+   * phase of every assistant message that includes it. Dropping the phase can
+   * degrade performance. User messages do not use this field.
    */
   phase?: 'commentary' | 'final_answer' | null;
 }
@@ -10436,6 +13887,56 @@ export namespace BetaResponseQueuedEvent {
      */
     agent_name: string;
   }
+}
+
+/**
+ * The UTC deadline for the current turn of persistent reasoning.
+ */
+export interface BetaResponseReasoningDeadline {
+  id: string;
+
+  /**
+   * RFC 3339 timestamp in UTC.
+   */
+  deadline: string;
+
+  /**
+   * `activated` starts persistent reasoning, `turn_start` renews it for a new user
+   * turn after a final answer, and `updated` records an explicit renewal.
+   */
+  reason: 'activated' | 'turn_start' | 'updated';
+
+  type: 'reasoning_deadline';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseReasoningDeadline.Agent;
+}
+
+export namespace BetaResponseReasoningDeadline {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+export interface BetaResponseReasoningDeadlineParam {
+  id: string;
+
+  /**
+   * RFC 3339 timestamp in UTC.
+   */
+  deadline: string;
+
+  reason: 'activated' | 'turn_start' | 'updated';
+
+  type: 'reasoning_deadline';
 }
 
 /**
@@ -10982,6 +14483,83 @@ export namespace BetaResponseRefusalDoneEvent {
     agent_name: string;
   }
 }
+
+/**
+ * An audio input to the model.
+ */
+export interface BetaResponseReturnedInputAudio {
+  /**
+   * The type of the input item. Always `input_audio`.
+   */
+  type: 'input_audio';
+
+  /**
+   * The base64-encoded audio data URL.
+   */
+  audio_url?: string;
+
+  /**
+   * The ID of the uploaded audio file.
+   */
+  file_id?: string;
+
+  format?: BetaResponseReturnedInputAudio.Format;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: BetaResponseReturnedInputAudio.PromptCacheBreakpoint;
+}
+
+export namespace BetaResponseReturnedInputAudio {
+  export interface Format {
+    /**
+     * The source encoding, such as audio/pcm or audio/wav.
+     */
+    type: string;
+
+    /**
+     * The source sample rate in Hz for raw audio.
+     */
+    sample_rate?: number;
+  }
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * A text input to the model.
+ */
+export type BetaResponseReturnedInputContent =
+  | BetaResponseInputText
+  | BetaResponseInputImage
+  | BetaResponseInputFile
+  | BetaResponseReturnedInputAudio
+  | BetaResponseReturnedVideoReference;
+
+/**
+ * A video source. Match its execution to the video_read tool when introducing it.
+ */
+export type BetaResponseReturnedVideoReference =
+  | BetaResponseClientVideoReference
+  | BetaResponseHostedVideoReference;
 
 /**
  * A streaming event that indicated a shell command was added to a tool call.
@@ -11609,7 +15187,11 @@ export namespace ResponseSteerInputItemList {
    */
   export interface FunctionCallOutput {
     /**
-     * Text, image, or file output of the function tool call.
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
      */
     output: string | ResponsesAPI.BetaResponseFunctionCallOutputItemList;
 
@@ -11954,8 +15536,6 @@ export interface BetaResponseTextConfig {
    *
    * The default format is `{ "type": "text" }` with no additional options.
    *
-   * **Not recommended for gpt-4o and newer models:**
-   *
    * Setting to `{ "type": "json_object" }` enables the older JSON mode, which
    * ensures the message the model generates is valid JSON. Using `json_schema` is
    * preferred for models that support it.
@@ -12157,6 +15737,69 @@ export namespace BetaResponseTextDoneEvent {
   }
 }
 
+/**
+ * Each recording has exactly one uploaded file ID or base64 data URL. Submit tool
+ * audio when creating a response over HTTP or WebSocket (`response.create`),
+ * counting input tokens, or compacting. `response.steer` and direct Conversations
+ * writes do not support tool audio.
+ */
+export interface BetaResponseToolAudio {
+  /**
+   * The type of the input item. Always `input_audio`.
+   */
+  type: 'input_audio';
+
+  /**
+   * The base64-encoded audio data URL.
+   */
+  audio_url?: string;
+
+  /**
+   * The ID of the uploaded audio file.
+   */
+  file_id?: string;
+
+  format?: BetaResponseToolAudio.Format;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: BetaResponseToolAudio.PromptCacheBreakpoint | null;
+}
+
+export namespace BetaResponseToolAudio {
+  export interface Format {
+    /**
+     * The source encoding, such as audio/pcm or audio/wav.
+     */
+    type: string;
+
+    /**
+     * The source sample rate in Hz for raw audio.
+     */
+    sample_rate?: number;
+  }
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
 export interface BetaResponseToolSearchCall {
   /**
    * The unique ID of the tool search call item.
@@ -12235,7 +15878,7 @@ export interface BetaResponseToolSearchOutputItem {
   /**
    * The loaded tool definitions returned by tool search.
    */
-  tools: Array<BetaTool>;
+  tools: Array<BetaReplayTool>;
 
   /**
    * The type of the item. Always `tool_search_output`.
@@ -12599,10 +16242,8 @@ export namespace BetaResponseToolSearchOutputItemParam {
     frame_duration_ms?: number;
 
     /**
-     * Control how much effort the model will exert to match the style and features,
-     * especially facial features, of input images. Supports `high` and `low` on
-     * `gpt-image-1.5`; `gpt-image-1-mini` supports only `low`. For `gpt-image-2`, omit
-     * this parameter. Defaults to `low` on supported models.
+     * Legacy control for matching the style and features of input images. Omit this
+     * parameter for GPT Image 2 and later.
      */
     input_fidelity?: 'high' | 'low' | null;
 
@@ -12613,20 +16254,20 @@ export namespace BetaResponseToolSearchOutputItemParam {
     input_image_mask?: ImageGeneration.InputImageMask;
 
     /**
-     * The image generation model to use. One of `gpt-image-1-mini`, `gpt-image-1.5`,
-     * `gpt-image-2`, `gpt-image-2-2026-04-21`, `gpt-image-2.5-sunburst`,
-     * `gpt-image-2.5-sunburst-2026-09-08`, `gpt-image-2.5-flare`,
-     * `gpt-image-2.5-flare-2026-09-08`, `gpt-image-2.6-sunburst`,
-     * `gpt-image-2.6-flare`, or `chatgpt-image-latest`. Default:
-     * `gpt-image-2.6-sunburst`.
-     *
-     * `gpt-image-1` was shut down on October 23, 2026. Use `gpt-image-2.5-sunburst` or
-     * `gpt-image-2.5-flare` instead.
+     * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+     * fine detail. The default is `gpt-image-2.6-sunburst`.
      *
      * Deprecated values:
      *
      * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
-     *   gpt-image-2.5-sunburst or gpt-image-2.5-flare instead.
+     *   gpt-image-2.6-sunburst or gpt-image-2.6-flare instead.
+     * - "gpt-image-1-mini", "gpt-image-1.5", "chatgpt-image-latest": Announced
+     *   shutdown date: 2026-12-01. See
+     *   https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     * - "gpt-image-2", "gpt-image-2-2026-04-21": Announced shutdown date: 2027-02-10.
+     *   See https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
      */
     model?:
       | (string & {})
@@ -12670,24 +16311,19 @@ export namespace BetaResponseToolSearchOutputItemParam {
     partial_images?: number;
 
     /**
-     * The quality of the generated image. The GPT image models support `low`,
-     * `medium`, and `high`. `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`,
-     * including their `2026-09-08` snapshots, also support `xhigh` and `max`. Default:
-     * `auto`.
+     * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+     * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
      */
     quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
 
     /**
-     * The size of the generated images. For `gpt-image-2`, `gpt-image-2-2026-04-21`,
-     * `gpt-image-2.5-sunburst`, `gpt-image-2.5-sunburst-2026-09-08`,
-     * `gpt-image-2.5-flare`, and `gpt-image-2.5-flare-2026-09-08`, arbitrary
-     * resolutions are supported as `WIDTHxHEIGHT` strings, for example `1536x864`.
-     * Width and height must both be divisible by 16 and the requested aspect ratio
-     * must be between 1:3 and 3:1. Resolutions above `2560x1440` are experimental, and
-     * the maximum supported resolution is `3840x2160`. The requested size must also
-     * satisfy the model's current pixel and edge limits. The standard sizes
-     * `1024x1024`, `1536x1024`, and `1024x1536` are supported by the GPT image models;
-     * `auto` is supported for models that allow automatic sizing.
+     * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+     * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+     * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+     * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+     * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+     * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+     * 2.5, resolutions above `2560x1440` are experimental.
      */
     size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
 
@@ -12844,6 +16480,638 @@ export namespace BetaResponseUsage {
 }
 
 /**
+ * A piece of user-message content, including audio and video references.
+ */
+export type BetaResponseUserInputContent =
+  | BetaResponseInputTextContent
+  | BetaResponseInputImageContent
+  | BetaResponseInputFileContent
+  | BetaResponseInputAudioURL
+  | BetaResponseInputAudioFile
+  | BetaResponseClientVideoReference
+  | BetaResponseHostedVideoReference;
+
+/**
+ * Frame sampling, resizing, and crop options for a video read.
+ */
+export interface BetaResponseVideoFrameOptions {
+  /**
+   * The requested frame sampling rate in frames per second.
+   */
+  fps: number;
+
+  /**
+   * A rectangle in full-resolution display pixels measured from the top-left corner
+   * of the source. Apply the crop before resizing.
+   */
+  crop?: BetaResponseVideoFrameOptions.Crop | null;
+
+  /**
+   * The output frame dimensions in pixels after cropping.
+   */
+  size?: BetaResponseVideoFrameOptions.Size | null;
+}
+
+export namespace BetaResponseVideoFrameOptions {
+  /**
+   * A rectangle in full-resolution display pixels measured from the top-left corner
+   * of the source. Apply the crop before resizing.
+   */
+  export interface Crop {
+    height: number;
+
+    width: number;
+
+    x: number;
+
+    y: number;
+  }
+
+  /**
+   * The output frame dimensions in pixels after cropping.
+   */
+  export interface Size {
+    height: number;
+
+    width: number;
+  }
+}
+
+/**
+ * Timestamped frames and audio for a requested video interval.
+ */
+export interface BetaResponseVideoMedia {
+  audio?: BetaResponseVideoMedia.Audio;
+
+  frames?: Array<BetaResponseVideoMedia.Frame>;
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  prompt_cache_breakpoint?: BetaResponseVideoMedia.PromptCacheBreakpoint;
+}
+
+export namespace BetaResponseVideoMedia {
+  export interface Audio {
+    start_seconds: number;
+
+    audio_url?: string;
+  }
+
+  export interface Frame {
+    timestamp_seconds: number;
+
+    image_url?: string;
+  }
+
+  /**
+   * Marks the exact end of a reusable prompt prefix. When `ttl` is omitted, the
+   * breakpoint inherits the request's `prompt_cache_options.ttl`; the boundary is
+   * not rounded to a token block.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * Timestamped frames and audio for a requested video interval.
+ */
+export interface BetaResponseVideoMediaInput {
+  audio?: BetaResponseVideoMediaInput.Audio | null;
+
+  /**
+   * Frames in strictly increasing timestamp order. For a client read, supply at
+   * least one frame if frames were requested. For a server read, replay the returned
+   * media unchanged. The requested interval may contain only audio or only frames,
+   * even when both were requested.
+   */
+  frames?: Array<BetaResponseVideoMediaInput.Frame> | null;
+
+  /**
+   * Marks the end of the prompt prefix through all frames and audio in this read.
+   */
+  prompt_cache_breakpoint?: BetaResponseVideoMediaInput.PromptCacheBreakpoint | null;
+}
+
+export namespace BetaResponseVideoMediaInput {
+  export interface Audio {
+    /**
+     * For a client read, supply one WAV or M4A recording at least 12.5 milliseconds
+     * long as an inline base64 data URL. When replaying a server read, pass back the
+     * original `audio/pcm` data URL unchanged. It contains mono 24 kHz PCM16 audio.
+     */
+    audio_url: string;
+
+    /**
+     * The recording's start time in source seconds. For a client-executed read, match
+     * the requested start. A server read may start at the first available sample.
+     */
+    start_seconds: number;
+  }
+
+  export interface Frame {
+    /**
+     * A PNG or JPEG frame as an inline base64 data URL. Each image may be up to 50 MiB
+     * before base64 encoding.
+     */
+    image_url: string;
+
+    /**
+     * The decoded frame's timestamp in source seconds. It must fall in the requested
+     * interval, inclusive of the start and exclusive of the end, with the end capped
+     * at the source duration.
+     */
+    timestamp_seconds: number;
+  }
+
+  /**
+   * Marks the end of the prompt prefix through all frames and audio in this read.
+   */
+  export interface PromptCacheBreakpoint {
+    /**
+     * The breakpoint mode. Always `explicit`.
+     */
+    mode: 'explicit';
+
+    /**
+     * The minimum lifetime of this cache breakpoint. Defaults to the request TTL.
+     */
+    ttl?: '30m' | '12h';
+  }
+}
+
+/**
+ * Properties of the source video.
+ */
+export interface BetaResponseVideoMetadata {
+  duration_seconds: number;
+
+  has_audio: boolean;
+
+  height: number;
+
+  width: number;
+
+  source_fps?: number;
+}
+
+/**
+ * A request to return the source video's metadata.
+ */
+export interface BetaResponseVideoMetadataCall {
+  id: string;
+
+  call_id: string;
+
+  execution: 'client' | 'server';
+
+  type: 'video_metadata_call';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseVideoMetadataCall.Agent;
+
+  /**
+   * The uploaded video file ID for a server read.
+   */
+  file_id?: string;
+
+  video_id?: string;
+}
+
+export namespace BetaResponseVideoMetadataCall {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * A request to return the source video's metadata.
+ */
+export interface BetaResponseVideoMetadataCallInput {
+  id: string;
+
+  call_id: string;
+
+  execution: 'client' | 'server';
+
+  type: 'video_metadata_call';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseVideoMetadataCallInput.Agent | null;
+
+  /**
+   * The uploaded video file ID for server execution, 1 to 64 UTF-8 bytes.
+   */
+  file_id?: string | null;
+
+  /**
+   * The client video ID, 1 to 64 UTF-8 bytes.
+   */
+  video_id?: string | null;
+}
+
+export namespace BetaResponseVideoMetadataCallInput {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Metadata returned in response to a video call.
+ */
+export interface BetaResponseVideoMetadataCallOutput {
+  id: string;
+
+  call_id: string;
+
+  execution: 'client' | 'server';
+
+  /**
+   * Properties of the source video.
+   */
+  output: BetaResponseVideoMetadata | string;
+
+  type: 'video_metadata_call_output';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseVideoMetadataCallOutput.Agent;
+}
+
+export namespace BetaResponseVideoMetadataCallOutput {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Source video metadata or a diagnostic from a server metadata call.
+ */
+export type BetaResponseVideoMetadataCallOutputInput =
+  | BetaResponseVideoMetadataCallOutputInput.ClientVideoMetadataCallOutput
+  | BetaResponseVideoMetadataCallOutputInput.HostedVideoMetadataCallOutput;
+
+export namespace BetaResponseVideoMetadataCallOutputInput {
+  /**
+   * Source video metadata for a client call. Include the source frame rate even when
+   * you omit execution.
+   */
+  export interface ClientVideoMetadataCallOutput {
+    call_id: string;
+
+    /**
+     * Properties of the source video.
+     */
+    output: ClientVideoMetadataCallOutput.Output;
+
+    type: 'video_metadata_call_output';
+
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: ClientVideoMetadataCallOutput.Agent | null;
+
+    execution?: 'client';
+  }
+
+  export namespace ClientVideoMetadataCallOutput {
+    /**
+     * Properties of the source video.
+     */
+    export interface Output {
+      duration_seconds: number;
+
+      has_audio: boolean;
+
+      height: number;
+
+      /**
+       * The source frame rate. Required for client-executed metadata calls.
+       */
+      source_fps: number;
+
+      width: number;
+    }
+
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * Source video metadata or a diagnostic from a server metadata call.
+   */
+  export interface HostedVideoMetadataCallOutput {
+    call_id: string;
+
+    execution: 'server';
+
+    /**
+     * Properties of the source video.
+     */
+    output: ResponsesAPI.BetaResponseVideoMetadataInput | string;
+
+    type: 'video_metadata_call_output';
+
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: HostedVideoMetadataCallOutput.Agent | null;
+  }
+
+  export namespace HostedVideoMetadataCallOutput {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+}
+
+/**
+ * Properties of the source video.
+ */
+export interface BetaResponseVideoMetadataInput {
+  duration_seconds: number;
+
+  has_audio: boolean;
+
+  height: number;
+
+  width: number;
+
+  /**
+   * The source frame rate. Required for client-executed metadata calls.
+   */
+  source_fps?: number | null;
+}
+
+/**
+ * A request to read an interval of video.
+ */
+export interface BetaResponseVideoReadCall {
+  id: string;
+
+  call_id: string;
+
+  status: 'in_progress' | 'completed' | 'incomplete';
+
+  type: 'video_read_call';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseVideoReadCall.Agent;
+
+  compression?: number;
+
+  end_seconds?: number;
+
+  execution?: 'client' | 'server';
+
+  /**
+   * The uploaded video file ID for a server read.
+   */
+  file_id?: string;
+
+  /**
+   * Frame sampling, resizing, and crop options for a video read.
+   */
+  frames?: BetaResponseVideoFrameOptions;
+
+  modalities?: Array<'frames' | 'audio'>;
+
+  start_seconds?: number;
+
+  video_id?: string;
+}
+
+export namespace BetaResponseVideoReadCall {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * A request to read an interval of video. Only completed calls can be replayed.
+ */
+export interface BetaResponseVideoReadCallInput {
+  id: string;
+
+  call_id: string;
+
+  end_seconds: number;
+
+  execution: 'client' | 'server';
+
+  modalities: Array<'frames' | 'audio'>;
+
+  start_seconds: number;
+
+  status: 'completed';
+
+  type: 'video_read_call';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseVideoReadCallInput.Agent | null;
+
+  compression?: number | null;
+
+  /**
+   * The uploaded video file ID for server execution, 1 to 64 UTF-8 bytes.
+   */
+  file_id?: string | null;
+
+  /**
+   * Frame sampling, resizing, and crop options for a video read.
+   */
+  frames?: BetaResponseVideoFrameOptions | null;
+
+  /**
+   * The client video ID, 1 to 64 UTF-8 bytes.
+   */
+  video_id?: string | null;
+}
+
+export namespace BetaResponseVideoReadCallInput {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Frames, audio, or a diagnostic returned in response to a video read call.
+ */
+export interface BetaResponseVideoReadCallOutput {
+  id: string;
+
+  call_id: string;
+
+  execution: 'client' | 'server';
+
+  status: 'in_progress' | 'completed' | 'incomplete';
+
+  type: 'video_read_call_output';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseVideoReadCallOutput.Agent;
+
+  /**
+   * Timestamped frames and audio for a requested video interval.
+   */
+  output?: BetaResponseVideoMedia | string;
+}
+
+export namespace BetaResponseVideoReadCallOutput {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Media or a diagnostic supplied in response to a video read call.
+ */
+export interface BetaResponseVideoReadCallOutputInput {
+  call_id: string;
+
+  execution: 'client' | 'server';
+
+  /**
+   * Return a diagnostic string if the requested media could not be read.
+   */
+  output: BetaResponseVideoMediaInput | string;
+
+  /**
+   * The tool finished processing the call and returned media or a diagnostic.
+   */
+  status: 'completed';
+
+  type: 'video_read_call_output';
+
+  id?: string | null;
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseVideoReadCallOutputInput.Agent | null;
+}
+
+export namespace BetaResponseVideoReadCallOutputInput {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
+ * Reads metadata, frames, and audio from video references in user messages. Supply
+ * this tool once. Set `execution` on the tool and each new reference to the same
+ * value. With `server`, supply a Files API `file_id` on the reference. The service
+ * performs reads and includes calls and their outputs in the response. With
+ * `client`, supply a local `video_id` and fulfill the returned calls. Hosted reads
+ * require unrestricted processing and cannot be combined with tools that require a
+ * client handoff. In the beta Responses API, hosted reads also cannot be combined
+ * with `multi_agent.enabled: true`. Both modes support response creation and
+ * compaction. Neither mode supports Conversations, signed assistant history, or
+ * input token counting. Background requests require `store: false` and inline
+ * history without `previous_response_id`. For client reads with `store: true`,
+ * send the matching tool outputs with `previous_response_id` set to the response
+ * that requested them. With stateless HTTP, replay prior input and response items
+ * in order before appending the tool outputs. For hosted replay, include the
+ * original video reference and completed calls with their matching results in
+ * order. On a WebSocket connection, use `previous_response_id` on that same
+ * connection to continue an unstored response. The combined inline image and audio
+ * data in `input`, including data URL prefixes and encoded bytes, must be less
+ * than 512 MiB per request.
+ */
+export interface BetaResponseVideoReadTool {
+  /**
+   * Where to read the video source.
+   */
+  execution: 'client' | 'server';
+
+  /**
+   * The tool type. Always `video_read`.
+   */
+  type: 'video_read';
+}
+
+/**
  * Emitted when a web search call is completed.
  */
 export interface BetaResponseWebSearchCallCompletedEvent {
@@ -12970,18 +17238,248 @@ export namespace BetaResponseWebSearchCallSearchingEvent {
 }
 
 /**
+ * An input item for a response over WebSocket, including tool audio. Only user
+ * messages may reference temporary content buffers.
+ */
+export type BetaResponseWebsocketInputItem =
+  | BetaResponseInputItem
+  | BetaResponseWebsocketUserMessage
+  | BetaResponseWebsocketInputItem.BetaResponsesCustomToolCallOutputItemParam
+  | BetaResponseVideoMetadataCallInput
+  | BetaResponseVideoReadCallInput
+  | BetaResponseWebsocketInputItem.ClientVideoMetadataCallOutput
+  | BetaResponseWebsocketInputItem.HostedVideoMetadataCallOutput
+  | BetaResponseVideoReadCallOutputInput;
+
+export namespace BetaResponseWebsocketInputItem {
+  export interface BetaResponsesCustomToolCallOutputItemParam {
+    /**
+     * The unique ID of the custom tool call generated by the model.
+     */
+    call_id: string;
+
+    /**
+     * Tool output can mix text, images, files, and audio. Each audio part requires
+     * either an uploaded file ID in `file_id` or a base64 data URL in `audio_url`,
+     * never both. Submit tool audio when creating a response over HTTP or WebSocket
+     * (`response.create`), counting input tokens, or compacting. `response.steer` and
+     * direct Conversations writes do not support tool audio.
+     */
+    output: Array<ResponsesAPI.BetaResponseFunctionCallOutputItem>;
+
+    /**
+     * The item type. Always `custom_tool_call_output`.
+     */
+    type: 'custom_tool_call_output';
+
+    id?: string;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: BetaResponsesCustomToolCallOutputItemParam.Agent | null;
+
+    /**
+     * The execution context that produced this tool call.
+     */
+    caller?:
+      | BetaResponsesCustomToolCallOutputItemParam.Direct
+      | BetaResponsesCustomToolCallOutputItemParam.Program
+      | null;
+
+    /**
+     * The status of the custom tool call output item.
+     */
+    status?: 'in_progress' | 'completed' | 'incomplete' | null;
+  }
+
+  export namespace BetaResponsesCustomToolCallOutputItemParam {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+
+    export interface Direct {
+      /**
+       * The caller type. Always `direct`.
+       */
+      type: 'direct';
+    }
+
+    export interface Program {
+      /**
+       * The call ID of the program item that produced this tool call.
+       */
+      caller_id: string;
+
+      /**
+       * The caller type. Always `program`.
+       */
+      type: 'program';
+    }
+  }
+
+  /**
+   * Source video metadata for a client call. Include the source frame rate even when
+   * you omit execution.
+   */
+  export interface ClientVideoMetadataCallOutput {
+    call_id: string;
+
+    /**
+     * Properties of the source video.
+     */
+    output: ClientVideoMetadataCallOutput.Output;
+
+    type: 'video_metadata_call_output';
+
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: ClientVideoMetadataCallOutput.Agent | null;
+
+    execution?: 'client';
+  }
+
+  export namespace ClientVideoMetadataCallOutput {
+    /**
+     * Properties of the source video.
+     */
+    export interface Output {
+      duration_seconds: number;
+
+      has_audio: boolean;
+
+      height: number;
+
+      /**
+       * The source frame rate. Required for client-executed metadata calls.
+       */
+      source_fps: number;
+
+      width: number;
+    }
+
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+
+  /**
+   * Source video metadata or a diagnostic from a server metadata call.
+   */
+  export interface HostedVideoMetadataCallOutput {
+    call_id: string;
+
+    execution: 'server';
+
+    /**
+     * Properties of the source video.
+     */
+    output: ResponsesAPI.BetaResponseVideoMetadataInput | string;
+
+    type: 'video_metadata_call_output';
+
+    id?: string | null;
+
+    /**
+     * The agent that produced this item.
+     */
+    agent?: HostedVideoMetadataCallOutput.Agent | null;
+  }
+
+  export namespace HostedVideoMetadataCallOutput {
+    /**
+     * The agent that produced this item.
+     */
+    export interface Agent {
+      /**
+       * The canonical name of the agent that produced this item.
+       */
+      agent_name: string;
+    }
+  }
+}
+
+/**
+ * A user message with text, images, files, audio, video references, or temporary
+ * content buffers. Buffer references are only accepted over WebSocket, in the
+ * content of a user message.
+ */
+export interface BetaResponseWebsocketUserMessage {
+  content:
+    | string
+    | Array<
+        | BetaResponseInputTextContent
+        | BetaResponseInputImageContent
+        | BetaResponseInputFileContent
+        | BetaResponseInputAudioURL
+        | BetaResponseInputAudioFile
+        | BetaResponseClientVideoReference
+        | BetaResponseHostedVideoReference
+        | BetaResponseContentPartBufferReference
+      >;
+
+  role: 'user';
+
+  /**
+   * The agent that produced this item.
+   */
+  agent?: BetaResponseWebsocketUserMessage.Agent | null;
+
+  /**
+   * The status of the item, populated when items are returned via API.
+   */
+  status?: 'in_progress' | 'completed' | 'incomplete';
+
+  type?: 'message';
+}
+
+export namespace BetaResponseWebsocketUserMessage {
+  /**
+   * The agent that produced this item.
+   */
+  export interface Agent {
+    /**
+     * The canonical name of the agent that produced this item.
+     */
+    agent_name: string;
+  }
+}
+
+/**
  * Client events accepted by the Responses WebSocket server.
  */
 export type BetaResponsesClientEvent =
   | BetaResponsesClientEvent.ResponseCreate
   | BetaResponseSteerEvent
-  | BetaResponseInjectEvent;
+  | BetaResponseInjectEvent
+  | BetaResponseContentPartBufferCreateEvent
+  | BetaResponseContentPartBufferAppendEvent
+  | BetaResponseContentPartBufferDeleteEvent;
 
 export namespace BetaResponsesClientEvent {
   /**
    * Client event for creating a response over a persistent WebSocket connection.
    * This payload uses the same top-level fields as `POST /v1/responses`, plus
-   * WebSocket-only envelope metadata.
+   * WebSocket-only envelope metadata and content buffer references in user messages.
+   * A referenced buffer must belong to this connection and lane. The server consumes
+   * it once when accepting the request; no separate commit event is needed. Do not
+   * automatically resend a request after an error or connection loss when acceptance
+   * is uncertain.
    *
    * Notes:
    *
@@ -13061,17 +17559,10 @@ export namespace BetaResponsesClientEvent {
     include?: Array<ResponsesAPI.BetaResponseIncludable> | null;
 
     /**
-     * Text, image, or file inputs to the model, used to generate a response.
-     *
-     * Learn more:
-     *
-     * - [Text inputs and outputs](https://developers.openai.com/api/docs/guides/text)
-     * - [Image inputs](https://developers.openai.com/api/docs/guides/images-vision)
-     * - [File inputs](https://developers.openai.com/api/docs/guides/file-inputs)
-     * - [Conversation state](https://developers.openai.com/api/docs/guides/conversation-state)
-     * - [Function calling](https://developers.openai.com/api/docs/guides/function-calling)
+     * Input for a response over WebSocket. User messages may reference temporary
+     * content buffers on this connection and lane.
      */
-    input?: string | ResponsesAPI.BetaResponseInput;
+    input?: string | ResponsesAPI.BetaResponseInput | Array<ResponsesAPI.BetaResponseWebsocketInputItem>;
 
     /**
      * A system (or developer) message inserted into the model's context.
@@ -13107,11 +17598,15 @@ export namespace BetaResponsesClientEvent {
     metadata?: { [key: string]: string } | null;
 
     /**
-     * Model ID used to generate the response, like `gpt-6.2-astra`. OpenAI offers a
+     * Model ID used to generate the response, like `gpt-6.3-astra`. OpenAI offers a
      * wide range of models with different capabilities, performance characteristics,
      * and price points. Refer to the
      * [model guide](https://developers.openai.com/api/docs/models) to browse and
      * compare available models.
+     *
+     * For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+     * explicit model ID approved for your project. Set `access_programs.cyber` to
+     * match your approved access.
      *
      * Deprecated values:
      *
@@ -13189,10 +17684,16 @@ export namespace BetaResponsesClientEvent {
      * - "gpt-3.5-turbo-1106": Announced shutdown date: 2026-09-28. See
      *   https://developers.openai.com/api/docs/deprecations for details and
      *   recommended replacements.
+     * - "gpt-daybreak-blue-latest", "gpt-daybreak-red-latest": This alias retired on
+     *   December 14, 2026 for organizations with an approved exception. Use an
+     *   explicit model ID approved for your project. For response creation requests,
+     *   choose an `access_programs.cyber` value compatible with the model and your
+     *   access. See https://developers.openai.com/api/docs/guides/daybreak.
      */
     model?:
       | 'gpt-6-astra'
       | 'gpt-6.2-astra'
+      | 'gpt-6.3-astra'
       | 'gpt-6.1-sol'
       | 'gpt-6.2-sol'
       | 'gpt-6.1-terra'
@@ -13306,10 +17807,14 @@ export namespace BetaResponsesClientEvent {
       | 'gpt-rosalind-research'
       | 'gpt-6-rosalind'
       | 'gpt-6.2-astra-law'
+      | 'gpt-6.3-astra-law'
       | 'gpt-6-astra-healthcare'
       | 'gpt-6.1-sol-healthcare'
       | 'gpt-6.2-astra-healthcare'
       | 'gpt-6.2-sol-healthcare'
+      | 'gpt-6.3-astra-healthcare'
+      | 'gpt-6.1-terra-healthcare'
+      | 'gpt-6-luna-healthcare'
       | (string & {});
 
     /**
@@ -13419,9 +17924,10 @@ export namespace BetaResponsesClientEvent {
      *   `service_tier=priority` regardless of if you specify `service_tier=fast` or
      *   `priority` in your request.
      * - If set to 'ultrafast', then the request will be processed with the
-     *   access-controlled Ultrafast Processing service tier. This tier is currently
-     *   available for `gpt-5.6-sol`; a response served through it will show
-     *   `service_tier=ultrafast`.
+     *   access-controlled Ultrafast Processing service tier. Check
+     *   [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+     *   for eligible models and access requirements. A response served through this
+     *   tier shows `service_tier=ultrafast`.
      * - When not set, the default behavior is 'auto'.
      *
      * When the `service_tier` parameter is set, the response body will include the
@@ -13430,6 +17936,11 @@ export namespace BetaResponsesClientEvent {
      * parameter.
      */
     service_tier?: ResponsesAPI.BetaServiceTier | null;
+
+    /**
+     * Routing for customer-hosted PSP storage.
+     */
+    storage_routing?: ResponseCreate.StorageRouting | null;
 
     /**
      * Whether to store the generated model response for later retrieval via API.
@@ -13616,9 +18127,12 @@ export namespace BetaResponsesClientEvent {
      */
     export interface Image {
       /**
-       * Controls image context optimization. Defaults to `auto`, which uses the model,
-       * transport, and input to select a policy. Use `enabled` to require compression
-       * support or `disabled` to turn it off.
+       * Controls image context compression. The default, `auto`, depends on the model,
+       * transport, and input. WebSocket and HTTP requests can represent the same tool
+       * images differently, reducing prompt cache reuse. When replaying history with the
+       * same model, pass the `enabled` or `disabled` value from the earlier response's
+       * `image.context_compression` field, if present. Models that don't support
+       * compression reject `enabled`.
        */
       context_compression?: 'auto' | 'enabled' | 'disabled';
     }
@@ -13760,6 +18274,11 @@ export namespace BetaResponsesClientEvent {
       effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
 
       /**
+       * Experimental reasoning capabilities.
+       */
+      experimental?: Reasoning.Experimental;
+
+      /**
        * @deprecated **Deprecated:** use `summary` instead.
        *
        * A summary of the reasoning performed by the model. This can be useful for
@@ -13780,10 +18299,51 @@ export namespace BetaResponsesClientEvent {
        * debugging and understanding the model's reasoning process. One of `auto`,
        * `concise`, or `detailed`.
        *
-       * `concise` is supported for `computer-use-preview` models and all reasoning
-       * models after `gpt-5`.
+       * Summary formats vary by model. Use `auto` to select the most detailed supported
+       * summary.
        */
       summary?: 'auto' | 'concise' | 'detailed' | null;
+    }
+
+    export namespace Reasoning {
+      /**
+       * Experimental reasoning capabilities.
+       */
+      export interface Experimental {
+        /**
+         * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+         * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+         * instructions keep the existing deadline. A new user turn after a final answer
+         * starts another 24 hours.
+         */
+        persistent?: Experimental.Persistent;
+      }
+
+      export namespace Experimental {
+        /**
+         * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+         * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+         * instructions keep the existing deadline. A new user turn after a final answer
+         * starts another 24 hours.
+         */
+        export interface Persistent {
+          /**
+           * Allow up to 24 hours for the turn, including time spent waiting for tools. The
+           * `reasoning_deadline` item records the exact UTC cutoff.
+           */
+          deadline: '24h';
+        }
+      }
+    }
+
+    /**
+     * Routing for customer-hosted PSP storage.
+     */
+    export interface StorageRouting {
+      /**
+       * Customer-provided routing key for PSP storage.
+       */
+      routing_key?: string | null;
     }
 
     /**
@@ -13878,6 +18438,9 @@ export type BetaResponsesServerEvent =
   | BetaResponseSteerFailedEvent
   | BetaResponseInjectCreatedEvent
   | BetaResponseInjectFailedEvent
+  | BetaResponseContentPartBufferCreatedEvent
+  | BetaResponseContentPartBufferAppendedEvent
+  | BetaResponseContentPartBufferDeletedEvent
   | BetaResponsesServerEvent.BetaResponseWsStreamingError;
 
 export namespace BetaResponsesServerEvent {
@@ -14559,7 +19122,7 @@ export namespace BetaResponsesServerEvent {
 
     /**
      * The WebSocket lane that emitted this event. This field is present when the
-     * originating `response.create` event supplied a `stream_id`.
+     * originating client event supplied a `stream_id`.
      */
     stream_id?: string;
   }
@@ -14590,6 +19153,11 @@ export namespace BetaResponsesServerEvent {
       type: string;
 
       /**
+       * Optional context for a content buffer error.
+       */
+      details?: Error.Details;
+
+      /**
        * The response headers that were emitted with the error, if any.
        */
       headers?: { [key: string]: string };
@@ -14598,6 +19166,21 @@ export namespace BetaResponsesServerEvent {
     }
 
     export namespace Error {
+      /**
+       * Optional context for a content buffer error.
+       */
+      export interface Details {
+        /**
+         * The affected buffer, when known.
+         */
+        buffer_id?: string;
+
+        /**
+         * Unix expiration timestamp, present only if the buffer remains live.
+         */
+        expires_at?: number;
+      }
+
       export interface Misalignment {
         /**
          * The public explanation for this block.
@@ -14680,9 +19263,10 @@ export namespace BetaResponsesServerEvent {
  *   `service_tier=priority` regardless of if you specify `service_tier=fast` or
  *   `priority` in your request.
  * - If set to 'ultrafast', then the request will be processed with the
- *   access-controlled Ultrafast Processing service tier. This tier is currently
- *   available for `gpt-5.6-sol`; a response served through it will show
- *   `service_tier=ultrafast`.
+ *   access-controlled Ultrafast Processing service tier. Check
+ *   [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+ *   for eligible models and access requirements. A response served through this
+ *   tier shows `service_tier=ultrafast`.
  * - When not set, the default behavior is 'auto'.
  *
  * When the `service_tier` parameter is set, the response body will include the
@@ -14728,6 +19312,7 @@ export type BetaTool =
   | BetaWebSearchTool
   | BetaTool.Mcp
   | BetaTool.CodeInterpreter
+  | BetaClockTool
   | BetaTool.ProgrammaticToolCalling
   | BetaTool.ImageGeneration
   | BetaTool.LocalShell
@@ -14736,7 +19321,8 @@ export type BetaTool =
   | BetaNamespaceTool
   | BetaToolSearchTool
   | BetaWebSearchPreviewTool
-  | BetaApplyPatchTool;
+  | BetaApplyPatchTool
+  | BetaResponseVideoReadTool;
 
 export namespace BetaTool {
   /**
@@ -15018,10 +19604,8 @@ export namespace BetaTool {
     frame_duration_ms?: number;
 
     /**
-     * Control how much effort the model will exert to match the style and features,
-     * especially facial features, of input images. Supports `high` and `low` on
-     * `gpt-image-1.5`; `gpt-image-1-mini` supports only `low`. For `gpt-image-2`, omit
-     * this parameter. Defaults to `low` on supported models.
+     * Legacy control for matching the style and features of input images. Omit this
+     * parameter for GPT Image 2 and later.
      */
     input_fidelity?: 'high' | 'low' | null;
 
@@ -15032,20 +19616,20 @@ export namespace BetaTool {
     input_image_mask?: ImageGeneration.InputImageMask;
 
     /**
-     * The image generation model to use. One of `gpt-image-1-mini`, `gpt-image-1.5`,
-     * `gpt-image-2`, `gpt-image-2-2026-04-21`, `gpt-image-2.5-sunburst`,
-     * `gpt-image-2.5-sunburst-2026-09-08`, `gpt-image-2.5-flare`,
-     * `gpt-image-2.5-flare-2026-09-08`, `gpt-image-2.6-sunburst`,
-     * `gpt-image-2.6-flare`, or `chatgpt-image-latest`. Default:
-     * `gpt-image-2.6-sunburst`.
-     *
-     * `gpt-image-1` was shut down on October 23, 2026. Use `gpt-image-2.5-sunburst` or
-     * `gpt-image-2.5-flare` instead.
+     * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+     * fine detail. The default is `gpt-image-2.6-sunburst`.
      *
      * Deprecated values:
      *
      * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
-     *   gpt-image-2.5-sunburst or gpt-image-2.5-flare instead.
+     *   gpt-image-2.6-sunburst or gpt-image-2.6-flare instead.
+     * - "gpt-image-1-mini", "gpt-image-1.5", "chatgpt-image-latest": Announced
+     *   shutdown date: 2026-12-01. See
+     *   https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     * - "gpt-image-2", "gpt-image-2-2026-04-21": Announced shutdown date: 2027-02-10.
+     *   See https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
      */
     model?:
       | (string & {})
@@ -15089,24 +19673,19 @@ export namespace BetaTool {
     partial_images?: number;
 
     /**
-     * The quality of the generated image. The GPT image models support `low`,
-     * `medium`, and `high`. `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`,
-     * including their `2026-09-08` snapshots, also support `xhigh` and `max`. Default:
-     * `auto`.
+     * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+     * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
      */
     quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
 
     /**
-     * The size of the generated images. For `gpt-image-2`, `gpt-image-2-2026-04-21`,
-     * `gpt-image-2.5-sunburst`, `gpt-image-2.5-sunburst-2026-09-08`,
-     * `gpt-image-2.5-flare`, and `gpt-image-2.5-flare-2026-09-08`, arbitrary
-     * resolutions are supported as `WIDTHxHEIGHT` strings, for example `1536x864`.
-     * Width and height must both be divisible by 16 and the requested aspect ratio
-     * must be between 1:3 and 3:1. Resolutions above `2560x1440` are experimental, and
-     * the maximum supported resolution is `3840x2160`. The requested size must also
-     * satisfy the model's current pixel and edge limits. The standard sizes
-     * `1024x1024`, `1536x1024`, and `1024x1536` are supported by the GPT image models;
-     * `auto` is supported for models that allow automatic sizing.
+     * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+     * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+     * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+     * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+     * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+     * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+     * 2.5, resolutions above `2560x1440` are experimental.
      */
     size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
 
@@ -15326,6 +19905,507 @@ export interface BetaToolChoiceTypes {
 }
 
 /**
+ * A tool that can be used to generate a response.
+ */
+export type BetaToolDefinition =
+  | BetaToolDefinition.Function
+  | BetaFileSearchTool
+  | BetaComputerTool
+  | BetaComputerUsePreviewTool
+  | BetaWebSearchTool
+  | BetaToolDefinition.Mcp
+  | BetaToolDefinition.CodeInterpreter
+  | BetaClockTool
+  | BetaToolDefinition.ProgrammaticToolCalling
+  | BetaToolDefinition.ImageGeneration
+  | BetaFunctionShellTool
+  | BetaCustomTool
+  | BetaNamespaceTool
+  | BetaToolSearchTool
+  | BetaWebSearchPreviewTool
+  | BetaApplyPatchTool
+  | BetaResponseVideoReadTool;
+
+export namespace BetaToolDefinition {
+  export interface Function {
+    name: string;
+
+    type: 'function';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+
+    /**
+     * Whether the tool response can be returned asynchronously versus immediately
+     * returned on next response creation.
+     */
+    async?: boolean;
+
+    /**
+     * Whether this function should be deferred and discovered via tool search.
+     */
+    defer_loading?: boolean;
+
+    description?: string | null;
+
+    /**
+     * A JSON Schema describing the JSON value encoded in string outputs for this
+     * function tool. This does not describe content-array outputs.
+     */
+    output_schema?: { [key: string]: unknown } | null;
+
+    parameters?: unknown | null;
+
+    /**
+     * Whether to enforce strict parameter validation. If omitted, Responses attempts
+     * to use strict validation when the schema is compatible, and falls back to
+     * non-strict validation otherwise.
+     */
+    strict?: boolean | null;
+  }
+
+  /**
+   * Give the model access to additional tools via remote Model Context Protocol
+   * (MCP) servers.
+   * [Learn more about MCP](https://developers.openai.com/api/docs/guides/tools-connectors-mcp).
+   */
+  export interface Mcp {
+    /**
+     * A label for this MCP server, used to identify it in tool calls.
+     */
+    server_label: string;
+
+    /**
+     * The type of the MCP tool. Always `mcp`.
+     */
+    type: 'mcp';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+
+    /**
+     * List of allowed tool names or a filter object.
+     */
+    allowed_tools?: Array<string> | Mcp.McpToolFilter | null;
+
+    /**
+     * An OAuth access token that can be used with a remote MCP server, either with a
+     * custom MCP server URL or a service connector. Your application must handle the
+     * OAuth authorization flow and provide the token here.
+     */
+    authorization?: string;
+
+    /**
+     * @deprecated Identifier for service connectors, like those available in ChatGPT.
+     * One of `server_url`, `connector_id`, or `tunnel_id` must be provided. Learn more
+     * about service connectors
+     * [here](https://developers.openai.com/api/docs/guides/tools-connectors-mcp#connectors).
+     *
+     * This field is deprecated for models released after September 1, 2026. Use
+     * `server_url` to connect to a remote MCP server, or `tunnel_id` to connect
+     * through a Secure MCP Tunnel.
+     *
+     * Currently supported `connector_id` values are:
+     *
+     * - Dropbox: `connector_dropbox`
+     * - Gmail: `connector_gmail`
+     * - Google Calendar: `connector_googlecalendar`
+     * - Google Drive: `connector_googledrive`
+     * - Microsoft Teams: `connector_microsoftteams`
+     * - Outlook Calendar: `connector_outlookcalendar`
+     * - Outlook Email: `connector_outlookemail`
+     * - SharePoint: `connector_sharepoint`
+     */
+    connector_id?:
+      | 'connector_dropbox'
+      | 'connector_gmail'
+      | 'connector_googlecalendar'
+      | 'connector_googledrive'
+      | 'connector_microsoftteams'
+      | 'connector_outlookcalendar'
+      | 'connector_outlookemail'
+      | 'connector_sharepoint';
+
+    /**
+     * Whether this MCP tool is deferred and discovered via tool search.
+     */
+    defer_loading?: boolean;
+
+    /**
+     * Optional HTTP headers to send to the MCP server. Use for authentication or other
+     * purposes.
+     */
+    headers?: { [key: string]: string } | null;
+
+    /**
+     * Specify which of the MCP server's tools require approval.
+     */
+    require_approval?: Mcp.McpToolApprovalFilter | 'always' | 'never' | null;
+
+    /**
+     * Optional description of the MCP server, used to provide more context.
+     */
+    server_description?: string;
+
+    /**
+     * The URL for the MCP server. One of `server_url`, `connector_id`, or `tunnel_id`
+     * must be provided.
+     */
+    server_url?: string;
+
+    /**
+     * The Secure MCP Tunnel ID to use instead of a direct server URL. One of
+     * `server_url`, `connector_id`, or `tunnel_id` must be provided.
+     */
+    tunnel_id?: string;
+  }
+
+  export namespace Mcp {
+    /**
+     * A filter object to specify which tools are allowed.
+     */
+    export interface McpToolFilter {
+      /**
+       * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+       * is
+       * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+       * it will match this filter.
+       */
+      read_only?: boolean;
+
+      /**
+       * List of allowed tool names.
+       */
+      tool_names?: Array<string>;
+    }
+
+    /**
+     * Specify which of the MCP server's tools require approval. Can be `always`,
+     * `never`, or a filter object associated with tools that require approval.
+     */
+    export interface McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      always?: McpToolApprovalFilter.Always;
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      never?: McpToolApprovalFilter.Never;
+    }
+
+    export namespace McpToolApprovalFilter {
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Always {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+
+      /**
+       * A filter object to specify which tools are allowed.
+       */
+      export interface Never {
+        /**
+         * Indicates whether or not a tool modifies data or is read-only. If an MCP server
+         * is
+         * [annotated with `readOnlyHint`](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations-readonlyhint),
+         * it will match this filter.
+         */
+        read_only?: boolean;
+
+        /**
+         * List of allowed tool names.
+         */
+        tool_names?: Array<string>;
+      }
+    }
+  }
+
+  /**
+   * A tool that runs Python code to help generate a response to a prompt.
+   */
+  export interface CodeInterpreter {
+    /**
+     * The code interpreter container. Can be a container ID or an object that
+     * specifies uploaded file IDs to make available to your code, along with an
+     * optional `memory_limit` setting.
+     */
+    container: string | CodeInterpreter.CodeInterpreterToolAuto;
+
+    /**
+     * The type of the code interpreter tool. Always `code_interpreter`.
+     */
+    type: 'code_interpreter';
+
+    /**
+     * The tool invocation context(s).
+     */
+    allowed_callers?: Array<'direct' | 'programmatic'> | null;
+  }
+
+  export namespace CodeInterpreter {
+    /**
+     * Configuration for a code interpreter container. Optionally specify the IDs of
+     * the files to run the code on.
+     */
+    export interface CodeInterpreterToolAuto {
+      /**
+       * Always `auto`.
+       */
+      type: 'auto';
+
+      /**
+       * An optional list of uploaded files to make available to your code.
+       */
+      file_ids?: Array<string>;
+
+      /**
+       * The memory limit for the code interpreter container.
+       */
+      memory_limit?: '1g' | '4g' | '16g' | '64g' | null;
+
+      /**
+       * Network access policy for the container.
+       */
+      network_policy?:
+        | ResponsesAPI.BetaContainerNetworkPolicyDisabled
+        | ResponsesAPI.BetaContainerNetworkPolicyAllowlist;
+    }
+  }
+
+  export interface ProgrammaticToolCalling {
+    /**
+     * The type of the tool. Always `programmatic_tool_calling`.
+     */
+    type: 'programmatic_tool_calling';
+  }
+
+  /**
+   * A tool that generates images using the GPT image models.
+   */
+  export interface ImageGeneration {
+    /**
+     * The type of the image generation tool. Always `image_generation`.
+     */
+    type: 'image_generation';
+
+    /**
+     * Whether to generate a new image or edit an existing image. Default: `auto`.
+     */
+    action?: 'generate' | 'edit' | 'auto';
+
+    /**
+     * Allows to set transparency for the background of the generated image(s). Must be
+     * one of `transparent`, `opaque`, or `auto` (default value). When `auto` is used,
+     * the model will automatically determine the best background for the image.
+     *
+     * `gpt-image-2.5-sunburst` and `gpt-image-2.5-flare`, including their `2026-09-08`
+     * snapshots, support `opaque` and `transparent` backgrounds. Transparent
+     * backgrounds are available for supported GPT Image models. For `gpt-image-2` and
+     * `gpt-image-2-2026-04-21`, this support is in preview. When using `transparent`,
+     * set the output format to `png` or `webp`.
+     */
+    background?: 'transparent' | 'opaque' | 'auto';
+
+    /**
+     * Computation spent planning the image, independently of rendering quality.
+     * Overrides the outer response's `reasoning.effort` for image generation. When
+     * omitted, inherits a supported outer reasoning effort or uses the image model's
+     * configured default. For SVG output, controls the reference image, not the SVG
+     * author's reasoning.
+     */
+    complexity?: 'low' | 'medium' | 'high';
+
+    /**
+     * Number of GIF frames. Requires `output_format` to be `gif`. Default: 9.
+     */
+    frame_count?: number;
+
+    /**
+     * Duration of each GIF frame in milliseconds, rounded to 10 ms. Requires
+     * `output_format` to be `gif`. Default: 200.
+     */
+    frame_duration_ms?: number;
+
+    /**
+     * Legacy control for matching the style and features of input images. Omit this
+     * parameter for GPT Image 2 and later.
+     */
+    input_fidelity?: 'high' | 'low' | null;
+
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    input_image_mask?: ImageGeneration.InputImageMask;
+
+    /**
+     * Use `gpt-image-2.6-flare` for quick iterations or `gpt-image-2.6-sunburst` for
+     * fine detail. The default is `gpt-image-2.6-sunburst`.
+     *
+     * Deprecated values:
+     *
+     * - "gpt-image-1": GPT Image 1 was shut down on October 23, 2026. Use
+     *   gpt-image-2.6-sunburst or gpt-image-2.6-flare instead.
+     * - "gpt-image-1-mini", "gpt-image-1.5", "chatgpt-image-latest": Announced
+     *   shutdown date: 2026-12-01. See
+     *   https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     * - "gpt-image-2", "gpt-image-2-2026-04-21": Announced shutdown date: 2027-02-10.
+     *   See https://developers.openai.com/api/docs/deprecations for details and
+     *   recommended replacements.
+     */
+    model?:
+      | (string & {})
+      | 'gpt-image-1'
+      | 'gpt-image-1-mini'
+      | 'gpt-image-2'
+      | 'gpt-image-2-2026-04-21'
+      | 'gpt-image-2.5-sunburst'
+      | 'gpt-image-2.5-sunburst-2026-09-08'
+      | 'gpt-image-2.5-flare'
+      | 'gpt-image-2.5-flare-2026-09-08'
+      | 'gpt-image-2.6-sunburst'
+      | 'gpt-image-2.6-flare'
+      | 'gpt-image-1.5'
+      | 'chatgpt-image-latest';
+
+    /**
+     * Moderation level for the generated image. Default: `auto`.
+     */
+    moderation?: 'auto' | 'low';
+
+    /**
+     * Compression level for the output image. Default: 100.
+     */
+    output_compression?: number;
+
+    /**
+     * The output format of the generated image. One of `png`, `webp`, `jpeg`, `gif`,
+     * or `svg`. Default: `png`. GIF and SVG output require a model that supports the
+     * selected format. GIF output does not support partial image streaming
+     * (`partial_images` greater than `0`), `input_image_mask`, or custom
+     * `output_compression`. Responses lifecycle events can still be streamed for GIF
+     * output.
+     */
+    output_format?: 'png' | 'webp' | 'jpeg' | 'gif' | 'svg';
+
+    /**
+     * Number of partial images to generate in streaming mode, from 0 (default value)
+     * to 3.
+     */
+    partial_images?: number;
+
+    /**
+     * Output quality defaults to `auto`. Choose `low`, `medium`, or `high`. GPT Image
+     * 2.6 and 2.5 Sunburst and Flare also support `xhigh` and `max`.
+     */
+    quality?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'auto';
+
+    /**
+     * Use `auto` (default) or a standard size such as `1024x1024`, `1536x1024` or
+     * `1024x1536`. Sunburst and Flare also support custom `WIDTHxHEIGHT` sizes such as
+     * `1536x864`. The deprecated `gpt-image-2` and `gpt-image-2-2026-04-21` models
+     * support custom sizes until their scheduled shutdown on February 10, 2027. Both
+     * edges must be multiples of 16 and at most 3840 pixels. The aspect ratio must be
+     * between 1:3 and 3:1, with 655,360 to 8,294,400 pixels in total. For GPT Image
+     * 2.5, resolutions above `2560x1440` are experimental.
+     */
+    size?: (string & {}) | '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    svg?: ImageGeneration.Svg;
+  }
+
+  export namespace ImageGeneration {
+    /**
+     * Optional mask for inpainting. Contains `image_url` (string, optional) and
+     * `file_id` (string, optional).
+     */
+    export interface InputImageMask {
+      /**
+       * File ID for the mask image.
+       */
+      file_id?: string;
+
+      /**
+       * Base64-encoded mask image.
+       */
+      image_url?: string;
+    }
+
+    /**
+     * SVG author model settings. Requires `output_format` to be `svg`. When SVG model
+     * selection is enabled, omitting this object uses the outer response model.
+     * Otherwise, the default SVG author is used and explicit model overrides are
+     * unavailable.
+     */
+    export interface Svg {
+      model?: string;
+
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      reasoning?: Svg.Reasoning | null;
+    }
+
+    export namespace Svg {
+      /**
+       * Reasoning effort for SVG authoring. When omitted, uses the author model's
+       * default in both Images and Responses.
+       */
+      export interface Reasoning {
+        /**
+         * Controls how much effort the model should spend on reasoning for this request.
+         */
+        effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+      }
+    }
+  }
+}
+
+export interface BetaToolDefinitionEntry {
+  /**
+   * A tool that can be used to generate a response.
+   */
+  definition: BetaToolDefinition;
+}
+
+export type BetaToolReference =
+  | BetaFunctionToolReference
+  | BetaCustomToolReference
+  | BetaNamespaceToolReference
+  | BetaMcpToolReference
+  | BetaHostedToolReference;
+
+export interface BetaToolReferenceEntry {
+  reference: BetaToolReference;
+}
+
+/**
  * Groups function/custom tools under a shared namespace.
  */
 export interface BetaToolSearchOutputNamespaceTool {
@@ -15419,6 +20499,10 @@ export interface BetaToolSearchTool {
   parameters?: unknown | null;
 }
 
+export type BetaToolUpdate = BetaReplaceToolUpdate | BetaIncrementalToolUpdate;
+
+export type BetaToolUpdateEntry = BetaToolDefinitionEntry | BetaToolReferenceEntry;
+
 /**
  * This tool searches the web for relevant results to use in a response. Learn more
  * about the
@@ -15506,6 +20590,16 @@ export interface BetaWebSearchTool {
   filters?: BetaWebSearchTool.Filters | null;
 
   /**
+   * Image settings applied to web search.
+   */
+  image_settings?: BetaWebSearchTool.ImageSettings;
+
+  /**
+   * The content types to include in web search results.
+   */
+  search_content_types?: Array<'text' | 'image'>;
+
+  /**
    * High level guidance for the amount of context window space to use for the
    * search. One of `low`, `medium`, or `high`. `medium` is the default.
    */
@@ -15531,6 +20625,21 @@ export namespace BetaWebSearchTool {
      * Example: `["pubmed.ncbi.nlm.nih.gov"]`
      */
     allowed_domains?: Array<string> | null;
+  }
+
+  /**
+   * Image settings applied to web search.
+   */
+  export interface ImageSettings {
+    /**
+     * Whether to include captions for image results.
+     */
+    caption?: boolean | null;
+
+    /**
+     * The maximum number of image results to return.
+     */
+    max_results?: number | null;
   }
 
   /**
@@ -15630,16 +20739,13 @@ export interface ResponseCreateParamsBase {
   include?: Array<BetaResponseIncludable> | null;
 
   /**
-   * Body param: Text, image, or file inputs to the model, used to generate a
-   * response.
-   *
-   * Learn more:
-   *
-   * - [Text inputs and outputs](https://developers.openai.com/api/docs/guides/text)
-   * - [Image inputs](https://developers.openai.com/api/docs/guides/images-vision)
-   * - [File inputs](https://developers.openai.com/api/docs/guides/file-inputs)
-   * - [Conversation state](https://developers.openai.com/api/docs/guides/conversation-state)
-   * - [Function calling](https://developers.openai.com/api/docs/guides/function-calling)
+   * Body param: Text, image, file, audio, or video inputs used to generate a
+   * response. You can include audio in user messages and in function and custom tool
+   * outputs. For each `input_audio` part, supply exactly one of `audio_url` (a
+   * base64 data URL) or `file_id` (an uploaded audio file). Remote audio URLs are
+   * not supported. For video, set the same `execution` on `video_read` and each new
+   * `input_video_reference`. Use `file_id` for server execution or `video_id` for
+   * client execution.
    */
   input?: string | BetaResponseInput;
 
@@ -15678,15 +20784,20 @@ export interface ResponseCreateParamsBase {
   metadata?: { [key: string]: string } | null;
 
   /**
-   * Body param: Model ID used to generate the response, like `gpt-6.2-astra`. OpenAI
+   * Body param: Model ID used to generate the response, like `gpt-6.3-astra`. OpenAI
    * offers a wide range of models with different capabilities, performance
    * characteristics, and price points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
    * compare available models.
+   *
+   * For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+   * explicit model ID approved for your project. Set `access_programs.cyber` to
+   * match your approved access.
    */
   model?:
     | 'gpt-6-astra'
     | 'gpt-6.2-astra'
+    | 'gpt-6.3-astra'
     | 'gpt-6.1-sol'
     | 'gpt-6.2-sol'
     | 'gpt-6.1-terra'
@@ -15800,10 +20911,14 @@ export interface ResponseCreateParamsBase {
     | 'gpt-rosalind-research'
     | 'gpt-6-rosalind'
     | 'gpt-6.2-astra-law'
+    | 'gpt-6.3-astra-law'
     | 'gpt-6-astra-healthcare'
     | 'gpt-6.1-sol-healthcare'
     | 'gpt-6.2-astra-healthcare'
     | 'gpt-6.2-sol-healthcare'
+    | 'gpt-6.3-astra-healthcare'
+    | 'gpt-6.1-terra-healthcare'
+    | 'gpt-6-luna-healthcare'
     | (string & {});
 
   /**
@@ -15915,9 +21030,10 @@ export interface ResponseCreateParamsBase {
    *   `service_tier=priority` regardless of if you specify `service_tier=fast` or
    *   `priority` in your request.
    * - If set to 'ultrafast', then the request will be processed with the
-   *   access-controlled Ultrafast Processing service tier. This tier is currently
-   *   available for `gpt-5.6-sol`; a response served through it will show
-   *   `service_tier=ultrafast`.
+   *   access-controlled Ultrafast Processing service tier. Check
+   *   [Ultrafast mode](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+   *   for eligible models and access requirements. A response served through this
+   *   tier shows `service_tier=ultrafast`.
    * - When not set, the default behavior is 'auto'.
    *
    * When the `service_tier` parameter is set, the response body will include the
@@ -15926,6 +21042,11 @@ export interface ResponseCreateParamsBase {
    * parameter.
    */
   service_tier?: BetaServiceTier | null;
+
+  /**
+   * Body param: Routing for customer-hosted PSP storage.
+   */
+  storage_routing?: ResponseCreateParams.StorageRouting | null;
 
   /**
    * Body param: Whether to store the generated model response for later retrieval
@@ -16111,9 +21232,12 @@ export namespace ResponseCreateParams {
    */
   export interface Image {
     /**
-     * Controls image context optimization. Defaults to `auto`, which uses the model,
-     * transport, and input to select a policy. Use `enabled` to require compression
-     * support or `disabled` to turn it off.
+     * Controls image context compression. The default, `auto`, depends on the model,
+     * transport, and input. WebSocket and HTTP requests can represent the same tool
+     * images differently, reducing prompt cache reuse. When replaying history with the
+     * same model, pass the `enabled` or `disabled` value from the earlier response's
+     * `image.context_compression` field, if present. Models that don't support
+     * compression reject `enabled`.
      */
     context_compression?: 'auto' | 'enabled' | 'disabled';
   }
@@ -16255,6 +21379,11 @@ export namespace ResponseCreateParams {
     effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
 
     /**
+     * Experimental reasoning capabilities.
+     */
+    experimental?: Reasoning.Experimental;
+
+    /**
      * @deprecated **Deprecated:** use `summary` instead.
      *
      * A summary of the reasoning performed by the model. This can be useful for
@@ -16275,10 +21404,51 @@ export namespace ResponseCreateParams {
      * debugging and understanding the model's reasoning process. One of `auto`,
      * `concise`, or `detailed`.
      *
-     * `concise` is supported for `computer-use-preview` models and all reasoning
-     * models after `gpt-5`.
+     * Summary formats vary by model. Use `auto` to select the most detailed supported
+     * summary.
      */
     summary?: 'auto' | 'concise' | 'detailed' | null;
+  }
+
+  export namespace Reasoning {
+    /**
+     * Experimental reasoning capabilities.
+     */
+    export interface Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      persistent?: Experimental.Persistent;
+    }
+
+    export namespace Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      export interface Persistent {
+        /**
+         * Allow up to 24 hours for the turn, including time spent waiting for tools. The
+         * `reasoning_deadline` item records the exact UTC cutoff.
+         */
+        deadline: '24h';
+      }
+    }
+  }
+
+  /**
+   * Routing for customer-hosted PSP storage.
+   */
+  export interface StorageRouting {
+    /**
+     * Customer-provided routing key for PSP storage.
+     */
+    routing_key?: string | null;
   }
 
   /**
@@ -16417,15 +21587,19 @@ export interface ResponseCancelParams {
 
 export interface ResponseCompactParams {
   /**
-   * Body param: Model ID used to generate the response, like `gpt-6.2-astra`. OpenAI
+   * Body param: Model ID used to generate the response, like `gpt-6.3-astra`. OpenAI
    * offers a wide range of models with different capabilities, performance
    * characteristics, and price points. Refer to the
    * [model guide](https://developers.openai.com/api/docs/models) to browse and
    * compare available models.
+   *
+   * For [Daybreak](https://developers.openai.com/api/docs/guides/daybreak), use an
+   * explicit model ID approved for your project.
    */
   model:
     | 'gpt-6-astra'
     | 'gpt-6.2-astra'
+    | 'gpt-6.3-astra'
     | 'gpt-6.1-sol'
     | 'gpt-6.2-sol'
     | 'gpt-6.1-terra'
@@ -16539,10 +21713,14 @@ export interface ResponseCompactParams {
     | 'gpt-rosalind-research'
     | 'gpt-6-rosalind'
     | 'gpt-6.2-astra-law'
+    | 'gpt-6.3-astra-law'
     | 'gpt-6-astra-healthcare'
     | 'gpt-6.1-sol-healthcare'
     | 'gpt-6.2-astra-healthcare'
     | 'gpt-6.2-sol-healthcare'
+    | 'gpt-6.3-astra-healthcare'
+    | 'gpt-6.1-terra-healthcare'
+    | 'gpt-6-luna-healthcare'
     | (string & {})
     | null;
 
@@ -16552,10 +21730,9 @@ export interface ResponseCompactParams {
   image?: ResponseCompactParams.Image;
 
   /**
-   * Body param: Text, image, or file inputs to the model, used to generate a
-   * response
+   * Body param: The input items to compact.
    */
-  input?: string | Array<BetaResponseInputItem> | null;
+  input?: string | BetaResponseInput | null;
 
   /**
    * @deprecated Body param: A system (or developer) message inserted into the
@@ -16599,6 +21776,11 @@ export interface ResponseCompactParams {
   prompt_cache_retention?: 'in_memory' | '24h' | null;
 
   /**
+   * Body param: Configuration options for reasoning behavior.
+   */
+  reasoning?: ResponseCompactParams.Reasoning | null;
+
+  /**
    * Body param: A stable identifier used for safety monitoring and abuse detection.
    */
   safety_identifier?: string | null;
@@ -16624,6 +21806,12 @@ export interface ResponseCompactParams {
   service_tier?: 'auto' | 'default' | 'fast' | 'flex' | 'priority' | null;
 
   /**
+   * Body param: A list of tools that the model may call while generating the
+   * response.
+   */
+  tools?: Array<BetaTool> | null;
+
+  /**
    * Header param: Optional beta features to enable for this request.
    */
   betas?: Array<'responses_multi_agent=v1'>;
@@ -16635,9 +21823,12 @@ export namespace ResponseCompactParams {
    */
   export interface Image {
     /**
-     * Controls image context optimization. Defaults to `auto`, which uses the model,
-     * transport, and input to select a policy. Use `enabled` to require compression
-     * support or `disabled` to turn it off.
+     * Controls image context compression. The default, `auto`, depends on the model,
+     * transport, and input. WebSocket and HTTP requests can represent the same tool
+     * images differently, reducing prompt cache reuse. When replaying history with the
+     * same model, pass the `enabled` or `disabled` value from the earlier response's
+     * `image.context_compression` field, if present. Models that don't support
+     * compression reject `enabled`.
      */
     context_compression?: 'auto' | 'enabled' | 'disabled';
   }
@@ -16671,6 +21862,93 @@ export namespace ResponseCompactParams {
      */
     ttl?: '30m';
   }
+
+  /**
+   * Configuration options for reasoning behavior.
+   */
+  export interface Reasoning {
+    /**
+     * Controls which reasoning items are rendered back to the model on later turns. If
+     * omitted or set to `auto`, the model determines the context mode. The `gpt-5.6`
+     * model family defaults to `all_turns`; earlier models default to `current_turn`.
+     *
+     * When returned on a response, this is the effective reasoning context mode used
+     * for the response.
+     */
+    context?: 'auto' | 'current_turn' | 'all_turns' | null;
+
+    /**
+     * Constrains effort on reasoning for reasoning models. Currently supported values
+     * are `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. Reducing
+     * reasoning effort can result in faster responses and fewer tokens used on
+     * reasoning in a response. Not all reasoning models support every value. See the
+     * [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) for
+     * model-specific support.
+     */
+    effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
+
+    /**
+     * Experimental reasoning capabilities.
+     */
+    experimental?: Reasoning.Experimental;
+
+    /**
+     * @deprecated **Deprecated:** use `summary` instead.
+     *
+     * A summary of the reasoning performed by the model. This can be useful for
+     * debugging and understanding the model's reasoning process. One of `auto`,
+     * `concise`, or `detailed`.
+     */
+    generate_summary?: 'auto' | 'concise' | 'detailed' | null;
+
+    /**
+     * Controls the reasoning execution mode for the request.
+     *
+     * When returned on a response, this is the effective execution mode.
+     */
+    mode?: (string & {}) | 'standard' | 'pro';
+
+    /**
+     * A summary of the reasoning performed by the model. This can be useful for
+     * debugging and understanding the model's reasoning process. One of `auto`,
+     * `concise`, or `detailed`.
+     *
+     * Summary formats vary by model. Use `auto` to select the most detailed supported
+     * summary.
+     */
+    summary?: 'auto' | 'concise' | 'detailed' | null;
+  }
+
+  export namespace Reasoning {
+    /**
+     * Experimental reasoning capabilities.
+     */
+    export interface Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      persistent?: Experimental.Persistent;
+    }
+
+    export namespace Experimental {
+      /**
+       * To enable persistent reasoning, set `deadline` to `"24h"`, enable the `clock`
+       * tool, and omit `reasoning.effort` or set it to null. Tool results and mid-turn
+       * instructions keep the existing deadline. A new user turn after a final answer
+       * starts another 24 hours.
+       */
+      export interface Persistent {
+        /**
+         * Allow up to 24 hours for the turn, including time spent waiting for tools. The
+         * `reasoning_deadline` item records the exact UTC cutoff.
+         */
+        deadline: '24h';
+      }
+    }
+  }
 }
 
 Responses.InputItems = InputItems;
@@ -16679,6 +21957,7 @@ Responses.InputTokens = InputTokens;
 export declare namespace Responses {
   export {
     type BetaApplyPatchTool as BetaApplyPatchTool,
+    type BetaClockTool as BetaClockTool,
     type BetaCompactedResponse as BetaCompactedResponse,
     type BetaComputerAction as BetaComputerAction,
     type BetaComputerActionList as BetaComputerActionList,
@@ -16690,17 +21969,25 @@ export declare namespace Responses {
     type BetaContainerNetworkPolicyDomainSecret as BetaContainerNetworkPolicyDomainSecret,
     type BetaContainerReference as BetaContainerReference,
     type BetaCustomTool as BetaCustomTool,
+    type BetaCustomToolReference as BetaCustomToolReference,
     type BetaEasyInputMessage as BetaEasyInputMessage,
     type BetaFileSearchTool as BetaFileSearchTool,
     type BetaFunctionShellTool as BetaFunctionShellTool,
     type BetaFunctionTool as BetaFunctionTool,
+    type BetaFunctionToolReference as BetaFunctionToolReference,
+    type BetaHostedToolReference as BetaHostedToolReference,
     type BetaImageDetail as BetaImageDetail,
+    type BetaIncrementalToolUpdate as BetaIncrementalToolUpdate,
     type BetaInlineSkill as BetaInlineSkill,
     type BetaInlineSkillSource as BetaInlineSkillSource,
     type BetaLocalEnvironment as BetaLocalEnvironment,
     type BetaLocalSkill as BetaLocalSkill,
     type BetaMcpToolCallError as BetaMcpToolCallError,
+    type BetaMcpToolReference as BetaMcpToolReference,
     type BetaNamespaceTool as BetaNamespaceTool,
+    type BetaNamespaceToolReference as BetaNamespaceToolReference,
+    type BetaReplaceToolUpdate as BetaReplaceToolUpdate,
+    type BetaReplayTool as BetaReplayTool,
     type BetaResponse as BetaResponse,
     type BetaResponseApplyPatchToolCall as BetaResponseApplyPatchToolCall,
     type BetaResponseApplyPatchToolCallOutput as BetaResponseApplyPatchToolCallOutput,
@@ -16708,6 +21995,11 @@ export declare namespace Responses {
     type BetaResponseAudioDoneEvent as BetaResponseAudioDoneEvent,
     type BetaResponseAudioTranscriptDeltaEvent as BetaResponseAudioTranscriptDeltaEvent,
     type BetaResponseAudioTranscriptDoneEvent as BetaResponseAudioTranscriptDoneEvent,
+    type BetaResponseClientVideoReference as BetaResponseClientVideoReference,
+    type BetaResponseClockCall as BetaResponseClockCall,
+    type BetaResponseClockCallOutput as BetaResponseClockCallOutput,
+    type BetaResponseClockCallOutputParam as BetaResponseClockCallOutputParam,
+    type BetaResponseClockCallParam as BetaResponseClockCallParam,
     type BetaResponseCodeInterpreterCallCodeDeltaEvent as BetaResponseCodeInterpreterCallCodeDeltaEvent,
     type BetaResponseCodeInterpreterCallCodeDoneEvent as BetaResponseCodeInterpreterCallCodeDoneEvent,
     type BetaResponseCodeInterpreterCallCompletedEvent as BetaResponseCodeInterpreterCallCompletedEvent,
@@ -16726,9 +22018,21 @@ export declare namespace Responses {
     type BetaResponseContainerReference as BetaResponseContainerReference,
     type BetaResponseContent as BetaResponseContent,
     type BetaResponseContentPartAddedEvent as BetaResponseContentPartAddedEvent,
+    type BetaResponseContentPartBufferAppendEvent as BetaResponseContentPartBufferAppendEvent,
+    type BetaResponseContentPartBufferAppendedEvent as BetaResponseContentPartBufferAppendedEvent,
+    type BetaResponseContentPartBufferAudio as BetaResponseContentPartBufferAudio,
+    type BetaResponseContentPartBufferCreateEvent as BetaResponseContentPartBufferCreateEvent,
+    type BetaResponseContentPartBufferCreatedEvent as BetaResponseContentPartBufferCreatedEvent,
+    type BetaResponseContentPartBufferDeleteEvent as BetaResponseContentPartBufferDeleteEvent,
+    type BetaResponseContentPartBufferDeletedEvent as BetaResponseContentPartBufferDeletedEvent,
+    type BetaResponseContentPartBufferReference as BetaResponseContentPartBufferReference,
     type BetaResponseContentPartDoneEvent as BetaResponseContentPartDoneEvent,
+    type BetaResponseContextInputItem as BetaResponseContextInputItem,
+    type BetaResponseContextTool as BetaResponseContextTool,
     type BetaResponseConversationParam as BetaResponseConversationParam,
     type BetaResponseCreatedEvent as BetaResponseCreatedEvent,
+    type BetaResponseCurrentTimeReminder as BetaResponseCurrentTimeReminder,
+    type BetaResponseCurrentTimeReminderParam as BetaResponseCurrentTimeReminderParam,
     type BetaResponseCustomToolCall as BetaResponseCustomToolCall,
     type BetaResponseCustomToolCallInputDeltaEvent as BetaResponseCustomToolCallInputDeltaEvent,
     type BetaResponseCustomToolCallInputDoneEvent as BetaResponseCustomToolCallInputDoneEvent,
@@ -16755,6 +22059,7 @@ export declare namespace Responses {
     type BetaResponseFunctionToolCallItem as BetaResponseFunctionToolCallItem,
     type BetaResponseFunctionToolCallOutputItem as BetaResponseFunctionToolCallOutputItem,
     type BetaResponseFunctionWebSearch as BetaResponseFunctionWebSearch,
+    type BetaResponseHostedVideoReference as BetaResponseHostedVideoReference,
     type BetaResponseImageGenCallCompletedEvent as BetaResponseImageGenCallCompletedEvent,
     type BetaResponseImageGenCallGeneratingEvent as BetaResponseImageGenCallGeneratingEvent,
     type BetaResponseImageGenCallInProgressEvent as BetaResponseImageGenCallInProgressEvent,
@@ -16767,6 +22072,10 @@ export declare namespace Responses {
     type BetaResponseInjectFailedEvent as BetaResponseInjectFailedEvent,
     type BetaResponseInput as BetaResponseInput,
     type BetaResponseInputAudio as BetaResponseInputAudio,
+    type BetaResponseInputAudioContent as BetaResponseInputAudioContent,
+    type BetaResponseInputAudioFile as BetaResponseInputAudioFile,
+    type BetaResponseInputAudioFormat as BetaResponseInputAudioFormat,
+    type BetaResponseInputAudioURL as BetaResponseInputAudioURL,
     type BetaResponseInputContent as BetaResponseInputContent,
     type BetaResponseInputFile as BetaResponseInputFile,
     type BetaResponseInputFileContent as BetaResponseInputFileContent,
@@ -16777,6 +22086,7 @@ export declare namespace Responses {
     type BetaResponseInputMessageItem as BetaResponseInputMessageItem,
     type BetaResponseInputText as BetaResponseInputText,
     type BetaResponseInputTextContent as BetaResponseInputTextContent,
+    type BetaResponseInputVideoReference as BetaResponseInputVideoReference,
     type BetaResponseItem as BetaResponseItem,
     type BetaResponseLocalEnvironment as BetaResponseLocalEnvironment,
     type BetaResponseMcpCallArgumentsDeltaEvent as BetaResponseMcpCallArgumentsDeltaEvent,
@@ -16787,6 +22097,7 @@ export declare namespace Responses {
     type BetaResponseMcpListToolsCompletedEvent as BetaResponseMcpListToolsCompletedEvent,
     type BetaResponseMcpListToolsFailedEvent as BetaResponseMcpListToolsFailedEvent,
     type BetaResponseMcpListToolsInProgressEvent as BetaResponseMcpListToolsInProgressEvent,
+    type BetaResponseMediaUserMessage as BetaResponseMediaUserMessage,
     type BetaResponseOutputAudio as BetaResponseOutputAudio,
     type BetaResponseOutputItem as BetaResponseOutputItem,
     type BetaResponseOutputItemAddedEvent as BetaResponseOutputItemAddedEvent,
@@ -16797,6 +22108,8 @@ export declare namespace Responses {
     type BetaResponseOutputTextAnnotationAddedEvent as BetaResponseOutputTextAnnotationAddedEvent,
     type BetaResponsePrompt as BetaResponsePrompt,
     type BetaResponseQueuedEvent as BetaResponseQueuedEvent,
+    type BetaResponseReasoningDeadline as BetaResponseReasoningDeadline,
+    type BetaResponseReasoningDeadlineParam as BetaResponseReasoningDeadlineParam,
     type BetaResponseReasoningItem as BetaResponseReasoningItem,
     type BetaResponseReasoningSummaryPartAddedEvent as BetaResponseReasoningSummaryPartAddedEvent,
     type BetaResponseReasoningSummaryPartDoneEvent as BetaResponseReasoningSummaryPartDoneEvent,
@@ -16806,6 +22119,9 @@ export declare namespace Responses {
     type BetaResponseReasoningTextDoneEvent as BetaResponseReasoningTextDoneEvent,
     type BetaResponseRefusalDeltaEvent as BetaResponseRefusalDeltaEvent,
     type BetaResponseRefusalDoneEvent as BetaResponseRefusalDoneEvent,
+    type BetaResponseReturnedInputAudio as BetaResponseReturnedInputAudio,
+    type BetaResponseReturnedInputContent as BetaResponseReturnedInputContent,
+    type BetaResponseReturnedVideoReference as BetaResponseReturnedVideoReference,
     type BetaResponseShellCallCommandAddedEvent as BetaResponseShellCallCommandAddedEvent,
     type BetaResponseShellCallCommandDeltaEvent as BetaResponseShellCallCommandDeltaEvent,
     type BetaResponseShellCallCommandDoneEvent as BetaResponseShellCallCommandDoneEvent,
@@ -16825,13 +22141,31 @@ export declare namespace Responses {
     type BetaResponseTextConfig as BetaResponseTextConfig,
     type BetaResponseTextDeltaEvent as BetaResponseTextDeltaEvent,
     type BetaResponseTextDoneEvent as BetaResponseTextDoneEvent,
+    type BetaResponseToolAudio as BetaResponseToolAudio,
     type BetaResponseToolSearchCall as BetaResponseToolSearchCall,
     type BetaResponseToolSearchOutputItem as BetaResponseToolSearchOutputItem,
     type BetaResponseToolSearchOutputItemParam as BetaResponseToolSearchOutputItemParam,
     type BetaResponseUsage as BetaResponseUsage,
+    type BetaResponseUserInputContent as BetaResponseUserInputContent,
+    type BetaResponseVideoFrameOptions as BetaResponseVideoFrameOptions,
+    type BetaResponseVideoMedia as BetaResponseVideoMedia,
+    type BetaResponseVideoMediaInput as BetaResponseVideoMediaInput,
+    type BetaResponseVideoMetadata as BetaResponseVideoMetadata,
+    type BetaResponseVideoMetadataCall as BetaResponseVideoMetadataCall,
+    type BetaResponseVideoMetadataCallInput as BetaResponseVideoMetadataCallInput,
+    type BetaResponseVideoMetadataCallOutput as BetaResponseVideoMetadataCallOutput,
+    type BetaResponseVideoMetadataCallOutputInput as BetaResponseVideoMetadataCallOutputInput,
+    type BetaResponseVideoMetadataInput as BetaResponseVideoMetadataInput,
+    type BetaResponseVideoReadCall as BetaResponseVideoReadCall,
+    type BetaResponseVideoReadCallInput as BetaResponseVideoReadCallInput,
+    type BetaResponseVideoReadCallOutput as BetaResponseVideoReadCallOutput,
+    type BetaResponseVideoReadCallOutputInput as BetaResponseVideoReadCallOutputInput,
+    type BetaResponseVideoReadTool as BetaResponseVideoReadTool,
     type BetaResponseWebSearchCallCompletedEvent as BetaResponseWebSearchCallCompletedEvent,
     type BetaResponseWebSearchCallInProgressEvent as BetaResponseWebSearchCallInProgressEvent,
     type BetaResponseWebSearchCallSearchingEvent as BetaResponseWebSearchCallSearchingEvent,
+    type BetaResponseWebsocketInputItem as BetaResponseWebsocketInputItem,
+    type BetaResponseWebsocketUserMessage as BetaResponseWebsocketUserMessage,
     type BetaResponsesClientEvent as BetaResponsesClientEvent,
     type BetaResponsesServerEvent as BetaResponsesServerEvent,
     type BetaServiceTier as BetaServiceTier,
@@ -16845,8 +22179,14 @@ export declare namespace Responses {
     type BetaToolChoiceOptions as BetaToolChoiceOptions,
     type BetaToolChoiceShell as BetaToolChoiceShell,
     type BetaToolChoiceTypes as BetaToolChoiceTypes,
+    type BetaToolDefinition as BetaToolDefinition,
+    type BetaToolDefinitionEntry as BetaToolDefinitionEntry,
+    type BetaToolReference as BetaToolReference,
+    type BetaToolReferenceEntry as BetaToolReferenceEntry,
     type BetaToolSearchOutputNamespaceTool as BetaToolSearchOutputNamespaceTool,
     type BetaToolSearchTool as BetaToolSearchTool,
+    type BetaToolUpdate as BetaToolUpdate,
+    type BetaToolUpdateEntry as BetaToolUpdateEntry,
     type BetaWebSearchPreviewTool as BetaWebSearchPreviewTool,
     type BetaWebSearchTool as BetaWebSearchTool,
     type ResponseCreateParams as ResponseCreateParams,

@@ -1,0 +1,24 @@
+{
+  "name": "openai-example-responses",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "manual-conversation-state": "node manual-conversation-state.ts",
+    "multi-agent-streaming": "node multi-agent-streaming.ts",
+    "multi-agent-websocket": "node multi-agent-websocket.ts",
+    "stream": "node stream.ts",
+    "stream_background": "node stream_background.ts",
+    "streaming-tools": "node streaming-tools.ts",
+    "structured-outputs-tools": "node structured-outputs-tools.ts",
+    "structured-outputs": "node structured-outputs.ts",
+    "websocket-session": "node websocket-session.ts",
+    "websocket": "node websocket.ts",
+    "test:live": "node --test live.test.ts"
+  },
+  "dependencies": {
+    "openai": "workspace:*",
+    "zod": "^3.25 || ^4.0",
+    "ws": "^8.21.0"
+  },
+  "type": "module"
+}

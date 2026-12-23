@@ -8,13 +8,6 @@ import { buildHeaders } from '../../../../internal/headers';
 import { RequestOptions } from '../../../../internal/request-options';
 import { path } from '../../../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Events extends APIResource {
   /**
    * Submits message, cancellation, tool-result, or computer-use approval-response
@@ -32,13 +25,12 @@ export class Events extends APIResource {
    *   {
    *     events: [
    *       {
-   *         request_id: 'request_id',
-   *         response: {
-   *           decision: 'approve',
-   *           type: 'mcp_tool_call',
+   *         outcome: {
+   *           input: 'string',
+   *           max_iterations: 0,
+   *           model: 'model',
    *         },
-   *         type:
-   *           'agent.session.input.mcp_approval_request_result',
+   *         type: 'agent.session.input.set_outcome',
    *       },
    *     ],
    *   },
@@ -49,7 +41,7 @@ export class Events extends APIResource {
     const { 'Idempotency-Key': idempotencyKey, ...body } = params;
     return this._client.post(
       path`/agents/sessions/${sessionID}/events`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([
@@ -95,7 +87,7 @@ export class Events extends APIResource {
     query = query as EventStreamParams | undefined;
     return this._client.get(
       path`/agents/sessions/${sessionID}/events`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([

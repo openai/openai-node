@@ -13,7 +13,7 @@ describe('resource speech', () => {
   test.skip('create: required and optional params', async () => {
     await client.audio.speech.create({
       input: 'input',
-      model: 'tts-1',
+      model: 'gpt-4o-mini-tts',
       voice: 'ash',
       instructions: 'instructions',
       response_format: 'mp3',

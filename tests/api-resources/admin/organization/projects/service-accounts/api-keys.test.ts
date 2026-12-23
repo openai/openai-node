@@ -29,6 +29,11 @@ describe('resource apiKeys', () => {
       expires_in_seconds: 1,
       name: 'name',
       scopes: ['string'],
+      spend_limit: {
+        currency: 'USD',
+        interval: 'month',
+        threshold_amount: 1,
+      },
     });
   });
 });

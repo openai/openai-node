@@ -33,6 +33,7 @@ export {
   type GroupDeleteParams,
   type ProjectGroupsPage,
 } from './groups/index';
+export { Health } from './health/index';
 export {
   HostedToolPermissions,
   type ProjectHostedToolPermissions,
@@ -47,6 +48,7 @@ export {
 export {
   Projects,
   type Project,
+  type ProjectAPIKeySpendLimit,
   type ProjectResidency,
   type ProjectCreateParams,
   type ProjectUpdateParams,
@@ -104,6 +106,11 @@ export {
   type ProjectSpendLimitDeleted,
   type SpendLimitUpdateParams,
 } from './spend-limit';
+export {
+  TextWatermarking,
+  type ProjectTextWatermarking,
+  type TextWatermarkingUpdateParams,
+} from './text-watermarking';
 export {
   Users,
   type ProjectUser,

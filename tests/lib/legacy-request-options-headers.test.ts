@@ -78,6 +78,38 @@ test('preserves ordinary header values and removals in legacy options', async ()
   expect(new URL(String(fetch.mock.calls[0]?.[0])).search).toBe('');
 });
 
+test('rejects variables that mix query parameters and request options before dispatch', () => {
+  const { client, fetch } = createClient();
+  const headers = { 'X-Test': 'mixed' };
+  const page = { limit: 2, headers };
+  const response = { starting_after: 0, headers };
+  const nonStreaming = { stream: false, headers } as const;
+
+  // @ts-expect-error The options overload must reject query fields even through a variable.
+  expect(() => client.batches.list(page)).toThrow(/separate arguments/u);
+  // @ts-expect-error Query fields other than stream also conflict with headers.
+  expect(() => client.responses.retrieve('resp_test', response)).toThrow(/separate arguments/u);
+  // @ts-expect-error A false stream flag is still a query parameter.
+  expect(() => client.responses.retrieve('resp_test', nonStreaming)).toThrow(/separate arguments/u);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test('accepts request options alone or after a separate query', async () => {
+  const { client, fetch } = createClient();
+  const options = { headers: { 'X-Test': 'options' } };
+
+  await client.batches.list(options);
+  await client.batches.list({ limit: 2 }, options);
+  await client.responses.retrieve('resp_test', options);
+  await client.responses.retrieve('resp_test', { stream: false }, options);
+
+  expect(fetch).toHaveBeenCalledTimes(4);
+  for (const [url, init] of fetch.mock.calls) {
+    expect(new Headers(init?.headers).get('X-Test')).toBe('options');
+    expect(new URL(String(url)).searchParams.has('headers')).toBe(false);
+  }
+});
+
 test('reads an own iterable protocol once and dispatches its validated entries', async () => {
   const { client, fetch } = createClient();
   let reads = 0;

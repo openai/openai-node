@@ -8,7 +8,7 @@ Group=root
 Environment=DISPLAY=:1 HOME=/home/desktop
 RuntimeDirectory=desktop-owner
 RuntimeDirectoryMode=0700
-ExecStart=/usr/bin/python3 -I /opt/desktop/start.py
+ExecStart=/opt/desktop/node /opt/desktop/start.ts
 Restart=no
 KillMode=control-group
 TimeoutStopSec=3s

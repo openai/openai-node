@@ -27,6 +27,11 @@ describe('resource serviceAccounts', () => {
       name: 'name',
       create_service_account_only: true,
       expires_in_seconds: 1,
+      spend_limit: {
+        currency: 'USD',
+        interval: 'month',
+        threshold_amount: 1,
+      },
     });
   });
 

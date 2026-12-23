@@ -78,6 +78,7 @@ export interface WebSocketConnectionHooks<TSocket, TClientEvent, TServerEvent, T
   /** Bound retries across this logical connection, rather than per disconnect. */
   lifetimeRetries?: boolean;
   shouldReconnect?: (code: number) => boolean;
+  validateQueuedSend?: (data: RawWebSocketData) => void;
 }
 
 type WebSocketParameters = NonNullable<ReconnectingEvent['parameters']>;
@@ -121,6 +122,12 @@ export class WebSocketConnection<
     this._sendQueue = new SendQueue<TClientEvent>(
       options?.maxQueueSize ?? (hooks.manualQueue ? 0 : undefined),
       !hooks.manualQueue,
+      hooks.validateQueuedSend &&
+        ((data) => {
+          if (this._reconnectOptions && this._reconnectOptions.maxRetries !== 0) {
+            hooks.validateQueuedSend?.(data);
+          }
+        }),
     );
   }
 

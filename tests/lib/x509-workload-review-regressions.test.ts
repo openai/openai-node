@@ -223,6 +223,58 @@ describe('X.509 review regressions', () => {
     expect(send).toHaveBeenCalledTimes(3);
   });
 
+  test.each([false, true])(
+    'reports permanent API connection failures as non-retryable (streaming=%s)',
+    async (streaming) => {
+      const send = vi
+        .spyOn(transportCapability, 'sendX509Request')
+        .mockResolvedValueOnce(Response.json(TOKEN_RESPONSE))
+        .mockRejectedValue(new Error('synthetic permanent failure'));
+      const onRetry = vi.fn();
+      const onCallFinished = vi.fn();
+      const client = new OpenAI(options({ maxRetries: streaming ? 1 : 0, onRetry, onCallFinished }));
+      const body = streaming ? skillChunks() : {};
+      await expect(client.request({ path: '/responses', method: 'post', body })).rejects.toThrow(
+        /connection failed/iu,
+      );
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(onRetry).not.toHaveBeenCalled();
+      expect(onCallFinished).toHaveBeenCalledWith(
+        expect.objectContaining({
+          outcome: 'error',
+          stopReason: 'non_retryable',
+          attemptsSent: 1,
+          retriesSent: 0,
+        }),
+      );
+    },
+  );
+
+  test('reports exhausted issuer retries without counting token requests as API sends', async () => {
+    const send = vi
+      .spyOn(transportCapability, 'sendX509Request')
+      .mockImplementation(
+        async () => new Response(null, { status: 503, headers: { 'retry-after-ms': '1' } }),
+      );
+    const onRetry = vi.fn();
+    const onCallFinished = vi.fn();
+    await expect(
+      new OpenAI(options({ maxRetries: 1, onRetry, onCallFinished })).models.list(),
+    ).rejects.toMatchObject({ status: 503 });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(onRetry).toHaveBeenCalledWith(expect.objectContaining({ reason: 'authentication', attempt: 0 }));
+    expect(onCallFinished).toHaveBeenCalledTimes(1);
+    expect(onCallFinished).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'error',
+        stopReason: 'retries_exhausted',
+        attemptsSent: 0,
+        retriesSent: 0,
+      }),
+    );
+  });
+
   test('honors an explicit issuer retry denial', async () => {
     const send = vi
       .spyOn(transportCapability, 'sendX509Request')
@@ -483,6 +535,7 @@ describe('X.509 review regressions', () => {
   });
 
   test('never retries issuer authentication after a one-shot request body starts pulling', async () => {
+    const onCallFinished = vi.fn();
     let pulledChunks = 0;
     const body = {
       async *[Symbol.asyncIterator]() {
@@ -497,11 +550,23 @@ describe('X.509 review regressions', () => {
       .mockResolvedValue(new Response(null, { status: 503, headers: { 'retry-after-ms': '1' } }));
 
     await expect(
-      new OpenAI(options({ maxRetries: 1 })).request({ path: '/responses', method: 'post', body }),
+      new OpenAI(options({ maxRetries: 1, onCallFinished })).request({
+        path: '/responses',
+        method: 'post',
+        body,
+      }),
     ).rejects.toMatchObject({ status: 503 });
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0]?.[1].origin).toBe('https://mtls.auth.openai.com');
     expect(pulledChunks).toBe(1);
+    expect(onCallFinished).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'error',
+        stopReason: 'streaming_body',
+        attemptsSent: 0,
+        retriesSent: 0,
+      }),
+    );
   });
 
   test('cancels API retry backoff immediately when its caller aborts', async () => {

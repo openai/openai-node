@@ -73,3 +73,33 @@ test('does not decode the packed tail after the completion sentinel', async () =
   expect(body.locked).toBe(false);
   expect(controller.signal.aborted).toBe(false);
 });
+
+test('decodes in place and releases an oversized frame before continuing a split record', async () => {
+  const first = `data: {"text":"${'a'.repeat(256 * 1024)}"}\r\n\r\n`;
+  const bytes = encoder.encode(`${first}data: {"text":"🌏"}\r\n\r\ndata: {"id":3}`);
+  const split = encoder.encode(`${first}data: {"text":"`).length + 1;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(bytes.subarray(0, split));
+      controller.enqueue(bytes.subarray(split));
+      controller.close();
+    },
+  });
+  const decode = vi.spyOn(LineDecoder.prototype, 'decode');
+  const events = Stream.fromSSEResponse(new Response(body), new AbortController());
+  const iterator = events[Symbol.asyncIterator]();
+
+  try {
+    await expect(iterator.next()).resolves.toMatchObject({ value: { text: 'a'.repeat(256 * 1024) } });
+    const frame = decode.mock.calls[0]?.[0];
+    // The decoder borrows a view into the frame buffer, including room for the split tail.
+    expect(frame instanceof Uint8Array && frame.buffer.byteLength).toBeGreaterThanOrEqual(split);
+    await expect(iterator.next()).resolves.toMatchObject({ value: { text: '🌏' } });
+    const next = decode.mock.calls[1]?.[0];
+    expect(next instanceof Uint8Array && next.buffer.byteLength).toBeLessThanOrEqual(64 * 1024);
+    await expect(iterator.next()).resolves.toMatchObject({ value: { id: 3 } });
+    await expect(iterator.next()).resolves.toMatchObject({ done: true });
+  } finally {
+    await iterator.return?.();
+  }
+});

@@ -8,13 +8,6 @@ import { type Uploadable } from '../../core/uploads';
 import { RequestOptions } from '../../internal/request-options';
 import { multipartFormRequestOptions } from '../../internal/uploads';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 /**
  * Turn audio into text or text into audio.
  */
@@ -24,7 +17,8 @@ export class Translations extends APIResource {
    *
    * This endpoint supports only `whisper-1`. The endpoint and model are deprecated
    * and scheduled to shut down on February 26, 2027. Migrate to
-   * `/v1/realtime/translations`, which requires a separate integration. See the
+   * `/v1/realtime/translations` with `gpt-realtime-translate` for streaming
+   * translation. This requires a separate integration. See the
    * [deprecation schedule](https://developers.openai.com/api/docs/deprecations) for
    * details.
    *
@@ -46,7 +40,7 @@ export class Translations extends APIResource {
   ): APIPromise<TranslationCreateResponse | string> {
     return this._client.post(
       '/audio/translations',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         multipartFormRequestOptions(
           ((request) => ({ ...request, __metadata: { model: body.model } }))({
             body,
@@ -100,8 +94,9 @@ export interface TranslationCreateParams<
   file: Uploadable;
 
   /**
-   * ID of the model to use. Only `whisper-1` (which is powered by our open source
-   * Whisper V2 model) is currently available.
+   * This legacy endpoint accepts only `whisper-1` and is scheduled to shut down on
+   * February 26, 2027. For streaming translation, use `gpt-realtime-translate` on
+   * `/v1/realtime/translations`.
    */
   model: (string & {}) | AudioAPI.AudioModel;
 

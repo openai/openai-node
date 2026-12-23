@@ -53,13 +53,11 @@ export class LineDecoder {
     }
 
     let binaryChunk: Uint8Array;
-    if (chunk instanceof ArrayBuffer) {
-      binaryChunk = new Uint8Array(chunk);
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The line decoder accepts both text and binary chunks and must select the matching decoding path.
-    } else if (typeof chunk === 'string') {
+    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The line decoder accepts both text and binary chunks and must select the matching decoding path.
+    if (typeof chunk === 'string') {
       binaryChunk = encodeUTF8(chunk);
     } else {
-      binaryChunk = chunk;
+      binaryChunk = ArrayBuffer.isView(chunk) ? chunk : new Uint8Array(chunk);
     }
 
     if (binaryChunk.length === 0) {
@@ -76,6 +74,24 @@ export class LineDecoder {
       }
     }
 
+    // Decode a single line (optionally followed by a blank line) once. Splitting
+    // a whole record can keep a large data field alive through a short event name.
+    const { length } = binaryChunk;
+    if (
+      this.#start === this.#end &&
+      length <= MAX_RETAINED_BUFFER_BYTES &&
+      binaryChunk[length - 1] === 0x0a &&
+      binaryChunk.indexOf(0x0a, 0) >= length - 2 &&
+      !binaryChunk.includes(0x0d, 0)
+    ) {
+      const text = decodeUTF8(binaryChunk);
+      return text.endsWith('\n\n') ? [text.slice(0, -2), ''] : [text.slice(0, -1)];
+    }
+
+    return this.#decodeBuffered(binaryChunk);
+  }
+
+  #decodeBuffered(binaryChunk: Uint8Array): string[] {
     this.#append(binaryChunk);
 
     const lines: string[] = [];

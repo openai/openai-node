@@ -1,0 +1,17 @@
+{
+  "name": "openai-example-azure-realtime",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "websocket": "node websocket.ts",
+    "ws": "node ws.ts",
+    "test:live": "node --test live.test.ts"
+  },
+  "dependencies": {
+    "@azure/identity": "^4.2.0",
+    "dotenv": "^18.0.1",
+    "openai": "workspace:*",
+    "ws": "^8.21.0"
+  },
+  "type": "module"
+}

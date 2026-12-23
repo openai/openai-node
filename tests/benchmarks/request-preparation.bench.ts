@@ -120,7 +120,7 @@ const CHAT_REQUEST_OPTIONS = {
   headers: { 'X-Request-Origin': 'per-request' },
 };
 
-let benchmarkSink = 0;
+let _benchmarkSink = 0;
 
 beforeAll(async () => {
   const mergedHeaders = buildHeaders(LAYERED_REQUEST_HEADERS);
@@ -173,14 +173,14 @@ describe('request header preparation', () => {
   test('build standard authentication and SDK headers', async ({ bench }) => {
     await bench('build standard authentication and SDK headers', () => {
       const headers = buildHeaders(BASIC_HEADER_LAYERS);
-      benchmarkSink += headers.values.get('authorization')?.length ?? 0;
+      _benchmarkSink += headers.values.get('authorization')?.length ?? 0;
     }).run(BENCHMARK_OPTIONS);
   });
 
   test('merge layered defaults, overrides, removals, and cookie values', async ({ bench }) => {
     await bench('merge layered defaults, overrides, removals, and cookie values', () => {
       const headers = buildHeaders(LAYERED_REQUEST_HEADERS);
-      benchmarkSink += headers.values.get('cookie')?.length ?? 0;
+      _benchmarkSink += headers.values.get('cookie')?.length ?? 0;
     }).run(BENCHMARK_OPTIONS);
   });
 });
@@ -188,25 +188,25 @@ describe('request header preparation', () => {
 describe('request query serialization', () => {
   test('serialize flat pagination parameters', async ({ bench }) => {
     await bench('serialize flat pagination parameters', () => {
-      benchmarkSink += stringifyQuery(FLAT_QUERY).length;
+      _benchmarkSink += stringifyQuery(FLAT_QUERY).length;
     }).run(BENCHMARK_OPTIONS);
   });
 
   test('serialize nested filters and bracket-array parameters', async ({ bench }) => {
     await bench('serialize nested filters and bracket-array parameters', () => {
-      benchmarkSink += stringifyQuery(NESTED_QUERY).length;
+      _benchmarkSink += stringifyQuery(NESTED_QUERY).length;
     }).run(BENCHMARK_OPTIONS);
   });
 
   test('build a URL with default and flat query parameters', async ({ bench }) => {
     await bench('build a URL with default and flat query parameters', () => {
-      benchmarkSink += requestClient.buildURL('/files', FLAT_QUERY).length;
+      _benchmarkSink += requestClient.buildURL('/files', FLAT_QUERY).length;
     }).run(BENCHMARK_OPTIONS);
   });
 
   test('build a URL with existing, default, and nested query parameters', async ({ bench }) => {
     await bench('build a URL with existing, default, and nested query parameters', () => {
-      benchmarkSink += requestClient.buildURL('/files?view=active&locale=path-default', NESTED_QUERY).length;
+      _benchmarkSink += requestClient.buildURL('/files?view=active&locale=path-default', NESTED_QUERY).length;
     }).run(BENCHMARK_OPTIONS);
   });
 });
@@ -215,21 +215,21 @@ describe('complete request preparation', () => {
   test('build an authenticated GET request with nested query parameters', async ({ bench }) => {
     await bench('build an authenticated GET request with nested query parameters', async () => {
       const request = await requestClient.buildRequest(LIST_REQUEST_OPTIONS);
-      benchmarkSink += request.url.length;
+      _benchmarkSink += request.url.length;
     }).run(BENCHMARK_OPTIONS);
   });
 
   test('build an authenticated JSON POST request', async ({ bench }) => {
     await bench('build an authenticated JSON POST request', async () => {
       const request = await requestClient.buildRequest(CHAT_REQUEST_OPTIONS);
-      benchmarkSink += request.req.headers.get('content-length')?.length ?? request.url.length;
+      _benchmarkSink += request.req.headers.get('content-length')?.length ?? request.url.length;
     }).run(BENCHMARK_OPTIONS);
   });
 
   test('send a public chat completions request through in-memory fetch', async ({ bench }) => {
     await bench('send a public chat completions request through in-memory fetch', async () => {
       const completion = await requestClient.chat.completions.create(CHAT_REQUEST);
-      benchmarkSink += completion.choices[0]?.message.content?.length ?? 0;
+      _benchmarkSink += completion.choices[0]?.message.content?.length ?? 0;
     }).run(BENCHMARK_OPTIONS);
   });
 });

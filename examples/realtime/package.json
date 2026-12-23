@@ -1,0 +1,16 @@
+{
+  "name": "openai-example-realtime",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "translation": "node translation.ts",
+    "websocket": "node websocket.ts",
+    "ws": "node ws.ts",
+    "test:live": "node --test live.test.ts"
+  },
+  "dependencies": {
+    "openai": "workspace:*",
+    "ws": "^8.21.0"
+  },
+  "type": "module"
+}

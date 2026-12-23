@@ -13,7 +13,7 @@ Describe each function using a strict JSON Schema. Keep `additionalProperties: f
 import OpenAI from 'openai';
 
 const client = new OpenAI();
-const model = 'gpt-5.5';
+const model = 'gpt-6.2-sol';
 const tools = [
   {
     type: 'function' as const,
@@ -111,7 +111,7 @@ const WeatherArguments = z.object({
 
 const client = new OpenAI();
 const response = await client.responses.parse({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'What is the temperature in Paris in Celsius?',
   tools: [
     zodResponsesFunction({
@@ -160,7 +160,7 @@ const WeatherArguments = z.object({ city: z.string() });
 const client = new OpenAI();
 
 const stream = client.responses.stream({
-  model: 'gpt-5.5',
+  model: 'gpt-6.2-sol',
   input: 'What is the weather in Paris?',
   tools: [zodResponsesFunction({ name: 'get_weather', parameters: WeatherArguments })],
 });
@@ -201,7 +201,8 @@ const GetWeather = z.object({ city: z.string() });
 const client = new OpenAI();
 
 const runner = client.chat.completions.runTools({
-  model: 'gpt-5.5',
+  model: 'gpt-6-luna',
+  reasoning_effort: 'none',
   messages: [{ role: 'user', content: 'What is the weather in Paris?' }],
   tools: [
     zodFunction({
@@ -242,7 +243,7 @@ const tool = zodRealtimeFunction({
   parameters: WeatherArguments,
 });
 
-const rt = new OpenAIRealtimeWebSocket({ model: 'gpt-realtime' });
+const rt = new OpenAIRealtimeWebSocket({ model: 'gpt-realtime-2.1' });
 
 rt.socket.addEventListener('open', () => {
   rt.send({

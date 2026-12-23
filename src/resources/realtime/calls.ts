@@ -9,29 +9,40 @@ import { RequestOptions } from '../../internal/request-options';
 import { path } from '../../internal/utils/path';
 import { encodedMultipartFormRequestOptions } from '../../internal/multipart-encoding';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Calls extends APIResource {
   /**
    * Create a new Realtime API call over WebRTC and receive the SDP answer needed to
    * complete the peer connection.
    *
+   * The example uses manual turns for live transcription. After each turn, send
+   * `input_audio_buffer.commit` and then `response.create` to trigger a reply. For
+   * automatic replies, omit the optional input transcription and turn detection
+   * settings.
+   *
    * @example
    * ```ts
    * await client.realtime.calls.create({
-   *   sdp: 'sdp',
+   *   sdp: '<SDP offer from RTCPeerConnection.createOffer()>',
+   *   session: {
+   *     type: 'realtime',
+   *     model: 'gpt-realtime-2.1',
+   *     audio: {
+   *       input: {
+   *         transcription: {
+   *           model: 'gpt-live-transcribe',
+   *           languages: ['en'],
+   *         },
+   *         turn_detection: null,
+   *       },
+   *     },
+   *   },
    * });
    * ```
    */
   create(body: CallCreateParams, options?: RequestOptions): APIPromise<Response> {
     return this._client.post(
       '/realtime/calls',
-      resolveResourceRequestOptions(options, (options) =>
+      Promise.resolve(options).then<RequestOptions>((options) =>
         encodedMultipartFormRequestOptions(
           {
             body,
@@ -55,17 +66,32 @@ export class Calls extends APIResource {
    * Accept an incoming SIP call and configure the realtime session that will handle
    * it.
    *
+   * The example uses manual turns for live transcription. Connect to the call over
+   * the sideband WebSocket. After each turn, send `input_audio_buffer.commit` and
+   * then `response.create` to trigger a reply. For automatic replies, omit the
+   * optional input transcription and turn detection settings.
+   *
    * @example
    * ```ts
    * await client.realtime.calls.accept('call_id', {
    *   type: 'realtime',
+   *   audio: {
+   *     input: {
+   *       transcription: {
+   *         model: 'gpt-live-transcribe',
+   *         languages: ['en'],
+   *       },
+   *       turn_detection: null,
+   *     },
+   *   },
+   *   model: 'gpt-realtime-2.1',
    * });
    * ```
    */
   accept(callID: string, body: CallAcceptParams, options?: RequestOptions): APIPromise<void> {
     return this._client.post(
       path`/realtime/calls/${callID}/accept`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
@@ -85,7 +111,7 @@ export class Calls extends APIResource {
   hangup(callID: string, options?: RequestOptions): APIPromise<void> {
     return this._client.post(
       path`/realtime/calls/${callID}/hangup`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -106,7 +132,7 @@ export class Calls extends APIResource {
   refer(callID: string, body: CallReferParams, options?: RequestOptions): APIPromise<void> {
     return this._client.post(
       path`/realtime/calls/${callID}/refer`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
@@ -130,7 +156,7 @@ export class Calls extends APIResource {
   ): APIPromise<void> {
     return this._client.post(
       path`/realtime/calls/${callID}/reject`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
@@ -167,7 +193,7 @@ export interface CallAcceptParams {
    * Additional fields to include in server outputs.
    *
    * `item.input_audio_transcription.logprobs`: Include logprobs for input audio
-   * transcription.
+   * transcription on supported models. Omit this option with `gpt-live-transcribe`.
    */
   include?: Array<'item.input_audio_transcription.logprobs'>;
 
@@ -228,7 +254,7 @@ export interface CallAcceptParams {
 
   /**
    * Whether the model may call multiple tools in parallel. Only supported by
-   * reasoning Realtime models such as `gpt-realtime-2`.
+   * reasoning Realtime models such as `gpt-realtime-2.1`.
    */
   parallel_tool_calls?: boolean;
 
@@ -242,7 +268,7 @@ export interface CallAcceptParams {
   prompt?: ResponsesAPI.ResponsePrompt | null;
 
   /**
-   * Configuration for reasoning-capable Realtime models such as `gpt-realtime-2`.
+   * Configuration for reasoning-capable Realtime models such as `gpt-realtime-2.1`.
    */
   reasoning?: RealtimeAPI.RealtimeReasoning;
 

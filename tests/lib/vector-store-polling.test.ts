@@ -30,6 +30,14 @@ describe.each([
     { label: 'NaN explicit interval', interval: Number.NaN, header: '0x10', expected: 16 },
     { label: 'numeric header prefix', interval: undefined, header: '12ms', expected: 12 },
     { label: 'zero server interval', interval: undefined, header: '0', expected: 0 },
+    { label: 'maximum server interval', interval: undefined, header: '2147483647', expected: 2_147_483_647 },
+    { label: 'fallback for a negative server interval', interval: undefined, header: '-1', expected: 5000 },
+    {
+      label: 'fallback for an overflowing server interval',
+      interval: undefined,
+      header: '2147483648',
+      expected: 5000,
+    },
     { label: 'empty server interval', interval: undefined, header: '', expected: 5000 },
   ])('preserves $label and helper-header precedence', async ({ interval, header, expected }) => {
     const requests: { url: string; headers: Headers }[] = [];

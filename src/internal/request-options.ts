@@ -1,3 +1,4 @@
+import type { ClientOptions } from '../client';
 import { NullableHeaders } from './headers';
 
 import type { BodyInit } from './builtin-types';
@@ -5,9 +6,21 @@ import { Stream } from '../core/streaming';
 import type { HTTPMethod, MergedRequestInit } from './types';
 import { type HeadersLike } from './headers';
 
+// Carry the request callback across asynchronous preparation without modifying
+// the caller's rejection (which can be frozen, shared, or a primitive).
+export class RequestPreparationFailure {
+  readonly cause: unknown;
+  readonly onCallFinished: NonNullable<ClientOptions['onCallFinished']>;
+
+  constructor(cause: unknown, onCallFinished: NonNullable<ClientOptions['onCallFinished']>) {
+    this.cause = cause;
+    this.onCallFinished = onCallFinished;
+  }
+}
+
 export type FinalRequestOptions = RequestOptions & { method: HTTPMethod; path: string };
 
-export type RequestOptions = {
+export type RequestOptions = Pick<ClientOptions, 'onRetry' | 'onCallFinished'> & {
   /**
    * The HTTP method for the request (e.g., 'get', 'post', 'put', 'delete').
    */

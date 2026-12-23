@@ -5,12 +5,7 @@ import * as UsageAPI from './usage';
 import { APIPromise } from '../../../core/api-promise';
 import { RequestOptions } from '../../../internal/request-options';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
+const QueryArrayGlobals = globalThis;
 
 export class Usage extends APIResource {
   /**
@@ -30,7 +25,7 @@ export class Usage extends APIResource {
   ): APIPromise<UsageAudioSpeechesResponse> {
     return this._client.get(
       '/organization/usage/audio_speeches',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -55,7 +50,7 @@ export class Usage extends APIResource {
   ): APIPromise<UsageAudioTranscriptionsResponse> {
     return this._client.get(
       '/organization/usage/audio_transcriptions',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -80,7 +75,7 @@ export class Usage extends APIResource {
   ): APIPromise<UsageCodeInterpreterSessionsResponse> {
     return this._client.get(
       '/organization/usage/code_interpreter_sessions',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -102,7 +97,7 @@ export class Usage extends APIResource {
   completions(query: UsageCompletionsParams, options?: RequestOptions): APIPromise<UsageCompletionsResponse> {
     return this._client.get(
       '/organization/usage/completions',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -117,14 +112,23 @@ export class Usage extends APIResource {
    * ```ts
    * const response =
    *   await client.admin.organization.usage.costs({
-   *     start_time: 0,
+   *     start_time: 1796256000,
    *   });
    * ```
    */
   costs(query: UsageCostsParams, options?: RequestOptions): APIPromise<UsageCostsResponse> {
+    query = query && { ...query };
+    let queryArraySnapshot = query?.['model_families'];
+    if (QueryArrayGlobals.Array.isArray(queryArraySnapshot)) {
+      queryArraySnapshot = [...queryArraySnapshot];
+      if (queryArraySnapshot.length < 1) {
+        throw new QueryArrayGlobals.RangeError('model_families must contain at least 1 item(s)');
+      }
+      if (query) QueryArrayGlobals.Object.assign(query, { ['model_families']: queryArraySnapshot });
+    }
     return this._client.get(
       '/organization/costs',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -146,7 +150,7 @@ export class Usage extends APIResource {
   decisions(query: UsageDecisionsParams, options?: RequestOptions): APIPromise<UsageDecisionsResponse> {
     return this._client.get(
       '/organization/usage/decisions',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query: Object.fromEntries(Object.entries(query).filter(([, value]) => value !== null)),
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -168,7 +172,7 @@ export class Usage extends APIResource {
   embeddings(query: UsageEmbeddingsParams, options?: RequestOptions): APIPromise<UsageEmbeddingsResponse> {
     return this._client.get(
       '/organization/usage/embeddings',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -193,7 +197,7 @@ export class Usage extends APIResource {
   ): APIPromise<UsageFileSearchCallsResponse> {
     return this._client.get(
       '/organization/usage/file_search_calls',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -215,7 +219,7 @@ export class Usage extends APIResource {
   images(query: UsageImagesParams, options?: RequestOptions): APIPromise<UsageImagesResponse> {
     return this._client.get(
       '/organization/usage/images',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -237,7 +241,7 @@ export class Usage extends APIResource {
   moderations(query: UsageModerationsParams, options?: RequestOptions): APIPromise<UsageModerationsResponse> {
     return this._client.get(
       '/organization/usage/moderations',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -262,7 +266,7 @@ export class Usage extends APIResource {
   ): APIPromise<UsageVectorStoresResponse> {
     return this._client.get(
       '/organization/usage/vector_stores',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -287,7 +291,7 @@ export class Usage extends APIResource {
   ): APIPromise<UsageWebSearchCallsResponse> {
     return this._client.get(
       '/organization/usage/web_search_calls',
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         __security: { adminAPIKeyAuth: true },
@@ -389,6 +393,8 @@ export namespace UsageAudioSpeechesResponse {
        * batch or not.
        */
       batch?: boolean | null;
+
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
 
       /**
        * The aggregated number of uncached audio input tokens used.
@@ -514,8 +520,8 @@ export namespace UsageAudioSpeechesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -555,8 +561,8 @@ export namespace UsageAudioSpeechesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -596,8 +602,8 @@ export namespace UsageAudioSpeechesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -649,8 +655,8 @@ export namespace UsageAudioSpeechesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -690,8 +696,8 @@ export namespace UsageAudioSpeechesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -990,6 +996,8 @@ export namespace UsageAudioTranscriptionsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -1114,8 +1122,8 @@ export namespace UsageAudioTranscriptionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1155,8 +1163,8 @@ export namespace UsageAudioTranscriptionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1196,8 +1204,8 @@ export namespace UsageAudioTranscriptionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1249,8 +1257,8 @@ export namespace UsageAudioTranscriptionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1290,8 +1298,8 @@ export namespace UsageAudioTranscriptionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1590,6 +1598,8 @@ export namespace UsageCodeInterpreterSessionsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -1714,8 +1724,8 @@ export namespace UsageCodeInterpreterSessionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1755,8 +1765,8 @@ export namespace UsageCodeInterpreterSessionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1796,8 +1806,8 @@ export namespace UsageCodeInterpreterSessionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1849,8 +1859,8 @@ export namespace UsageCodeInterpreterSessionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -1890,8 +1900,8 @@ export namespace UsageCodeInterpreterSessionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2190,6 +2200,8 @@ export namespace UsageCompletionsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -2314,8 +2326,8 @@ export namespace UsageCompletionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2355,8 +2367,8 @@ export namespace UsageCompletionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2396,8 +2408,8 @@ export namespace UsageCompletionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2449,8 +2461,8 @@ export namespace UsageCompletionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2490,8 +2502,8 @@ export namespace UsageCompletionsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2790,6 +2802,8 @@ export namespace UsageCostsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -2914,8 +2928,8 @@ export namespace UsageCostsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2955,8 +2969,8 @@ export namespace UsageCostsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -2996,8 +3010,8 @@ export namespace UsageCostsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3049,8 +3063,8 @@ export namespace UsageCostsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3090,8 +3104,8 @@ export namespace UsageCostsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3262,10 +3276,32 @@ export namespace UsageCostsResponse {
       api_source?: 'agents_api' | 'unlabeled' | null;
 
       /**
+       * The background completion window for this result. When group_by includes
+       * completion_window, the value is 2h, 8h, or unlabeled if the window is unknown or
+       * does not apply. Otherwise, the value is null.
+       */
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
+      /**
        * When `group_by=line_item`, this field provides the line item of the grouped
        * costs result.
        */
       line_item?: string | null;
+
+      /**
+       * The model associated with the billed product, including purchased capacity. This
+       * may differ from the model ID used in a request, including fine-tuned model IDs.
+       * Null when line_item is null or a model association is unavailable or not
+       * applicable.
+       */
+      model?: string | null;
+
+      /**
+       * Billing reporting-family label when grouped by model_family. Null for charges
+       * without a mapping, or when not grouped by family, even if filtered. New labels
+       * may be added, and some labels describe non-model charges.
+       */
+      model_family?: string | null;
 
       /**
        * When `group_by=project_id`, this field provides the project ID of the grouped
@@ -3284,6 +3320,16 @@ export namespace UsageCostsResponse {
        * result, this field is `null`.
        */
       quantity_unit?: UsageAPI.CostQuantityUnit | null;
+
+      /**
+       * The billed token category: `input`, `output`, `input_cached`,
+       * `input_cache_write_30m`, `input_cache_write_12h`, or `total`. For inference
+       * charges, `input` excludes separately billed cache reads and writes. For Scale
+       * Tier purchases, these categories describe purchased capacity. Null when
+       * line_item is null or when the category is unknown or inapplicable. Additional
+       * values may be introduced in the future.
+       */
+      token_type?: string | null;
 
       /**
        * When `group_by=user_id`, this field provides the user ID of the grouped costs
@@ -3560,6 +3606,8 @@ export namespace UsageEmbeddingsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -3684,8 +3732,8 @@ export namespace UsageEmbeddingsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3725,8 +3773,8 @@ export namespace UsageEmbeddingsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3766,8 +3814,8 @@ export namespace UsageEmbeddingsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3819,8 +3867,8 @@ export namespace UsageEmbeddingsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -3860,8 +3908,8 @@ export namespace UsageEmbeddingsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4160,6 +4208,8 @@ export namespace UsageFileSearchCallsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -4284,8 +4334,8 @@ export namespace UsageFileSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4325,8 +4375,8 @@ export namespace UsageFileSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4366,8 +4416,8 @@ export namespace UsageFileSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4419,8 +4469,8 @@ export namespace UsageFileSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4460,8 +4510,8 @@ export namespace UsageFileSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4760,6 +4810,8 @@ export namespace UsageImagesResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -4884,8 +4936,8 @@ export namespace UsageImagesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4925,8 +4977,8 @@ export namespace UsageImagesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -4966,8 +5018,8 @@ export namespace UsageImagesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5019,8 +5071,8 @@ export namespace UsageImagesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5060,8 +5112,8 @@ export namespace UsageImagesResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5360,6 +5412,8 @@ export namespace UsageModerationsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -5484,8 +5538,8 @@ export namespace UsageModerationsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5525,8 +5579,8 @@ export namespace UsageModerationsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5566,8 +5620,8 @@ export namespace UsageModerationsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5619,8 +5673,8 @@ export namespace UsageModerationsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5660,8 +5714,8 @@ export namespace UsageModerationsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -5960,6 +6014,8 @@ export namespace UsageVectorStoresResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -6084,8 +6140,8 @@ export namespace UsageVectorStoresResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6125,8 +6181,8 @@ export namespace UsageVectorStoresResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6166,8 +6222,8 @@ export namespace UsageVectorStoresResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6219,8 +6275,8 @@ export namespace UsageVectorStoresResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6260,8 +6316,8 @@ export namespace UsageVectorStoresResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6560,6 +6616,8 @@ export namespace UsageWebSearchCallsResponse {
        */
       batch?: boolean | null;
 
+      completion_window?: '2h' | '8h' | 'unlabeled' | null;
+
       /**
        * The aggregated number of uncached audio input tokens used.
        */
@@ -6684,8 +6742,8 @@ export namespace UsageWebSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6725,8 +6783,8 @@ export namespace UsageWebSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6766,8 +6824,8 @@ export namespace UsageWebSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6819,8 +6877,8 @@ export namespace UsageWebSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -6860,8 +6918,8 @@ export namespace UsageWebSearchCallsResponse {
       api_key_id?: string | null;
 
       /**
-       * When `group_by=model`, this field provides the model name of the grouped usage
-       * result.
+       * When grouped by `model`, the resolved model identifier for this usage bucket. It
+       * can differ from the alias used in the request. Otherwise this field is null.
        */
       model?: string | null;
 
@@ -7255,6 +7313,14 @@ export interface UsageCompletionsParams {
   api_key_ids?: Array<string>;
 
   /**
+   * Filter by product attribution. agents_api selects activity attributed to Agents;
+   * unlabeled selects all other activity this endpoint reports, including missing or
+   * unknown attribution. Unlabeled does not necessarily mean Direct API usage. Omit
+   * to include all eligible sources.
+   */
+  api_source?: 'agents_api' | 'unlabeled';
+
+  /**
    * If `true`, return batch jobs only. If `false`, return non-batch jobs only. By
    * default, return both.
    */
@@ -7272,14 +7338,28 @@ export interface UsageCompletionsParams {
   end_time?: number;
 
   /**
-   * Group the usage data by the specified fields. Support fields include
+   * Group the usage data by the specified fields. Supported fields include
    * `project_id`, `user_id`, `api_key_id`, `model`, `batch`, `service_tier`,
-   * `api_source` or any combination of them. When grouped by `api_source`, results
-   * use `agents_api` for attributed Agents API activity and `unlabeled` for all
-   * other activity. Without source grouping, `api_source` is null.
+   * `api_source`, `completion_window` or any combination of them. When grouped by
+   * `api_source`, results use `agents_api` for attributed Agents API activity and
+   * `unlabeled` for all other activity. Without source grouping, `api_source` is
+   * null. When grouped by `completion_window`, results use `2h`, `8h`, or
+   * `unlabeled` when no known or applicable window is available. Without window
+   * grouping, `completion_window` is null. Unlabeled does not imply Standard
+   * traffic. The field may be omitted when completion-window reporting is
+   * unavailable. Completion window is separate from `service_tier`; Batch's 24h
+   * window and legacy Flex scheduling are not included. Keep the same grouping and
+   * filters when following `next_page`.
    */
   group_by?: Array<
-    'project_id' | 'user_id' | 'api_key_id' | 'model' | 'batch' | 'service_tier' | 'api_source'
+    | 'project_id'
+    | 'user_id'
+    | 'api_key_id'
+    | 'model'
+    | 'batch'
+    | 'service_tier'
+    | 'api_source'
+    | 'completion_window'
   >;
 
   /**
@@ -7325,6 +7405,14 @@ export interface UsageCostsParams {
   api_key_ids?: Array<string>;
 
   /**
+   * Filter by product attribution. agents_api selects activity attributed to Agents;
+   * unlabeled selects all other activity this endpoint reports, including missing or
+   * unknown attribution. Unlabeled does not necessarily mean Direct API usage. Omit
+   * to include all eligible sources.
+   */
+  api_source?: 'agents_api' | 'unlabeled';
+
+  /**
    * Width of each time bucket in response. Currently only `1d` is supported, default
    * to `1d`.
    */
@@ -7337,14 +7425,33 @@ export interface UsageCostsParams {
 
   /**
    * Group the costs by the specified fields. Supported fields include `project_id`,
-   * `user_id`, `line_item`, `api_key_id`, and `api_source`. Support for combining
-   * `user_id` with `project_id` grouping or the `project_ids` filter depends on the
-   * organization and requested time range. Unsupported combinations return HTTP 400.
-   * When grouped by `api_source`, results use `agents_api` for attributed Agents API
-   * activity and `unlabeled` for all other activity. Without source grouping,
-   * `api_source` is null.
+   * `user_id`, `line_item`, `api_key_id`, `model_family`, `api_source`, and
+   * `completion_window`. Support for combining `user_id` with `project_id` grouping
+   * or the `project_ids` filter depends on the organization and requested time
+   * range. Unsupported combinations return HTTP 400. When grouped by `api_source`,
+   * results use `agents_api` for attributed Agents API activity and `unlabeled` for
+   * all other activity. Without source grouping, `api_source` is null. When grouped
+   * by `model_family`, results include the billing reporting-family label. Charges
+   * without a mapping remain in the null family group so totals still reconcile.
+   * Without family grouping, `model_family` is null, including when a family filter
+   * is used. Family names may be added over time; clients should accept names they
+   * do not recognize. When grouped by `completion_window`, results use `2h`, `8h`,
+   * or `unlabeled` when no known or applicable window is available. Without window
+   * grouping, `completion_window` is null. Unlabeled does not imply Standard
+   * traffic. The field may be omitted when completion-window reporting is
+   * unavailable. Batch's 24h window and legacy Flex scheduling are not included.
+   * Existing line item names and exact-name filters are unchanged. Keep the same
+   * grouping and filters when following `next_page`.
    */
-  group_by?: Array<'project_id' | 'user_id' | 'line_item' | 'api_key_id' | 'api_source'>;
+  group_by?: Array<
+    | 'project_id'
+    | 'user_id'
+    | 'line_item'
+    | 'api_key_id'
+    | 'api_source'
+    | 'completion_window'
+    | 'model_family'
+  >;
 
   /**
    * A limit on the number of buckets to be returned. Limit can range between 1 and
@@ -7354,9 +7461,18 @@ export interface UsageCostsParams {
 
   /**
    * Return only costs for these exact line item names. Each value must match the
-   * complete `line_item` value, for example `gpt-6.2-astra, input_tokens`.
+   * complete `line_item` value, for example `gpt-6.3-astra, input_tokens`.
    */
   line_items?: Array<string>;
+
+  /**
+   * Filter by exact billing reporting-family names. Pass one name or repeat
+   * model_families[] for multiple names; any listed name may match, and other
+   * filters still apply. Unknown nonempty names match no records. Omit for all
+   * families. Empty strings, empty arrays, and empty array entries are invalid.
+   * Wildcards, aliases, and a selector for the null family are not supported.
+   */
+  model_families?: string | Array<string>;
 
   /**
    * A cursor for use in pagination. Corresponding to the `next_page` field from the

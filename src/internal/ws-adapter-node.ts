@@ -6,6 +6,7 @@ import { setRealtimeAPIKeyCacheContext } from './realtime-credentials';
 import type { DeferredAPIKeyCache } from './realtime-credentials';
 import type { OpenAI } from '../client';
 import { VERSION } from '../version';
+import { getPlatformHeaders } from './detect-platform';
 
 setRealtimeAPIKeyCacheContext(new AsyncLocalStorage<DeferredAPIKeyCache | undefined>());
 
@@ -20,9 +21,11 @@ export function buildRealtimeWebSocketHeaders(
     return buildWebSocketOptions(client as OpenAI, authHeaders, { headers: options?.headers }).headers;
   }
   const headers = new Map<string, string | string[]>(
-    Object.entries({ 'User-Agent': `${client.constructor.name}/JS ${VERSION}`, ...authHeaders }).map(
-      ([name, value]) => [name.toLowerCase(), value],
-    ),
+    Object.entries({
+      'User-Agent': `${client.constructor.name}/JS ${VERSION}`,
+      ...getPlatformHeaders(),
+      ...authHeaders,
+    }).map(([name, value]) => [name.toLowerCase(), value]),
   );
   for (const [name, value] of Object.entries(options?.headers ?? {})) {
     const normalizedName = name.toLowerCase();

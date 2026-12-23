@@ -19,6 +19,14 @@ import * as EventsAPI from './events';
 import { EventCreateParams, EventStreamParams, Events } from './events';
 import * as ItemsAPI from './items';
 import { ItemListParams, Items } from './items';
+import * as OutcomeEvaluationsAPI from './outcome-evaluations';
+import {
+  OutcomeEvaluation,
+  OutcomeEvaluationListParams,
+  OutcomeEvaluationRetrieveParams,
+  OutcomeEvaluations,
+  OutcomeEvaluationsPage,
+} from './outcome-evaluations';
 import * as TracesAPI from './traces';
 import { SessionTrace, SessionTracesPage, TraceListParams, Traces } from './traces';
 import * as SubagentsAPI from './subagents/subagents';
@@ -32,6 +40,11 @@ import { buildHeaders } from '../../../../internal/headers';
 import { RequestOptions } from '../../../../internal/request-options';
 import { path } from '../../../../internal/utils/path';
 import {
+  normalizeRequestOptionsForQuery,
+  type QueryParams,
+  type QueryRequestOptions,
+} from '../../../../internal/query-request-options';
+import {
   AgentSessionStream,
   type AgentSessionStreamParams,
   type AgentToolHandler,
@@ -44,128 +57,11 @@ import {
 import type { AgentOutputFormat } from '../../../../lib/beta/agents/output-format-types';
 import { captureAgentOutput } from '../../../../lib/beta/agents/parse-result';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 function withBodyFinalization<T extends RequestOptions>(
   options: T,
   finalization: { streamFromBody?: true; finalizeMultipart?: true },
 ): T {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
-}
-
-// Recognizable options across SDK runtime versions. Keep this independent of
-// private RequestOptions fields so older handwritten runtimes still compile.
-const normalizeRequestOptionsForQueryKeys = new Set([
-  'method',
-  'path',
-  'query',
-  'body',
-  'headers',
-  'maxRetries',
-  'stream',
-  'timeout',
-  'httpAgent',
-  'fetchOptions',
-  'signal',
-  'idempotencyKey',
-  'defaultBaseURL',
-  '__metadata',
-  '__binaryRequest',
-  '__binaryResponse',
-  '__streamClass',
-  '__streamMode',
-  '__security',
-  '__synthesizeEventData',
-]);
-
-function normalizeRequestOptionsForQuery(
-  value: unknown,
-  queryKeys: ReadonlyArray<string>,
-  options: RequestOptions | undefined,
-):
-  | ({
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    })
-  | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  // Optional never fields can still be explicitly undefined unless consumers
-  // enable exactOptionalPropertyTypes. Snapshot data without invoking getters.
-  const entries = Object.entries(Object.getOwnPropertyDescriptors(value)).filter(
-    ([, descriptor]) => descriptor.enumerable && (!('value' in descriptor) || descriptor.value !== undefined),
-  );
-  const keys = entries.map(([key]) => key);
-  const requestOnly = keys.some(
-    (key) => normalizeRequestOptionsForQueryKeys.has(key) && !queryKeys.includes(key),
-  );
-  if (!requestOnly) return undefined;
-  // Declared query fields, including stream, must use the query argument.
-  // Mixing them with request-only options is ambiguous and could change the return type.
-  if (
-    options !== undefined ||
-    keys.some((key) => !normalizeRequestOptionsForQueryKeys.has(key) || queryKeys.includes(key))
-  ) {
-    throw new TypeError('Query parameters and request options must be passed as separate arguments.');
-  }
-  // The query position must not gain authority to change the request destination
-  // or transport. Those overrides require the explicit request options argument.
-  if (
-    keys.some(
-      (key) => !['headers', 'maxRetries', 'timeout', 'signal', 'idempotencyKey', 'query'].includes(key),
-    )
-  ) {
-    throw new TypeError('Pass transport overrides in the explicit request options argument.');
-  }
-  // Copy only the validated fields. Spreading value would reintroduce undefined
-  // transport overrides, and deleting them would mutate the caller's object.
-  return Object.fromEntries(
-    entries.map(([key, descriptor]) => {
-      if ('value' in descriptor) return [key, descriptor.value];
-      return [key, descriptor.get ? Reflect.apply(descriptor.get, value, []) : undefined];
-    }),
-  ) as {
-    [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-  } & {
-    [
-      K in
-        | 'method'
-        | 'path'
-        | 'body'
-        | 'stream'
-        | 'httpAgent'
-        | 'fetchOptions'
-        | 'defaultBaseURL'
-        | '__metadata'
-        | '__binaryRequest'
-        | '__binaryResponse'
-        | '__streamClass'
-        | '__streamMode'
-        | '__security'
-        | '__synthesizeEventData'
-    ]?: never;
-  };
 }
 
 export class Sessions extends APIResource {
@@ -175,6 +71,9 @@ export class Sessions extends APIResource {
   events: EventsAPI.Events = new EventsAPI.Events(this._client);
   traces: TracesAPI.Traces = new TracesAPI.Traces(this._client);
   turns: TurnsAPI.Turns = new TurnsAPI.Turns(this._client);
+  outcomeEvaluations: OutcomeEvaluationsAPI.OutcomeEvaluations = new OutcomeEvaluationsAPI.OutcomeEvaluations(
+    this._client,
+  );
 
   /**
    * Creates a managed agent session, optionally submits initial input, and returns
@@ -185,7 +84,9 @@ export class Sessions extends APIResource {
    * ```ts
    * const agentSession =
    *   await client.beta.agents.sessions.create({
+   *     agent_id: 'agent_123',
    *     environment: { type: 'none' },
+   *     input: 'Hello',
    *   });
    * ```
    */
@@ -208,7 +109,7 @@ export class Sessions extends APIResource {
     const request = (body: typeof output.body, options?: RequestOptions) =>
       this._client.post<AgentsAPI.AgentSession | Stream<AgentsAPI.AgentSessionEvent>>(
         '/agents/sessions',
-        resolveResourceRequestOptions(options, (options) =>
+        Promise.resolve(options).then<RequestOptions>((options) =>
           withBodyFinalization(
             {
               body,
@@ -249,7 +150,7 @@ export class Sessions extends APIResource {
   retrieve(sessionID: string, options?: RequestOptions): APIPromise<AgentsAPI.AgentSession> {
     return this._client.get(
       path`/agents/sessions/${sessionID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -276,7 +177,7 @@ export class Sessions extends APIResource {
   ): APIPromise<AgentsAPI.AgentSession> {
     return this._client.post(
       path`/agents/sessions/${sessionID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         body,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -299,108 +200,30 @@ export class Sessions extends APIResource {
    * ```
    */
   list(
-    query?:
-      | (SessionListParams &
-          (
-            | {
-                [
-                  K in
-                    | 'method'
-                    | 'path'
-                    | 'query'
-                    | 'body'
-                    | 'headers'
-                    | 'maxRetries'
-                    | 'stream'
-                    | 'timeout'
-                    | 'httpAgent'
-                    | 'fetchOptions'
-                    | 'signal'
-                    | 'idempotencyKey'
-                    | 'defaultBaseURL'
-                    | '__metadata'
-                    | '__binaryRequest'
-                    | '__binaryResponse'
-                    | '__streamClass'
-                    | '__streamMode'
-                    | '__security'
-                    | '__synthesizeEventData'
-                ]?: never;
-              }
-            | null
-            | undefined
-          ))
-      | null
-      | undefined,
+    query?: QueryParams<SessionListParams> | null | undefined,
     options?: RequestOptions,
   ): PagePromise<AgentSessionsPage, AgentsAPI.AgentSession>;
   list(
-    options?: {
-      [K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query']?: RequestOptions[K];
-    } & {
-      [
-        K in
-          | 'method'
-          | 'path'
-          | 'body'
-          | 'stream'
-          | 'httpAgent'
-          | 'fetchOptions'
-          | 'defaultBaseURL'
-          | '__metadata'
-          | '__binaryRequest'
-          | '__binaryResponse'
-          | '__streamClass'
-          | '__streamMode'
-          | '__security'
-          | '__synthesizeEventData'
-      ]?: never;
-    },
+    options?: QueryRequestOptions<SessionListParams>,
   ): PagePromise<AgentSessionsPage, AgentsAPI.AgentSession>;
   list(
-    query:
-      | SessionListParams
-      | ({
-          [
-            K in 'headers' | 'maxRetries' | 'timeout' | 'signal' | 'idempotencyKey' | 'query'
-          ]?: RequestOptions[K];
-        } & {
-          [
-            K in
-              | 'method'
-              | 'path'
-              | 'body'
-              | 'stream'
-              | 'httpAgent'
-              | 'fetchOptions'
-              | 'defaultBaseURL'
-              | '__metadata'
-              | '__binaryRequest'
-              | '__binaryResponse'
-              | '__streamClass'
-              | '__streamMode'
-              | '__security'
-              | '__synthesizeEventData'
-          ]?: never;
-        })
-      | null
-      | undefined = {},
+    query: SessionListParams | QueryRequestOptions | null | undefined = {},
     options?: RequestOptions,
   ): PagePromise<AgentSessionsPage, AgentsAPI.AgentSession> {
-    const normalizeRequestOptionsForQueryOptions = normalizeRequestOptionsForQuery(
+    const normalizedOptions = normalizeRequestOptionsForQuery(
       query,
-      ['after', 'agent_id', 'limit', 'metadata', 'order'],
+      ['after', 'agent_id', 'fleet_id', 'limit', 'metadata', 'order'],
       options,
     );
-    if (normalizeRequestOptionsForQueryOptions !== undefined) {
-      options = normalizeRequestOptionsForQueryOptions;
+    if (normalizedOptions !== undefined) {
+      options = normalizedOptions;
       query = {};
     }
     query = query as SessionListParams | null | undefined;
     return this._client.getAPIList(
       '/agents/sessions',
       CursorPage<AgentsAPI.AgentSession>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
@@ -412,8 +235,9 @@ export class Sessions extends APIResource {
   /**
    * Removes a managed agent session from the public API and returns a deletion
    * confirmation. If backend execution has ended, deletion can cancel a still-open
-   * public turn and abandon unpublished outputs. Running execution must be cancelled
-   * first. Physical cleanup may continue asynchronously. See
+   * public turn and abandon unpublished outputs. Deletion may stop an active turn.
+   * If an active turn prevents deletion, cancel it or wait for it to finish, then
+   * retry. Physical cleanup may continue asynchronously. See
    * [managing sessions](https://developers.openai.com/api/docs/guides/agents-api/sessions/manage).
    *
    * @example
@@ -425,7 +249,7 @@ export class Sessions extends APIResource {
   delete(sessionID: string, options?: RequestOptions): APIPromise<AgentsAPI.AgentSessionDeleted> {
     return this._client.delete(
       path`/agents/sessions/${sessionID}`,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),
         __security: { bearerAuth: true },
@@ -447,21 +271,43 @@ export type SessionCreateParams = SessionCreateParamsNonStreaming | SessionCreat
 
 export interface SessionCreateParamsBase {
   /**
-   * An inline execution environment or a reference to an environment template.
+   * Cyber access program for all turns in this session. Omit to use the model
+   * default.
    */
-  environment: AgentsAPI.EnvironmentParam;
+  access_programs?: SessionCreateParams.AccessPrograms;
 
   /**
-   * Agent configuration. With `agent_id`, supplied fields override the saved agent
-   * for this session. Without `agent_id`, `model` is required.
+   * Pass an inline agent with a model, overrides alongside `agent_id`, or an edited
+   * agent returned by GET. Changes apply only to this session.
    */
   agent?: SessionCreateParams.Agent;
 
   /**
-   * The ID of a saved reusable agent. Omit `agent` to use its configuration
-   * unchanged.
+   * The ID of an agent saved in your project or published by OpenAI. Omit `agent` to
+   * use its settings unchanged.
    */
   agent_id?: string;
+
+  /**
+   * An execution environment or template for this session. Omit to use the agent's
+   * default environment. When overriding that default inline with the same type,
+   * omitted or null fields keep their saved values. Each supplied value replaces the
+   * whole field. Supply at most one of `environment` and
+   * `agent.default_environment`.
+   */
+  environment?: AgentsAPI.EnvironmentParam;
+
+  /**
+   * Initial events may contain a set_outcome command, a message, or both in that
+   * order. Supply a message in either input or events, never both.
+   */
+  events?: Array<AgentsAPI.AgentSessionInputParam> | null;
+
+  /**
+   * Inactivity timeout. Send null to disable expiration. If session expiration is
+   * unavailable, omit this field. Even null is rejected.
+   */
+  expires_after?: AgentsAPI.AgentSessionExpirationParam | null;
 
   /**
    * Initial input to submit when the session is created. A string is shorthand for a
@@ -516,15 +362,45 @@ export interface SessionCreateParamsBase {
 
 export namespace SessionCreateParams {
   /**
-   * Agent configuration. With `agent_id`, supplied fields override the saved agent
-   * for this session. Without `agent_id`, `model` is required.
+   * Cyber access program for all turns in this session. Omit to use the model
+   * default.
+   */
+  export interface AccessPrograms {
+    /**
+     * Selects a cyber access program compatible with the model. Daybreak requires
+     * access to the selected tier. Omit to use the model default.
+     */
+    cyber?: 'standard' | 'daybreak_blue' | 'daybreak_red';
+  }
+
+  /**
+   * Pass an inline agent with a model, overrides alongside `agent_id`, or an edited
+   * agent returned by GET. Changes apply only to this session.
    */
   export interface Agent {
     /**
-     * Context compaction settings. Omit to keep the current settings. A supplied
-     * object replaces the settings; null or an empty object uses blocking compaction.
+     * The ID returned by GET. Include `object` and omit `agent_id` when using this
+     * form.
+     */
+    id?: string;
+
+    /**
+     * Context compaction settings.
      */
     compaction?: Agent.Compaction | null;
+
+    /**
+     * Ignored when passing an agent returned by GET.
+     */
+    created_at?: number;
+
+    /**
+     * Settings for this session. Omit or pass null to use the agent's defaults. With
+     * the same environment type, omitted or null fields keep their saved values. Each
+     * supplied value replaces the whole field, including all packages or all
+     * environment variables. Changing the type replaces the whole environment.
+     */
+    default_environment?: Agent.AgentEnvironmentParamNone | Agent.AgentEnvironmentParamOpenAIHosted | null;
 
     /**
      * Experimental settings to merge by key. Omitted settings keep their current
@@ -539,6 +415,11 @@ export namespace SessionCreateParams {
     instructions?: string | null;
 
     /**
+     * Agent metadata is ignored. Pass session metadata at the top level.
+     */
+    metadata?: { [key: string]: string };
+
+    /**
      * The model to use for the agent. The requested model name is preserved.
      */
     model?: string;
@@ -546,7 +427,17 @@ export namespace SessionCreateParams {
     /**
      * Configuration for creating and coordinating subagents.
      */
-    multi_agent?: AgentsAPI.MultiAgentConfigParam | null;
+    multi_agent?: AgentsAPI.MultiAgentConfigParam | AgentsAPI.MultiAgentConfig | null;
+
+    /**
+     * Ignored when passing an agent returned by GET.
+     */
+    name?: string | null;
+
+    /**
+     * Always `agent` when passing an agent returned by GET.
+     */
+    object?: 'agent';
 
     /**
      * Configuration for model reasoning. Omit to keep the current settings; pass
@@ -577,20 +468,157 @@ export namespace SessionCreateParams {
      * JSON.
      */
     tools?: Array<AgentsAPI.AgentToolParam> | null;
+
+    /**
+     * Ignored when passing an agent returned by GET.
+     */
+    updated_at?: number;
   }
 
   export namespace Agent {
     /**
-     * Context compaction settings. Omit to keep the current settings. A supplied
-     * object replaces the settings; null or an empty object uses blocking compaction.
+     * Context compaction settings.
      */
     export interface Compaction {
       /**
-       * Whether to compact context in the background. Omission or null defaults to
-       * false. Set to true to enable background compaction. Background compaction may
-       * increase token usage.
+       * Accepted for compatibility and ignored. Context compaction is always blocking.
        */
       async?: boolean | null;
+    }
+
+    /**
+     * Run without a sandbox.
+     */
+    export interface AgentEnvironmentParamNone {
+      /**
+       * The type of the object. Always `none`.
+       */
+      type: 'none';
+    }
+
+    /**
+     * Provision a new OpenAI-hosted sandbox for each session.
+     */
+    export interface AgentEnvironmentParamOpenAIHosted {
+      /**
+       * The type of the object. Always `openai_hosted`.
+       */
+      type: 'openai_hosted';
+
+      /**
+       * Directories that contain capabilities exposed to the agent. Defaults to an empty
+       * list.
+       */
+      capability_directories?: Array<string> | null;
+
+      /**
+       * The container size. Omit or pass null to inherit the saved size or use the
+       * project default.
+       */
+      container_size?: 'small' | 'medium' | 'large' | null;
+
+      /**
+       * Desktop provisioning. Omission or null inherits the template setting, or
+       * defaults to disabled.
+       */
+      desktop?: AgentEnvironmentParamOpenAIHosted.Desktop | null;
+
+      /**
+       * Environment variables made available to the agent.
+       */
+      env?: { [key: string]: string } | null;
+
+      /**
+       * Files available before the agent starts. Defaults to an empty list.
+       */
+      files?: Array<AgentsAPI.HostedEnvironmentFileParam> | null;
+
+      /**
+       * Network access policy for the environment. If omitted, the API version
+       * determines whether network access is enabled or disabled.
+       */
+      network?: AgentEnvironmentParamOpenAIHosted.Network | null;
+
+      /**
+       * Packages to install in the environment. Defaults to empty package lists.
+       */
+      packages?: AgentEnvironmentParamOpenAIHosted.Packages | null;
+
+      /**
+       * Plugins provided as inline ZIP archives. Defaults to an empty list.
+       */
+      plugins?: Array<AgentsAPI.HostedPluginParam> | null;
+
+      /**
+       * Ordered, confidential setup commands. Command bodies are never returned.
+       */
+      setup_commands?: Array<AgentsAPI.SetupCommandParam> | null;
+
+      /**
+       * Skills referenced by ID or provided as inline ZIP archives. Defaults to an empty
+       * list.
+       */
+      skills?: Array<AgentsAPI.HostedSkillParam> | null;
+    }
+
+    export namespace AgentEnvironmentParamOpenAIHosted {
+      /**
+       * Desktop provisioning. Omission or null inherits the template setting, or
+       * defaults to disabled.
+       */
+      export interface Desktop {
+        /**
+         * Whether to provision the desktop and its browser proxy.
+         */
+        enabled: boolean;
+      }
+
+      /**
+       * Network access policy for the environment. If omitted, the API version
+       * determines whether network access is enabled or disabled.
+       */
+      export interface Network {
+        /**
+         * The environment's network access mode.
+         *
+         * - `enabled` - Allows unrestricted network access.
+         * - `disabled` - Disables network access.
+         * - `restricted` - Applies the configured domain restrictions.
+         */
+        access: 'enabled' | 'disabled' | 'restricted';
+
+        /**
+         * Domains the environment may access when network access is restricted.
+         */
+        allowed_domains?: Array<string> | null;
+
+        /**
+         * Domains blocked for both executor and browser when access is restricted. A
+         * nonempty list requires `access: restricted` and cannot be combined with nonempty
+         * `allowed_domains`. Wildcard domains are not supported.
+         */
+        blocked_domains?: Array<string> | null;
+      }
+
+      /**
+       * Packages to install in the environment. Defaults to empty package lists.
+       */
+      export interface Packages {
+        /**
+         * npm packages to install globally. Defaults to an empty list.
+         */
+        npm?: Array<string> | null;
+
+        /**
+         * Python packages to install. Defaults to an empty list.
+         */
+        python?: Array<string> | null;
+
+        /**
+         * System packages to install. Defaults to an empty list.
+         */
+        system?: Array<string> | null;
+      }
     }
 
     /**
@@ -659,9 +687,20 @@ export interface SessionCreateParamsStreaming extends SessionCreateParamsBase {
 
 export interface SessionUpdateParams {
   /**
+   * Cyber program for subsequent turns. Send null to restore the model default.
+   */
+  access_programs?: SessionUpdateParams.AccessPrograms | null;
+
+  /**
    * Agent settings to update on this session. Omitted fields stay unchanged.
    */
   agent?: SessionUpdateParams.Agent;
+
+  /**
+   * Inactivity timeout. Send null to disable expiration. If session expiration is
+   * unavailable, omit this field. Even null is rejected.
+   */
+  expires_after?: AgentsAPI.AgentSessionExpirationParam | null;
 
   /**
    * Replaces all metadata. Omit to leave unchanged, or pass null or {} to clear it.
@@ -700,6 +739,17 @@ export interface SessionUpdateParams {
 }
 
 export namespace SessionUpdateParams {
+  /**
+   * Cyber program for subsequent turns. Send null to restore the model default.
+   */
+  export interface AccessPrograms {
+    /**
+     * Cyber access program for subsequent turns. Omit to keep the current selection or
+     * send null to restore the model default.
+     */
+    cyber?: 'standard' | 'daybreak_blue' | 'daybreak_red' | null;
+  }
+
   /**
    * Agent settings to update on this session. Omitted fields stay unchanged.
    */
@@ -742,7 +792,7 @@ export namespace SessionUpdateParams {
       /**
        * Omit to keep the current effort. Null selects the model's default effort.
        */
-      effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
+      effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'persistent' | null;
     }
   }
 
@@ -777,6 +827,11 @@ export interface SessionListParams extends CursorPageParams {
   agent_id?: string;
 
   /**
+   * Filter by authenticated fleet membership, including finalizers.
+   */
+  fleet_id?: string;
+
+  /**
    * Exact string matches supplied as `metadata[key]=value`. All supplied pairs must
    * match. Up to 16 pairs, with keys from 1 to 64 characters and values up to 512
    * characters. New sessions and metadata updates may take time to appear in
@@ -807,6 +862,7 @@ Sessions.Items = Items;
 Sessions.Events = Events;
 Sessions.Traces = Traces;
 Sessions.Turns = Turns;
+Sessions.OutcomeEvaluations = OutcomeEvaluations;
 
 export declare namespace Sessions {
   export {
@@ -855,6 +911,14 @@ export declare namespace Sessions {
     type TurnsPage as TurnsPage,
     type TurnRetrieveParams as TurnRetrieveParams,
     type TurnListParams as TurnListParams,
+  };
+
+  export {
+    OutcomeEvaluations as OutcomeEvaluations,
+    type OutcomeEvaluation as OutcomeEvaluation,
+    type OutcomeEvaluationsPage as OutcomeEvaluationsPage,
+    type OutcomeEvaluationRetrieveParams as OutcomeEvaluationRetrieveParams,
+    type OutcomeEvaluationListParams as OutcomeEvaluationListParams,
   };
 }
 

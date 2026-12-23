@@ -12,13 +12,6 @@ import { buildHeaders } from '../../../../../internal/headers';
 import { RequestOptions } from '../../../../../internal/request-options';
 import { path } from '../../../../../internal/utils/path';
 
-function resolveResourceRequestOptions(
-  options: RequestOptions | undefined,
-  buildOptions: (options: RequestOptions | undefined) => RequestOptions | Promise<RequestOptions>,
-): Promise<RequestOptions> {
-  return Promise.resolve(options).then(buildOptions);
-}
-
 export class Items extends APIResource {
   /**
    * Lists items belonging to one root-agent turn, including its interactions with
@@ -45,7 +38,7 @@ export class Items extends APIResource {
     return this._client.getAPIList(
       path`/agents/sessions/${session_id}/turns/${turnID}/items`,
       ConversationCursorPage<AgentsAPI.AgentSessionItem>,
-      resolveResourceRequestOptions(options, (options) => ({
+      Promise.resolve(options).then<RequestOptions>((options) => ({
         query,
         ...options,
         headers: buildHeaders([{ 'OpenAI-Beta': 'agents=v1' }, options?.headers]),

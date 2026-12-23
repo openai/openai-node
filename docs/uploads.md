@@ -26,8 +26,8 @@ console.log(file.id);
 The `purpose` must match the intended API workflow. Available values include
 `fine-tune`, `batch`, `assistants`, `vision`, `user_data`, and `evals`.
 
-For a complete runnable workflow, see the
-[fine-tuning example](../examples/fine-tuning/fine-tuning.ts).
+For a complete workflow that uploads generated audio, see the
+[audio example](../examples/audio/audio.ts).
 
 ## Upload a web File or fetch Response
 
