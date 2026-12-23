@@ -1,5 +1,17 @@
 # Changelog
 
+## [7.82.0](https://github.com/openai/openai-node/compare/v7.81.0...v7.82.0) (2026-12-23)
+
+
+### Features
+
+* **api:** show which project rate limits inherit organization defaults ([#3353](https://github.com/openai/openai-node/issues/3353)) ([11ee62f](https://github.com/openai/openai-node/commit/11ee62fb14620238f8a148a86735f4debc95baf4))
+
+
+### Bug Fixes
+
+* **deps-dev:** bump oxlint from 1.95.0 to 1.97.0 ([#3348](https://github.com/openai/openai-node/issues/3348)) ([dccd948](https://github.com/openai/openai-node/commit/dccd948d69479a6cac53bf1d81d68d4a182c2574))
+
 ## [7.81.0](https://github.com/openai/openai-node/compare/v7.80.0...v7.81.0) (2026-12-22)
 
 
