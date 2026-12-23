@@ -58,7 +58,6 @@ export {
 export {
   RateLimits,
   type ProjectRateLimit,
-  type ProjectRateLimitSource,
   type RateLimitListRateLimitsParams,
   type RateLimitUpdateRateLimitParams,
   type ProjectRateLimitsPage,
