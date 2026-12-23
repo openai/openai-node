@@ -3,7 +3,7 @@
   "files": {
     "api.md": {
       "mode": "100644",
-      "sha256": "e92516f4102ec5292bbf9c31a9728d9e12a7b0970850c667ffa5208fafc5a6e5"
+      "sha256": "4b76690d59aa2b2d6bfd87dc3d64386487554eab538fdb92faf604b959567def"
     },
     "src/client.ts": {
       "mode": "100644",
@@ -179,7 +179,7 @@
     },
     "src/resources/admin/organization/projects/index.ts": {
       "mode": "100644",
-      "sha256": "db511e3550897ecc759909a46315cb39a1a3a39e31ae316a6e28b0c43359b8af"
+      "sha256": "a373770d6733e9a4a46a9ccd2d3273f884ce18f2772c8c14f7bf2be11de2f4f0"
     },
     "src/resources/admin/organization/projects/model-permissions.ts": {
       "mode": "100644",
@@ -187,11 +187,11 @@
     },
     "src/resources/admin/organization/projects/projects.ts": {
       "mode": "100644",
-      "sha256": "c3b1f5954faa93b79a07e6ce3f0ddefd1d74db0cca0ce279f857878d2f03cc56"
+      "sha256": "c945c7f0af8ff901b5c7621e6b02b3b263469875feec6646f07ddc2a7b3ee91d"
     },
     "src/resources/admin/organization/projects/rate-limits.ts": {
       "mode": "100644",
-      "sha256": "a1de13227787858b877a4ad0b7d1b090e45a26b012194ee2e9aa5c05e3ccc6e9"
+      "sha256": "756d4b43ca6f868afedc732e436859bdee9390179e9e481016fce14edb297e51"
     },
     "src/resources/admin/organization/projects/roles.ts": {
       "mode": "100644",
@@ -1223,7 +1223,7 @@
     },
     "tests/api-resources/admin/organization/projects/rate-limits.test.ts": {
       "mode": "100644",
-      "sha256": "444a0a32ecc8c3c708a4c4736b1db59051579c3c4aadc3642106d3091c0ee05d"
+      "sha256": "b5d5f9e336f3169eb119f7f33d997ab36820313a32a707c0b749e2734734dff8"
     },
     "tests/api-resources/admin/organization/projects/roles.test.ts": {
       "mode": "100644",
