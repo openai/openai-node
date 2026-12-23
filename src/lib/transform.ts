@@ -639,21 +639,22 @@ function isNullable(schema: JSONSchemaDefinition, root: JSONSchema, seenRefs = n
 
   if (
     schema.allOf !== undefined &&
-    (!Array.isArray(schema.allOf) || !schema.allOf.every((variant) => isNullable(variant, root)))
+    (!Array.isArray(schema.allOf) || !schema.allOf.every((variant) => isNullable(variant, root, seenRefs)))
   ) {
     return false;
   }
 
   if (
     schema.anyOf !== undefined &&
-    (!Array.isArray(schema.anyOf) || !schema.anyOf.some((variant) => isNullable(variant, root)))
+    (!Array.isArray(schema.anyOf) || !schema.anyOf.some((variant) => isNullable(variant, root, seenRefs)))
   ) {
     return false;
   }
 
   if (
     schema.oneOf !== undefined &&
-    (!Array.isArray(schema.oneOf) || schema.oneOf.filter((variant) => isNullable(variant, root)).length !== 1)
+    (!Array.isArray(schema.oneOf) ||
+      schema.oneOf.filter((variant) => isNullable(variant, root, seenRefs)).length !== 1)
   ) {
     return false;
   }

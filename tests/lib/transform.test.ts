@@ -999,6 +999,62 @@ describe('toStrictJsonSchema', () => {
       );
     });
 
+    test('preserves a recursive anyOf when a later branch accepts null', () => {
+      const schema: JSONSchema = {
+        type: 'object',
+        $defs: { Node: { anyOf: [{ $ref: '#/$defs/Node' }, { type: 'null' }] } },
+        properties: { next: { $ref: '#/$defs/Node' } },
+      };
+
+      expect(toStrictJsonSchema(schema)).toEqual({
+        ...schema,
+        required: ['next'],
+        additionalProperties: false,
+      });
+    });
+
+    test.each([
+      ['anyOf', 'string'],
+      ['allOf', 'null'],
+    ] as const)('rejects a non-nullable cycle through %s', (keyword, type) => {
+      const schema: JSONSchema = {
+        type: 'object',
+        $defs: {
+          Node: { [keyword]: [{ $ref: '#/$defs/Alias' }, { type }] },
+          Alias: { $ref: '#/$defs/Node' },
+        },
+        properties: { next: { $ref: '#/$defs/Node' } },
+      };
+
+      expect(() => toStrictJsonSchema(schema)).toThrow(
+        'Schema field at `properties/next` uses `.optional()` without `.nullable()`',
+      );
+    });
+
+    test('reports unsupported oneOf after checking a recursive branch', () => {
+      const schema: JSONSchema = {
+        type: 'object',
+        $defs: { Node: { oneOf: [{ $ref: '#/$defs/Node' }, { type: 'null' }] } },
+        properties: { next: { $ref: '#/$defs/Node' } },
+      };
+
+      expect(() => toStrictJsonSchema(schema)).toThrow('uses unsupported keyword `oneOf`');
+    });
+
+    test('counts a shared nullable ref independently in sibling oneOf branches', () => {
+      const schema: JSONSchema = {
+        type: 'object',
+        $defs: { Value: { type: ['string', 'null'] } },
+        properties: {
+          next: { oneOf: [{ $ref: '#/$defs/Value' }, { $ref: '#/$defs/Value' }] },
+        },
+      };
+
+      expect(() => toStrictJsonSchema(schema)).toThrow(
+        'Schema field at `properties/next` uses `.optional()` without `.nullable()`',
+      );
+    });
+
     test('rejects unresolved local refs before returning a strict schema', () => {
       const schema: JSONSchema = {
         type: 'object',
