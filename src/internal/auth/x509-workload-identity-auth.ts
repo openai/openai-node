@@ -735,7 +735,7 @@ export class X509WorkloadIdentityAuth {
     const milliseconds = headers?.get('retry-after-ms');
     let requested = milliseconds ? Number(milliseconds) : undefined;
     const retryAfter = headers?.get('retry-after');
-    if (retryAfter && (requested === undefined || Number.isNaN(requested))) {
+    if (retryAfter && (requested === undefined || !Number.isFinite(requested) || requested < 0)) {
       const seconds = Number(retryAfter);
       requested = Number.isNaN(seconds) ? Date.parse(retryAfter) - Date.now() : seconds * 1000;
     }

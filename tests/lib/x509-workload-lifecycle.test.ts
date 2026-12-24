@@ -171,6 +171,11 @@ describe('X.509 workload credential lifecycle', () => {
     ['default', {}, 1000],
     ['issuer milliseconds', { 'retry-after-ms': '5000' }, 5000],
     ['issuer seconds', { 'retry-after': '5' }, 5000],
+    ['negative milliseconds', { 'retry-after-ms': '-1', 'retry-after': '5' }, 5000],
+    ['infinite milliseconds', { 'retry-after-ms': 'Infinity', 'retry-after': '5' }, 5000],
+    ['negative infinity', { 'retry-after-ms': '-Infinity', 'retry-after': '5' }, 5000],
+    ['overflowing milliseconds', { 'retry-after-ms': '1e309', 'retry-after': '5' }, 5000],
+    ['zero milliseconds', { 'retry-after-ms': '0', 'retry-after': '5' }, 1000],
   ] as const)('honors the %s cooldown after failed proactive refresh', async (_kind, headers, cooldown) => {
     vi.useFakeTimers({ toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout'] });
     let exchanges = 0;
