@@ -883,7 +883,12 @@ class SSEDecoder {
     }
 
     if (!line) {
-      // empty line and we didn't previously encounter any messages
+      // Only raw readers expose event-only blocks. An explicit empty data field
+      // still counts as a field and must reach the JSON parser.
+      if (!this.keepRaw && this.data.length === 0) {
+        this.event = null;
+        return null;
+      }
       if (!this.event && !this.data.length) {
         return null;
       }

@@ -153,6 +153,43 @@ describe('Stream.fromSSEResponse', () => {
     await expect(collect(stream)).resolves.toEqual([{ id: 1 }, { id: 2 }]);
   });
 
+  test('skips event-only blocks between Responses events and at EOF', async () => {
+    const wire =
+      'data: {"type":"response.created"}\n\n' +
+      'event: response.output_text.delta\n\n' +
+      'event: response.output_text.delta\ndata: {"type":"response.output_text.delta","delta":"hi"}\n\n' +
+      'data: {"type":"response.completed"}\n\n' +
+      'event: response.completed';
+    const client = new OpenAI({
+      apiKey: 'test-key',
+      fetch: async () => new Response(wire, { headers: { 'content-type': 'text/event-stream' } }),
+    });
+    const stream = await client.responses.create({ model: 'gpt-4o', input: 'hello', stream: true });
+
+    await expect(collect(stream)).resolves.toEqual([
+      { type: 'response.created' },
+      { type: 'response.output_text.delta', delta: 'hi' },
+      { type: 'response.completed' },
+    ]);
+    expect(stream.controller.signal.aborted).toBe(false);
+  });
+
+  test.each(['update', ''])('clears the skipped event name %j before an unnamed block', async (name) => {
+    const bytes = encoder.encode(`event: ${name}\r\n\r\ndata: 42\r\n\r\n`);
+    const response = new Response(ReadableStreamFrom(Array.from(bytes, (byte) => Uint8Array.of(byte))));
+    const stream = Stream.fromSSEResponse(response, new AbortController(), undefined, true, 'events');
+
+    await expect(collect(stream)).resolves.toEqual([{ event: null, data: 42 }]);
+  });
+
+  test.each(['data:', 'data'])('rejects an explicit empty %j field as malformed JSON', async (field) => {
+    const client = new OpenAI({ apiKey: 'test-key', logLevel: 'off' });
+    const response = responseForSSE(`event: update\n${field}\n\n`);
+    const stream = Stream.fromSSEResponse(response, new AbortController(), client);
+
+    await expect(collect(stream)).rejects.toThrow(SyntaxError);
+  });
+
   test.each(['before', 'registration', 'buffered'])('hides data after %s abort', async (stage) => {
     const cancel = vi.fn();
     const body = new ReadableStream<Uint8Array>({
@@ -279,12 +316,15 @@ describe('Stream.fromSSEResponse', () => {
     },
   );
 
-  test('finishes at the completion sentinel without waiting for the response body to close', async () => {
+  test.each([
+    ['a data event', ''],
+    ['an event-only block', 'event: ping\n\n'],
+  ])('finishes at [DONE] after %s while the response body is still open', async (_, beforeDone) => {
     const cancel = vi.fn();
     const body = new ReadableStream<Uint8Array>(
       {
         start(controller) {
-          controller.enqueue(encoder.encode('data: {"id":1}\n\ndata: [DONE]\n\n'));
+          controller.enqueue(encoder.encode(`data: {"id":1}\n\n${beforeDone}data: [DONE]\n\n`));
         },
         pull() {
           throw new Error('Attempted to read past the [DONE] completion sentinel');
