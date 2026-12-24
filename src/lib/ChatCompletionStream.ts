@@ -94,6 +94,9 @@ export interface FunctionToolCallArgumentsDeltaEvent {
   /** The name of the function being called. */
   name: string;
 
+  /** The index of the completion choice containing this tool call. */
+  choice_index: number;
+
   /** The position of this tool call within the assistant message. */
   index: number;
 
@@ -111,6 +114,9 @@ export interface FunctionToolCallArgumentsDeltaEvent {
 export interface FunctionToolCallArgumentsDoneEvent {
   /** The name of the function being called. */
   name: string;
+
+  /** The index of the completion choice containing this tool call. */
+  choice_index: number;
 
   /** The position of this tool call within the assistant message. */
   index: number;
@@ -1408,7 +1414,8 @@ export class ChatCompletionStream<ParsedT = null>
 
     for (const choice of chunk.choices) {
       const capturedChoice = capturedChoiceFrames.get(choice);
-      const choiceSnapshot = completion.choices[capturedChoice?.index ?? choice.index]!;
+      const choiceIndex = capturedChoice?.index ?? choice.index;
+      const choiceSnapshot = completion.choices[choiceIndex]!;
       const capturedToolCalls = capturedChoice?.tool_calls ?? [];
       const { delta } = choice;
       const structuredResponse = isParseableResponseFormat(this.#params?.response_format);
@@ -1464,7 +1471,7 @@ export class ChatCompletionStream<ParsedT = null>
       // Preserve the switch notification before the next call when this frame has no more
       // deltas for the previous index. Interleaved calls can resume in a later frame.
       if (last && previous != null && !capturedToolCalls.some((call) => call.index === previous)) {
-        this.#emitToolCallDoneEvent(choiceSnapshot, previous);
+        this.#emitToolCallDoneEvent(choiceSnapshot, choiceIndex, previous);
       }
 
       for (const toolCallDelta of capturedToolCalls) {
@@ -1491,6 +1498,7 @@ export class ChatCompletionStream<ParsedT = null>
           }
           this._emit('tool_calls.function.arguments.delta', {
             name: toolCallSnapshot.function.name,
+            choice_index: choiceIndex,
             index: toolCallDelta.index,
             arguments: argumentsSnapshot,
             parsed_arguments: toolCallSnapshot.function.parsed_arguments,
@@ -1510,13 +1518,13 @@ export class ChatCompletionStream<ParsedT = null>
           ? this.#validateStructuredSnapshots(completion).get(choiceSnapshot)
           : undefined;
         for (const index of state.pending_tool_calls) {
-          this.#emitToolCallDoneEvent(choiceSnapshot, index, validated?.toolCalls.get(index));
+          this.#emitToolCallDoneEvent(choiceSnapshot, choiceIndex, index, validated?.toolCalls.get(index));
         }
       } else if (last) {
         state.current_tool_call_index = last.index;
         for (const { index } of capturedToolCalls) {
           if (index !== last.index) {
-            this.#emitToolCallDoneEvent(choiceSnapshot, index);
+            this.#emitToolCallDoneEvent(choiceSnapshot, choiceIndex, index);
           }
         }
       }
@@ -1525,6 +1533,7 @@ export class ChatCompletionStream<ParsedT = null>
 
   #emitToolCallDoneEvent(
     choiceSnapshot: ChatCompletionSnapshot.Choice,
+    choiceIndex: number,
     toolCallIndex: number,
     validated?: ValidatedToolCallSnapshot,
   ) {
@@ -1577,6 +1586,7 @@ export class ChatCompletionStream<ParsedT = null>
     state.pending_tool_calls.delete(toolCallIndex);
     this._emit('tool_calls.function.arguments.done', {
       name: args.name,
+      choice_index: choiceIndex,
       index: toolCallIndex,
       arguments: args.arguments,
       parsed_arguments: parsedArguments,
