@@ -361,10 +361,16 @@ The event fired when the refusal content is complete. The `props` object contain
 
 #### `.on('tool_calls.function.arguments.delta', (props: FunctionToolCallArgumentsDeltaEvent) => ...)`
 
-The event fired when a chunk contains part of a function tool call's arguments. The `props` object contains:
+The stream emits this event when a chunk contains part of a function tool call's arguments.
+When requesting multiple choices (`n > 1`), each choice can have a tool call at index `0`.
+Within each completion, use the pair `(choice_index, index)` to match argument deltas
+and done events for the same call.
+
+The `props` object contains the following fields.
 
 - `name`: The name of the function being called
-- `index`: The index of the tool call
+- `choice_index`: The index of the completion choice, `0` for a single choice
+- `index`: The index of the tool call within that choice
 - `arguments`: The accumulated raw JSON string of arguments
 - `parsed_arguments`: The partially parsed arguments object
 - `arguments_delta`: The new JSON string fragment received in this chunk
@@ -375,13 +381,14 @@ The stream emits this event after delivering the corresponding argument deltas.
 Strict tools and tools with automatic parsers wait until the choice finishes.
 For other tools, switching to another call can trigger an earlier event. If calls
 are interleaved, that event can contain partial JSON. Further arguments for the
-same index can trigger another event. To get the complete set of calls, await
+same `(choice_index, index)` pair can trigger another event. To get the complete set of calls, await
 `stream.finalChatCompletion()` and read each choice's `message.tool_calls`.
 
 The `props` object contains the following fields.
 
 - `name`: The name of the function being called
-- `index`: The index of the tool call
+- `choice_index`: The index of the completion choice, `0` for a single choice
+- `index`: The index of the tool call within that choice
 - `arguments`: The raw JSON string received for this call so far
 - `parsed_arguments`: The parsed arguments for strict or automatically parsed tools, otherwise `null`
 

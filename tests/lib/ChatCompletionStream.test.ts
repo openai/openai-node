@@ -54,13 +54,14 @@ function contentChunks(...contents: string[]): OpenAI.Chat.ChatCompletionChunk[]
 function customToolChunk(
   delta: OpenAI.Chat.ChatCompletionChunk.Choice.Delta,
   finishReason: OpenAI.Chat.ChatCompletionChunk.Choice['finish_reason'] = null,
+  choiceIndex = 0,
 ): OpenAI.Chat.ChatCompletionChunk {
   return {
     id: 'chatcmpl-custom-tools',
     object: 'chat.completion.chunk',
     created: 1,
     model: 'gpt-5.5',
-    choices: [{ index: 0, delta, finish_reason: finishReason, logprobs: null }],
+    choices: [{ index: choiceIndex, delta, finish_reason: finishReason, logprobs: null }],
   };
 }
 
@@ -1375,12 +1376,7 @@ describe('.stream()', () => {
     const customInputDeltas: string[] = [];
     const customInputSnapshots: string[] = [];
     const functionArgumentDeltas: { index: number; arguments: string; arguments_delta: string }[] = [];
-    const functionArgumentDone: {
-      index: number;
-      name: string;
-      arguments: string;
-      parsed_arguments: unknown;
-    }[] = [];
+    const functionArgumentDone: FunctionToolCallArgumentsDoneEvent[] = [];
 
     stream.on('chunk', (chunk, snapshot) => {
       for (const delta of chunk.choices[0]?.delta.tool_calls ?? []) {
@@ -1417,6 +1413,7 @@ describe('.stream()', () => {
     ]);
     expect(functionArgumentDone).toEqual([
       {
+        choice_index: 0,
         index: 1,
         name: 'get_weather',
         arguments: '{"city":"SF"}',
@@ -1497,7 +1494,10 @@ describe('.stream()', () => {
         arguments: '{"city":"SF"}',
         parsed_arguments: { city: 'SF' },
       };
-      expect(done).toEqual([expected, expected]);
+      expect(done).toEqual([
+        { ...expected, choice_index: 0 },
+        { ...expected, choice_index: 1 },
+      ]);
       expect(fetch).toHaveBeenCalledTimes(1);
       expect(completion.choices).toHaveLength(2);
       for (const choice of completion.choices) {
@@ -1520,6 +1520,56 @@ describe('.stream()', () => {
       }
     },
   );
+
+  it.each([false, true])('identifies the choice when tool indices overlap (strict=%s)', async (strict) => {
+    const chunks = [1, 0].map((choiceIndex) =>
+      customToolChunk(
+        {
+          role: 'assistant',
+          tool_calls: [
+            {
+              index: 0,
+              id: `call_${choiceIndex}`,
+              type: 'function',
+              function: { name: 'lookup', arguments: '{"x":' },
+            },
+          ],
+        },
+        null,
+        choiceIndex,
+      ),
+    );
+    // Reverse the fragment order, then finish choice 1 before choice 0.
+    chunks.push(
+      customToolChunk({ tool_calls: [{ index: 0, function: { arguments: '0}' } }] }, null, 0),
+      customToolChunk({ tool_calls: [{ index: 0, function: { arguments: '1}' } }] }, 'tool_calls', 1),
+      customToolChunk({}, 'tool_calls', 0),
+    );
+    const client = streamingClient(false, async () => responseWithAnnotations(chunks, 0));
+    const stream = client.chat.completions.stream({
+      model: 'gpt-test',
+      messages: [{ role: 'user', content: 'Look up an item' }],
+      n: 2,
+      tools: [{ type: 'function', function: { name: 'lookup', strict, parameters: {} } }],
+    });
+    const events: { choice_index: number; index: number; delta?: string; done?: string }[] = [];
+    stream.on('tool_calls.function.arguments.delta', ({ choice_index, index, arguments_delta }) =>
+      events.push({ choice_index, index, delta: arguments_delta }),
+    );
+    stream.on('tool_calls.function.arguments.done', ({ choice_index, index, arguments: args }) =>
+      events.push({ choice_index, index, done: args }),
+    );
+
+    await stream.finalChatCompletion();
+    expect(events).toEqual([
+      { choice_index: 1, index: 0, delta: '{"x":' },
+      { choice_index: 0, index: 0, delta: '{"x":' },
+      { choice_index: 0, index: 0, delta: '0}' },
+      { choice_index: 1, index: 0, delta: '1}' },
+      { choice_index: 1, index: 0, done: '{"x":1}' },
+      { choice_index: 0, index: 0, done: '{"x":0}' },
+    ]);
+  });
 
   it.each(
     [
@@ -1627,6 +1677,7 @@ describe('.stream()', () => {
       expect(done).toHaveLength(2);
       for (const index of [0, 1]) {
         expect(done).toContainEqual({
+          choice_index: 0,
           index,
           name: 'lookup',
           arguments: '{}',
@@ -1738,7 +1789,7 @@ describe('.stream()', () => {
       runner.on('tool_calls.function.arguments.done', (event) => done.push(event));
 
       const completion = await runner.finalChatCompletion();
-      const expected = { name: 'lookup', index: 0, arguments: '{}', parsed_arguments: null };
+      const expected = { choice_index: 0, name: 'lookup', index: 0, arguments: '{}', parsed_arguments: null };
       expect(done).toEqual([expected, expected]);
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(lookup).toHaveBeenCalledTimes(2);
