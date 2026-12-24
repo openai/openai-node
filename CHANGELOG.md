@@ -1,5 +1,23 @@
 # Changelog
 
+## [7.83.0](https://github.com/openai/openai-node/compare/v7.82.1...v7.83.0) (2026-12-24)
+
+
+### Features
+
+* **node:** support Node.js 26 LTS and announce Node.js 22 EOL for April 30, 2027 ([#3087](https://github.com/openai/openai-node/issues/3087)) ([fd89a26](https://github.com/openai/openai-node/commit/fd89a2639f2ebbf789b7ffc82dd7e91e148e3365))
+* **streaming:** include the choice index in chat tool argument events ([#3363](https://github.com/openai/openai-node/issues/3363)) ([75d5c9d](https://github.com/openai/openai-node/commit/75d5c9d3d240e3480be6fdd25d56401489d1e3e0))
+
+
+### Bug Fixes
+
+* **auth:** honor Retry-After for invalid X.509 refresh delays ([#3366](https://github.com/openai/openai-node/issues/3366)) ([cfaf336](https://github.com/openai/openai-node/commit/cfaf336ad1288a2bd5f656a32d595926f117fa05))
+* **deps-dev:** bump ultracite from 8.2.1 to 8.3.2 ([#3345](https://github.com/openai/openai-node/issues/3345)) ([4ca16e6](https://github.com/openai/openai-node/commit/4ca16e61bb4a24b291c30b762b9ac6aba02bbdc9))
+* **deps-dev:** check TypeScript 7.0.2 alongside 6.0.3 ([#3346](https://github.com/openai/openai-node/issues/3346)) ([79577b8](https://github.com/openai/openai-node/commit/79577b85875523abc2e9f7d01a013f385da47820))
+* **helpers:** preserve cycle detection across JSON Schema composition ([#3357](https://github.com/openai/openai-node/issues/3357)) ([1a5c45e](https://github.com/openai/openai-node/commit/1a5c45e75ee62315f27d6fe7408693f23a125ff2))
+* **streaming:** finalize chat tool arguments after their deltas ([#3359](https://github.com/openai/openai-node/issues/3359)) ([4b6707f](https://github.com/openai/openai-node/commit/4b6707f19927faf0cb2f6c4bc64318adf5f5b5b7))
+* **streaming:** skip SSE blocks without data in parsed streams ([#3360](https://github.com/openai/openai-node/issues/3360)) ([2b61b47](https://github.com/openai/openai-node/commit/2b61b4775a806a17e69bd8787d2b389454a5cfeb))
+
 ## [7.82.1](https://github.com/openai/openai-node/compare/v7.82.0...v7.82.1) (2026-12-23)
 
 
