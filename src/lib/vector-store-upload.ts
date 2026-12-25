@@ -32,7 +32,6 @@ export async function uploadAndPollVectorStoreFileBatch(
   if (concurrencyLimit === 0) {
     throw new RangeError('maxConcurrency must be greater than 0');
   }
-  const fileIterator = files.values();
   const allFileIds = [...fileIds];
 
   // This code is based on this design. The libraries don't accommodate our environment limits.
@@ -48,6 +47,8 @@ export async function uploadAndPollVectorStoreFileBatch(
   // Assigning length preserves native validation of invalid concurrency values.
   const workers: Promise<void>[] = [];
   workers.length = concurrencyLimit;
+  // Keep the files selected at submission even if the caller reuses the array between uploads.
+  const fileIterator = [...files.values()].values();
   for (let index = 0; index < workers.length; index += 1) {
     workers[index] = processFiles(fileIterator);
   }

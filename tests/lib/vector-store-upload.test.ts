@@ -193,6 +193,39 @@ describe('vector-store batch upload orchestration', () => {
     expect(createAndPoll.mock.calls[0]?.[2]).toBe(options);
   });
 
+  test('keeps the original batch when the caller reuses its file list during upload', async () => {
+    const sent: string[] = [];
+    let batch: unknown;
+    const client = new OpenAI({
+      apiKey: 'test-key',
+      baseURL: 'https://example.com/v1/',
+      maxRetries: 0,
+      fetch: async (url, init) => {
+        const request = new Request(url, init);
+        if (new URL(request.url).pathname === '/v1/files') {
+          const form = await request.formData();
+          const file = form.get('file');
+          if (!(file instanceof File)) {
+            throw new Error('Missing upload');
+          }
+          sent.push(file.name);
+          return Response.json({ id: file.name });
+        }
+        if (request.method === 'POST') {
+          batch = await request.json();
+        }
+        return Response.json(completed);
+      },
+    });
+    const files = createFiles(2);
+    const result = client.vectorStores.fileBatches.uploadAndPoll('vs_123', { files }, { maxConcurrency: 1 });
+    files.splice(1, 1, new File(['later'], 'later.txt'));
+
+    await expect(result).resolves.toEqual(completed);
+    expect(sent).toEqual(['0.txt', '1.txt']);
+    expect(batch).toEqual({ file_ids: ['0.txt', '1.txt'] });
+  });
+
   test('waits for every worker and retains private errors in worker order', async () => {
     const client = createClient();
     const first = createControlledUpload('first');
