@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-import OpenAI from 'openai';
+import OpenAI, { APIUserAbortError } from 'openai';
 import type { Fetch } from 'openai/internal/builtin-types';
 import type { Uploadable } from 'openai/uploads';
 import type { VectorStoreFileBatch } from 'openai/resources/vector-stores/file-batches';
@@ -224,6 +224,37 @@ describe('vector-store batch upload orchestration', () => {
     await expect(result).resolves.toEqual(completed);
     expect(sent).toEqual(['0.txt', '1.txt']);
     expect(batch).toEqual({ file_ids: ['0.txt', '1.txt'] });
+  });
+
+  test.each([true, false])('keeps lazy upload errors private (pre-aborted: %s)', async (aborted) => {
+    const controller = new AbortController();
+    if (aborted) {
+      controller.abort();
+    }
+    const files = createFiles(2);
+    const privateError = new Error('private file error');
+    const read = vi.fn(() => {
+      throw privateError;
+    });
+    Object.defineProperty(files, 1, { get: read });
+    const fetch = vi.fn<Fetch>(async () => Response.json({ id: 'first' }));
+    const client = new OpenAI({ apiKey: 'test-key', baseURL: 'https://example.com/v1/', fetch });
+
+    const result = client.vectorStores.fileBatches.uploadAndPoll(
+      'vs_123',
+      { files },
+      { maxConcurrency: 1, signal: controller.signal },
+    );
+    const failure = await result.catch((error: unknown) => error);
+    expect(failure).toMatchObject({
+      message: '1 promise(s) failed',
+      rejections: [aborted ? expect.any(APIUserAbortError) : privateError],
+    });
+    expect(Object.getOwnPropertyDescriptor(failure, 'rejections')?.enumerable).toBe(false);
+    expect(read).toHaveBeenCalledTimes(aborted ? 0 : 1);
+    expect(fetch.mock.calls.filter(([url]) => String(url).startsWith('https:'))).toHaveLength(
+      aborted ? 0 : 1,
+    );
   });
 
   test('waits for every worker and retains private errors in worker order', async () => {

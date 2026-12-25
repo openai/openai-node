@@ -1,10 +1,31 @@
 import type { OpenAI } from '../client';
 import type { RequestOptions } from '../internal/request-options';
+import { hasOwn } from '../internal/utils/values';
 import type { FileBatches, VectorStoreFileBatch } from '../resources/vector-stores/file-batches';
 import type { Uploadable } from '../uploads';
 import { allSettledWithThrow } from './Util';
 
 type UploadOptions = RequestOptions & { pollIntervalMs?: number; maxConcurrency?: number };
+
+// Keep the submitted file references, but leave lazy inputs to the upload workers.
+// Reading a getter here could open a stream after cancellation or expose its error.
+function batchFiles(files: Uploadable[]): Uploadable[] {
+  try {
+    if (Object.getPrototypeOf(files) !== Array.prototype || hasOwn(files, 'values')) {
+      return files;
+    }
+    for (let index = 0; index < files.length; index += 1) {
+      const entry = Object.getOwnPropertyDescriptor(files, index);
+      if (!entry || !hasOwn(entry, 'value')) {
+        return files;
+      }
+    }
+    return [...files.values()];
+  } catch {
+    // A proxy can reject property inspection. Preserve its normal iteration behavior.
+    return files;
+  }
+}
 
 /**
  * Uploads files with a shared iterator, then creates and polls the batch. Every
@@ -47,8 +68,7 @@ export async function uploadAndPollVectorStoreFileBatch(
   // Assigning length preserves native validation of invalid concurrency values.
   const workers: Promise<void>[] = [];
   workers.length = concurrencyLimit;
-  // Keep the files selected at submission even if the caller reuses the array between uploads.
-  const fileIterator = [...files.values()].values();
+  const fileIterator = batchFiles(files).values();
   for (let index = 0; index < workers.length; index += 1) {
     workers[index] = processFiles(fileIterator);
   }
