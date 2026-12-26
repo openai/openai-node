@@ -12,7 +12,21 @@ type UploadOptions = RequestOptions & { pollIntervalMs?: number; maxConcurrency?
 // Reading a getter here could open a stream after cancellation or expose its error.
 function batchFiles(files: Uploadable[], signal: UploadOptions['signal']): Uploadable[] {
   try {
-    if (signal?.aborted || Object.getPrototypeOf(files) !== Array.prototype || hasOwn(files, 'values')) {
+    if (signal?.aborted || !Array.isArray(files) || hasOwn(files, 'values')) {
+      return files;
+    }
+    // Each realm has its own Array.prototype. It is itself an array, with
+    // values and Symbol.iterator pointing to the same built-in function.
+    const prototype: unknown = Object.getPrototypeOf(files);
+    if (!Array.isArray(prototype)) {
+      return files;
+    }
+    const values = Object.getOwnPropertyDescriptor(prototype, 'values');
+    if (
+      !values ||
+      !hasOwn(values, 'value') ||
+      values.value !== Object.getOwnPropertyDescriptor(prototype, Symbol.iterator)?.value
+    ) {
       return files;
     }
     for (let index = 0; index < files.length; index += 1) {

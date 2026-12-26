@@ -195,10 +195,7 @@ describe('vector-store batch upload orchestration', () => {
     expect(createAndPoll.mock.calls[0]?.[2]).toBe(options);
   });
 
-  test.each([
-    { local: true, next: '1.txt' },
-    { local: false, next: 'later.txt' },
-  ])('snapshots only same-realm file lists (local: $local)', async ({ local, next }) => {
+  test.each(['local', 'other'])('snapshots file lists from the %s realm', async (realm) => {
     const sent: string[] = [];
     let batch: unknown;
     const client = new OpenAI({
@@ -223,7 +220,7 @@ describe('vector-store batch upload orchestration', () => {
       },
     });
     const source = createFiles(2);
-    const files: unknown = local ? source : runInNewContext('[...source]', { source });
+    const files: unknown = realm === 'local' ? source : runInNewContext('[...source]', { source });
     if (!Array.isArray(files)) {
       throw new Error('Expected an array');
     }
@@ -231,8 +228,31 @@ describe('vector-store batch upload orchestration', () => {
     files.splice(1, 1, new File(['later'], 'later.txt'));
 
     await expect(result).resolves.toEqual(completed);
-    expect(sent).toEqual(['0.txt', next]);
-    expect(batch).toEqual({ file_ids: ['0.txt', next] });
+    expect(sent).toEqual(['0.txt', '1.txt']);
+    expect(batch).toEqual({ file_ids: ['0.txt', '1.txt'] });
+  });
+
+  test('leaves an overridden values method in another realm lazy', async () => {
+    const client = createClient();
+    const first = createControlledUpload('first');
+    const second = createControlledUpload('second');
+    const readSecond = vi.fn(() => second.file);
+    const files: unknown = runInNewContext(
+      'Array.prototype.values = function* () { yield this[0]; yield readSecond(); }; [file]',
+      { file: first.file, readSecond },
+    );
+    if (!Array.isArray(files)) {
+      throw new Error('Expected an array');
+    }
+    mockControlledUploads(client, [first, second]);
+    vi.spyOn(client.vectorStores.fileBatches, 'createAndPoll').mockResolvedValue(completed);
+
+    const result = client.vectorStores.fileBatches.uploadAndPoll('vs_123', { files }, { maxConcurrency: 1 });
+    expect(readSecond).not.toHaveBeenCalled();
+    first.resolve({ id: 'first' });
+    second.resolve({ id: 'second' });
+    await expect(result).resolves.toBe(completed);
+    expect(readSecond).toHaveBeenCalledOnce();
   });
 
   test.each([
