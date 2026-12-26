@@ -156,12 +156,13 @@ export async function toFile(
     return makeFile(await getBytes(blob), name, responseOptions);
   }
 
-  const parts = await getBytes(value);
+  const typeSources: BlobPart[] = [];
+  const parts = await getBytes(value, typeSources);
 
   name ??= getName(value);
 
   if (options?.type === undefined) {
-    const typedPart = parts.find(
+    const typedPart = typeSources.find(
       (part): part is Blob => typeof part === 'object' && 'type' in part && !!part.type,
     );
     if (typedPart) {
@@ -172,21 +173,28 @@ export async function toFile(
   return makeFile(parts, name, options);
 }
 
-async function getBytes(value: BlobLikePart | AsyncIterable<BlobLikePart>): Promise<BlobPart[]> {
+async function getBytes(
+  value: BlobLikePart | AsyncIterable<BlobLikePart>,
+  typeSources?: BlobPart[],
+  fromStream = false,
+): Promise<BlobPart[]> {
   const parts: BlobPart[] = [];
-  if (
-    typeof value === 'string' ||
-    ArrayBuffer.isView(value) || // includes Uint8Array, Buffer, etc.
-    isArrayBuffer(value)
-  ) {
+  if (typeof value === 'string') {
     parts.push(value);
+  } else if (ArrayBuffer.isView(value) || isArrayBuffer(value)) {
+    // Keep MIME inference on the original input, including typed chunks with a custom type.
+    if (typeSources && 'type' in value) {
+      typeSources.push(value);
+    }
+    // A producer can refill its buffer on the next read. A native File snapshots just this range.
+    parts.push(fromStream ? makeFile([value], '') : value);
   } else if (isBlobLike(value)) {
-    parts.push(value instanceof Blob ? value : new Blob([await value.arrayBuffer()], { type: value.type }));
-  } else if (
-    isAsyncIterable(value) // includes Readable, ReadableStream, etc.
-  ) {
+    const blob = value instanceof Blob ? value : new Blob([await value.arrayBuffer()], { type: value.type });
+    parts.push(blob);
+    typeSources?.push(blob);
+  } else if (isAsyncIterable(value)) {
     for await (const chunk of value) {
-      parts.push(...(await getBytes(chunk)));
+      parts.push(...(await getBytes(chunk, typeSources, true)));
     }
   } else {
     const constructor = value?.constructor?.name;

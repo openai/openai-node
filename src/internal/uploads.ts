@@ -637,9 +637,10 @@ async function* iterateBytes(value: unknown): AsyncGenerator<Uint8Array> {
   if (typeof value === 'string') {
     yield encodeUTF8(value);
   } else if (ArrayBuffer.isView(value)) {
-    yield new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+    // The producer can reuse this range while the transport still holds the previous chunk.
+    yield new Uint8Array(value.buffer, value.byteOffset, value.byteLength).slice();
   } else if (isArrayBuffer(value)) {
-    yield new Uint8Array(value);
+    yield new Uint8Array(value).slice();
   } else if (value instanceof Response) {
     yield* iterateBytes(value.body || (await value.blob()));
   } else if (value instanceof Blob) {
