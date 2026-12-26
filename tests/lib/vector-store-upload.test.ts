@@ -1,7 +1,9 @@
+import { runInNewContext } from 'node:vm';
 import { vi } from 'vitest';
 
 import OpenAI, { APIUserAbortError } from 'openai';
 import type { Fetch } from 'openai/internal/builtin-types';
+import { hasOwn } from 'openai/internal/utils/values';
 import type { Uploadable } from 'openai/uploads';
 import type { VectorStoreFileBatch } from 'openai/resources/vector-stores/file-batches';
 
@@ -193,7 +195,10 @@ describe('vector-store batch upload orchestration', () => {
     expect(createAndPoll.mock.calls[0]?.[2]).toBe(options);
   });
 
-  test('keeps the original batch when the caller reuses its file list during upload', async () => {
+  test.each([
+    { local: true, next: '1.txt' },
+    { local: false, next: 'later.txt' },
+  ])('snapshots only same-realm file lists (local: $local)', async ({ local, next }) => {
     const sent: string[] = [];
     let batch: unknown;
     const client = new OpenAI({
@@ -217,13 +222,41 @@ describe('vector-store batch upload orchestration', () => {
         return Response.json(completed);
       },
     });
-    const files = createFiles(2);
+    const source = createFiles(2);
+    const files: unknown = local ? source : runInNewContext('[...source]', { source });
+    if (!Array.isArray(files)) {
+      throw new Error('Expected an array');
+    }
     const result = client.vectorStores.fileBatches.uploadAndPoll('vs_123', { files }, { maxConcurrency: 1 });
     files.splice(1, 1, new File(['later'], 'later.txt'));
 
     await expect(result).resolves.toEqual(completed);
-    expect(sent).toEqual(['0.txt', '1.txt']);
-    expect(batch).toEqual({ file_ids: ['0.txt', '1.txt'] });
+    expect(sent).toEqual(['0.txt', next]);
+    expect(batch).toEqual({ file_ids: ['0.txt', next] });
+  });
+
+  test.each(['1', 'values'])('does not retry a failed snapshot read of %s', async (key) => {
+    const failure = new Error('private file error');
+    let reads = 0;
+    const files = new Proxy(createFiles(2), {
+      get(target, property) {
+        if (property === key) {
+          reads += 1;
+          if (reads === 1) {
+            throw failure;
+          }
+        }
+        return property === 'values' || hasOwn(target, property) ? target[property] : undefined;
+      },
+    });
+    const fetch = vi.fn<Fetch>(async () => Response.json(completed));
+    const client = new OpenAI({ apiKey: 'test-key', baseURL: 'https://example.com/v1/', fetch });
+    const result = client.vectorStores.fileBatches.uploadAndPoll('vs_123', { files });
+    const error = await result.catch((error_: unknown) => error_);
+    expect(reads).toBe(1);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(error).toMatchObject({ message: '1 promise(s) failed', rejections: [failure] });
+    expect(Object.getOwnPropertyDescriptor(error, 'rejections')?.enumerable).toBe(false);
   });
 
   test.each([true, false])('keeps lazy upload errors private (pre-aborted: %s)', async (aborted) => {

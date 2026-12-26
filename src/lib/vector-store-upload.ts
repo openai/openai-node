@@ -20,11 +20,12 @@ function batchFiles(files: Uploadable[]): Uploadable[] {
         return files;
       }
     }
-    return [...files.values()];
   } catch {
     // A proxy can reject property inspection. Preserve its normal iteration behavior.
     return files;
   }
+  // Once copying starts, a failed read must stop the batch without retrying.
+  return [...files.values()];
 }
 
 /**
@@ -66,11 +67,16 @@ export async function uploadAndPollVectorStoreFileBatch(
   }
 
   // Assigning length preserves native validation of invalid concurrency values.
-  const workers: Promise<void>[] = [];
+  let workers: Promise<void>[] = [];
   workers.length = concurrencyLimit;
-  const fileIterator = batchFiles(files).values();
-  for (let index = 0; index < workers.length; index += 1) {
-    workers[index] = processFiles(fileIterator);
+  try {
+    const fileIterator = batchFiles(files).values();
+    for (let index = 0; index < workers.length; index += 1) {
+      workers[index] = processFiles(fileIterator);
+    }
+  } catch (error) {
+    // Keep file read failures private just like failures in the upload workers.
+    workers = [Promise.reject(error)];
   }
   await allSettledWithThrow(workers);
 
