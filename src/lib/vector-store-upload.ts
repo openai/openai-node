@@ -1,4 +1,5 @@
 import type { OpenAI } from '../client';
+import { APIUserAbortError } from '../core/error';
 import type { RequestOptions } from '../internal/request-options';
 import { hasOwn } from '../internal/utils/values';
 import type { FileBatches, VectorStoreFileBatch } from '../resources/vector-stores/file-batches';
@@ -9,14 +10,14 @@ type UploadOptions = RequestOptions & { pollIntervalMs?: number; maxConcurrency?
 
 // Keep the submitted file references, but leave lazy inputs to the upload workers.
 // Reading a getter here could open a stream after cancellation or expose its error.
-function batchFiles(files: Uploadable[]): Uploadable[] {
+function batchFiles(files: Uploadable[], signal: UploadOptions['signal']): Uploadable[] {
   try {
-    if (Object.getPrototypeOf(files) !== Array.prototype || hasOwn(files, 'values')) {
+    if (signal?.aborted || Object.getPrototypeOf(files) !== Array.prototype || hasOwn(files, 'values')) {
       return files;
     }
     for (let index = 0; index < files.length; index += 1) {
       const entry = Object.getOwnPropertyDescriptor(files, index);
-      if (!entry || !hasOwn(entry, 'value')) {
+      if (signal?.aborted || !entry || !hasOwn(entry, 'value')) {
         return files;
       }
     }
@@ -25,7 +26,14 @@ function batchFiles(files: Uploadable[]): Uploadable[] {
     return files;
   }
   // Once copying starts, a failed read must stop the batch without retrying.
-  return [...files.values()];
+  const snapshot: Uploadable[] = [];
+  for (const file of files.values()) {
+    if (signal?.aborted) {
+      throw new APIUserAbortError();
+    }
+    snapshot.push(file);
+  }
+  return snapshot;
 }
 
 /**
@@ -70,7 +78,7 @@ export async function uploadAndPollVectorStoreFileBatch(
   let workers: Promise<void>[] = [];
   workers.length = concurrencyLimit;
   try {
-    const fileIterator = batchFiles(files).values();
+    const fileIterator = batchFiles(files, options?.signal).values();
     for (let index = 0; index < workers.length; index += 1) {
       workers[index] = processFiles(fileIterator);
     }

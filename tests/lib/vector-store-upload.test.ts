@@ -235,10 +235,14 @@ describe('vector-store batch upload orchestration', () => {
     expect(batch).toEqual({ file_ids: ['0.txt', next] });
   });
 
-  test.each(['1', 'values'])('does not retry a failed snapshot read of %s', async (key) => {
+  test.each([
+    { key: '1', aborted: false },
+    { key: 'values', aborted: false },
+    { key: '5', aborted: true },
+  ])('avoids retrying failed reads and copying after cancellation ($key)', async ({ key, aborted }) => {
     const failure = new Error('private file error');
     let reads = 0;
-    const files = new Proxy(createFiles(2), {
+    const files = new Proxy(createFiles(6), {
       get(target, property) {
         if (property === key) {
           reads += 1;
@@ -251,11 +255,14 @@ describe('vector-store batch upload orchestration', () => {
     });
     const fetch = vi.fn<Fetch>(async () => Response.json(completed));
     const client = new OpenAI({ apiKey: 'test-key', baseURL: 'https://example.com/v1/', fetch });
-    const result = client.vectorStores.fileBatches.uploadAndPoll('vs_123', { files });
+    const signal = aborted ? AbortSignal.abort() : undefined;
+    const result = client.vectorStores.fileBatches.uploadAndPoll('vs_123', { files }, { signal });
     const error = await result.catch((error_: unknown) => error_);
-    expect(reads).toBe(1);
-    expect(fetch).not.toHaveBeenCalled();
-    expect(error).toMatchObject({ message: '1 promise(s) failed', rejections: [failure] });
+    expect(reads).toBe(aborted ? 0 : 1);
+    // A cancelled worker can still run the local multipart support probe.
+    expect(fetch.mock.calls.filter(([url]) => !aborted || url !== 'data:,')).toHaveLength(0);
+    const rejections = aborted ? Array.from({ length: 5 }, () => expect.any(APIUserAbortError)) : [failure];
+    expect(error).toMatchObject({ message: `${rejections.length} promise(s) failed`, rejections });
     expect(Object.getOwnPropertyDescriptor(error, 'rejections')?.enumerable).toBe(false);
   });
 
