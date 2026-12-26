@@ -63,6 +63,50 @@ async function* multipartAudioBytes() {
 }
 
 describe('request body finalization', () => {
+  test('treats an async iterable image as one file even if it is also an array', async () => {
+    const image = Object.assign([new File(['original'], 'original.png')], {
+      async *[Symbol.asyncIterator]() {
+        yield new TextEncoder().encode('filtered');
+      },
+    });
+    const client = clientFor(
+      vi.fn<typeof globalThis.fetch>(async (input, init) => {
+        const form = await new Request(input, init).formData();
+        const part = form.get('image');
+        expect(part && typeof part !== 'string' && (await part.text())).toBe('filtered');
+        expect(form.has('image[]')).toBe(false);
+        return Response.json({ created: 0, data: [] });
+      }),
+    );
+    await client.images.edit({ image, prompt: 'Use the filtered image' });
+  });
+
+  test('keeps the images selected at the first read when the list changes during upload', async () => {
+    const started = vi.fn();
+    async function* firstImage() {
+      started();
+      yield new TextEncoder().encode('sky');
+      image[1] = new File(['forest'], 'next.png');
+    }
+    const image = [toStreamingFile(firstImage(), 'sky.png'), new File(['draft'], 'draft.png')];
+    const client = clientFor(
+      vi.fn<typeof globalThis.fetch>(async (input, init) => {
+        expect(started).not.toHaveBeenCalled();
+        image[1] = new File(['sea'], 'prepared.png');
+        const form = await new Request(input, init).formData();
+        const parts = form.getAll('image[]');
+        const contents = await Promise.all(
+          parts.map((part) => (typeof part === 'string' ? part : part.text())),
+        );
+        expect(contents).toEqual(['sky', 'sea']);
+        return Response.json({ created: 0, data: [] });
+      }),
+    );
+    await client.images.edit({ image, prompt: 'Combine the two images' });
+    expect(started).toHaveBeenCalledOnce();
+    expect(image[1]?.name).toBe('next.png');
+  });
+
   test('observes immediate image-edit body mutations before normalization', async () => {
     const body = { image: new File(['image'], 'image.png'), prompt: 'old', safety_identifier: null };
     const client = clientFor(

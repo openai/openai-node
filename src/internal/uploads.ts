@@ -495,7 +495,7 @@ const createStreamingFormRequestOptions = (
   ) {
     streamingFormFinalizers.set(body, () => {
       const capturedBody = { ...originalBody };
-      const capturedEntries = iterateFormEntries(capturedBody);
+      const capturedEntries = iteratePreparedFormEntries(capturedBody);
       multipartEntries = preservedFilenames
         ? snapshotPreservedUploadEntries(capturedEntries, preservedFilenames)
         : capturedEntries;
@@ -537,6 +537,37 @@ async function* iterateMultipartBody(
     yield encodeUTF8('\r\n');
   }
   yield encodeUTF8(`--${boundary}--\r\n`);
+}
+
+// A single upload can itself be an array with a stream protocol. Custom iterators
+// and getters also need to run when the encoder reaches them.
+function isPlainImageList(value: unknown): value is unknown[] {
+  if (
+    !Array.isArray(value) ||
+    Object.getPrototypeOf(value) !== Array.prototype ||
+    // Only the indexed elements and length. Leave custom protocols untouched.
+    Reflect.ownKeys(value).length !== value.length + 1 ||
+    isUploadable(value)
+  ) {
+    return false;
+  }
+  for (let index = 0; index < value.length; index += 1) {
+    const item = Object.getOwnPropertyDescriptor(value, index);
+    if (!item || !('value' in item)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function* iteratePreparedFormEntries(body: Record<string, unknown>): Generator<FormEntry> {
+  // Wait for the first read so request hooks can still change the selection.
+  // Keep the same image references while earlier files stream, without reading their bytes.
+  const images: unknown = Object.getOwnPropertyDescriptor(body, 'image')?.value;
+  if (isPlainImageList(images)) {
+    body['image'] = [...images];
+  }
+  yield* iterateFormEntries(body);
 }
 
 function* iterateFormEntries(body: unknown): Generator<FormEntry> {
