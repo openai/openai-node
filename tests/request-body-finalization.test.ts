@@ -63,6 +63,29 @@ async function* multipartAudioBytes() {
 }
 
 describe('request body finalization', () => {
+  test.each(['ownKeys', 'getOwnPropertyDescriptor'])(
+    'streams iterable image lists when a proxy rejects %s',
+    async (trap) => {
+      const image = new Proxy(
+        [toStreamingFile(new Blob(['a']).stream(), 'a.png'), new File(['b'], 'b.png')],
+        {
+          [trap]() {
+            throw new Error('Cannot inspect properties');
+          },
+        },
+      );
+      const client = clientFor(
+        vi.fn<typeof globalThis.fetch>(async (input, init) => {
+          const form = await new Request(input, init).formData();
+          const parts = form.getAll('image[]');
+          expect(parts.map((part) => typeof part !== 'string' && part.name)).toEqual(['a.png', 'b.png']);
+          return Response.json({ created: 0, data: [] });
+        }),
+      );
+      await client.images.edit({ image, prompt: 'Combine the two images' });
+    },
+  );
+
   test('treats an async iterable image as one file even if it is also an array', async () => {
     const image = Object.assign([new File(['original'], 'original.png')], {
       async *[Symbol.asyncIterator]() {

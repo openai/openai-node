@@ -542,22 +542,28 @@ async function* iterateMultipartBody(
 // A single upload can itself be an array with a stream protocol. Custom iterators
 // and getters also need to run when the encoder reaches them.
 function isPlainImageList(value: unknown): value is unknown[] {
-  if (
-    !Array.isArray(value) ||
-    Object.getPrototypeOf(value) !== Array.prototype ||
-    // Only the indexed elements and length. Leave custom protocols untouched.
-    Reflect.ownKeys(value).length !== value.length + 1 ||
-    isUploadable(value)
-  ) {
+  if (!Array.isArray(value)) {
     return false;
   }
-  for (let index = 0; index < value.length; index += 1) {
-    const item = Object.getOwnPropertyDescriptor(value, index);
-    if (!item || !('value' in item)) {
+  try {
+    // Only the indexed elements and length. Leave custom protocols untouched.
+    if (
+      Object.getPrototypeOf(value) !== Array.prototype ||
+      Reflect.ownKeys(value).length !== value.length + 1
+    ) {
       return false;
     }
+    for (let index = 0; index < value.length; index += 1) {
+      const item = Object.getOwnPropertyDescriptor(value, index);
+      if (!item || !('value' in item)) {
+        return false;
+      }
+    }
+  } catch {
+    // A proxy can support iteration without allowing property inspection.
+    return false;
   }
-  return true;
+  return !isUploadable(value);
 }
 
 function* iteratePreparedFormEntries(body: Record<string, unknown>): Generator<FormEntry> {
