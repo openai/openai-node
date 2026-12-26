@@ -125,6 +125,39 @@ describe.each(cases)('$name upload bytes', ({ make, expected }) => {
   );
 });
 
+async function* reusedChunks() {
+  const bytes = new Uint8Array([1, 2]);
+  yield bytes.buffer;
+  bytes.set([3, 4]);
+  yield new DataView(bytes.buffer, 1, 1);
+  bytes.set([5, 6]);
+  yield Object.assign(bytes.subarray(0, 1), { type: 'application/x-bytes' });
+  bytes.fill(0);
+}
+
+test.each(['buffered', 'streamed', 'iterable'] as const)(
+  'preserves reused byte ranges during %s uploads',
+  async (mode) => {
+    const inputs = {
+      buffered: () => toFile(reusedChunks(), 'bytes.bin'),
+      streamed: () => toStreamingFile(reusedChunks(), 'bytes.bin'),
+      iterable: reusedChunks,
+    };
+    const { client, files } = uploadClient();
+    await client.files.create({ file: await inputs[mode](), purpose: 'assistants' });
+
+    expect(files).toHaveLength(1);
+    const [uploaded] = files;
+    if (!uploaded) {
+      throw new Error('The transport did not receive an uploaded file');
+    }
+    if (mode === 'buffered') {
+      expect(uploaded.type).toBe('application/x-bytes');
+    }
+    expect([...new Uint8Array(await uploaded.arrayBuffer())]).toEqual([1, 2, 4, 5]);
+  },
+);
+
 test.each([
   { name: 'a string-tag lookalike', value: { byteLength: 4, [Symbol.toStringTag]: 'ArrayBuffer' } },
   { name: 'a SharedArrayBuffer', value: new SharedArrayBuffer(4) },
