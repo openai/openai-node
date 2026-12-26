@@ -6,6 +6,7 @@ import { buildHeaders } from './headers';
 import { ReadableStreamFrom, ReadableStreamToAsyncIterable } from './shims';
 import type { ReadableStream } from './shim-types';
 import { encodeUTF8 } from './utils/bytes';
+import { hasOwn } from './utils/values';
 
 /** Text, binary data, or a blob that can contribute bytes to an uploaded file. */
 export type BlobPart = string | ArrayBuffer | ArrayBufferView | Blob | DataView;
@@ -546,16 +547,19 @@ function isPlainImageList(value: unknown): value is unknown[] {
     return false;
   }
   try {
-    // Only the indexed elements and length. Leave custom protocols untouched.
+    // Ignore unrelated metadata without invoking iterator or stream getters.
     if (
       Object.getPrototypeOf(value) !== Array.prototype ||
-      Reflect.ownKeys(value).length !== value.length + 1
+      hasOwn(value, Symbol.iterator) ||
+      Symbol.asyncIterator in value ||
+      'getReader' in value ||
+      isStreamingFile(value)
     ) {
       return false;
     }
     for (let index = 0; index < value.length; index += 1) {
       const item = Object.getOwnPropertyDescriptor(value, index);
-      if (!item || !('value' in item)) {
+      if (!item || !hasOwn(item, 'value')) {
         return false;
       }
     }
@@ -563,7 +567,7 @@ function isPlainImageList(value: unknown): value is unknown[] {
     // A proxy can support iteration without allowing property inspection.
     return false;
   }
-  return !isUploadable(value);
+  return true;
 }
 
 function* iteratePreparedFormEntries(body: Record<string, unknown>): Generator<FormEntry> {

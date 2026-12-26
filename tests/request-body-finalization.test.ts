@@ -104,31 +104,63 @@ describe('request body finalization', () => {
     await client.images.edit({ image, prompt: 'Use the filtered image' });
   });
 
-  test('keeps the images selected at the first read when the list changes during upload', async () => {
-    const started = vi.fn();
+  test('reads a custom image iterator lazily while streaming', async () => {
+    let streamed = false;
     async function* firstImage() {
-      started();
       yield new TextEncoder().encode('sky');
-      image[1] = new File(['forest'], 'next.png');
+      streamed = true;
     }
-    const image = [toStreamingFile(firstImage(), 'sky.png'), new File(['draft'], 'draft.png')];
+    const first = toStreamingFile(firstImage(), 'sky.png');
+    const image = Object.assign([first], {
+      *[Symbol.iterator]() {
+        yield first;
+        yield new File([streamed ? 'sea' : 'early'], 'second.png');
+      },
+    });
     const client = clientFor(
       vi.fn<typeof globalThis.fetch>(async (input, init) => {
-        expect(started).not.toHaveBeenCalled();
-        image[1] = new File(['sea'], 'prepared.png');
         const form = await new Request(input, init).formData();
-        const parts = form.getAll('image[]');
-        const contents = await Promise.all(
-          parts.map((part) => (typeof part === 'string' ? part : part.text())),
-        );
-        expect(contents).toEqual(['sky', 'sea']);
+        const [, second] = form.getAll('image[]');
+        expect(second instanceof File && (await second.text())).toBe('sea');
         return Response.json({ created: 0, data: [] });
       }),
     );
     await client.images.edit({ image, prompt: 'Combine the two images' });
-    expect(started).toHaveBeenCalledOnce();
-    expect(image[1]?.name).toBe('next.png');
   });
+
+  test.each(['plain', 'non-enumerable label', 'symbol'])(
+    'keeps the images selected at the first read when the list changes during upload (%s)',
+    async (metadata) => {
+      const started = vi.fn();
+      async function* firstImage() {
+        started();
+        yield new TextEncoder().encode('sky');
+        image[1] = new File(['forest'], 'next.png');
+      }
+      const image = [toStreamingFile(firstImage(), 'sky.png'), new File(['draft'], 'draft.png')];
+      if (metadata === 'non-enumerable label') {
+        Object.defineProperty(image, 'label', { value: 'selection' });
+      } else if (metadata === 'symbol') {
+        Object.assign(image, { [Symbol('label')]: 'selection' });
+      }
+      const client = clientFor(
+        vi.fn<typeof globalThis.fetch>(async (input, init) => {
+          expect(started).not.toHaveBeenCalled();
+          image[1] = new File(['sea'], 'prepared.png');
+          const form = await new Request(input, init).formData();
+          const parts = form.getAll('image[]');
+          const contents = await Promise.all(
+            parts.map((part) => (typeof part === 'string' ? part : part.text())),
+          );
+          expect(contents).toEqual(['sky', 'sea']);
+          return Response.json({ created: 0, data: [] });
+        }),
+      );
+      await client.images.edit({ image, prompt: 'Combine the two images' });
+      expect(started).toHaveBeenCalledOnce();
+      expect(image[1]?.name).toBe('next.png');
+    },
+  );
 
   test('observes immediate image-edit body mutations before normalization', async () => {
     const body = { image: new File(['image'], 'image.png'), prompt: 'old', safety_identifier: null };
