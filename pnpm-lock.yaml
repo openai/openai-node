@@ -239,8 +239,8 @@ importers:
         specifier: 1.4.5
         version: 1.4.5
       '@types/deno':
-        specifier: 2.7.0
-        version: 2.7.0
+        specifier: 2.7.1
+        version: 2.7.1
 
   examples/realtime:
     dependencies:
@@ -984,8 +984,8 @@ packages:
   '@types/deep-eql@4.0.2':
     resolution: {integrity: sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==}
 
-  '@types/deno@2.7.0':
-    resolution: {integrity: sha512-Y6fWcV8KpYeO3Lik/RiYnUxtr/LWqoeACciU0CA+dr1U/45tGgaX3HWQQAPCNN53raN4Rr4Fht4y6qsUH57fDA==}
+  '@types/deno@2.7.1':
+    resolution: {integrity: sha512-TC8OW+VSokIGnKEfa1JxVq9q8ocpA0ljcYRstYuEzjT7wAw768Zs61WqAB7vg9nD6wR9WjIhJ9+t6aFnthcQ1w==}
 
   '@types/estree@1.0.9':
     resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
@@ -2997,7 +2997,7 @@ snapshots:
 
   '@types/deep-eql@4.0.2': {}
 
-  '@types/deno@2.7.0': {}
+  '@types/deno@2.7.1': {}
 
   '@types/estree@1.0.9': {}
 
