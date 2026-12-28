@@ -95,14 +95,14 @@ importers:
         specifier: 8.3.2
         version: 8.3.2(oxfmt@0.81.0)(oxlint@1.97.0)
       undici:
-        specifier: 8.14.0
-        version: 8.14.0
+        specifier: 8.14.1
+        version: 8.14.1
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.1.7(@types/node@26.6.12)(yaml@2.9.1))
       ws:
         specifier: ^8.21.0
-        version: 8.23.1
+        version: 8.23.4
       yargs:
         specifier: ^18.1.0
         version: 18.2.1
@@ -143,7 +143,7 @@ importers:
         version: link:../../..
       ws:
         specifier: ^8.21.0
-        version: 8.23.1
+        version: 8.23.4
 
   examples/bedrock:
     dependencies:
@@ -224,7 +224,7 @@ importers:
         version: 1.66.0
       ws:
         specifier: ^8.21.0
-        version: 8.23.1
+        version: 8.23.4
 
   examples/mtls:
     dependencies:
@@ -233,14 +233,14 @@ importers:
         version: link:../..
       undici:
         specifier: ^8.9.0
-        version: 8.14.0
+        version: 8.14.1
     devDependencies:
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
       '@types/deno':
-        specifier: 2.7.0
-        version: 2.7.0
+        specifier: 2.7.1
+        version: 2.7.1
 
   examples/realtime:
     dependencies:
@@ -249,7 +249,7 @@ importers:
         version: link:../..
       ws:
         specifier: ^8.21.0
-        version: 8.23.1
+        version: 8.23.4
 
   examples/responses:
     dependencies:
@@ -258,7 +258,7 @@ importers:
         version: link:../..
       ws:
         specifier: ^8.21.0
-        version: 8.23.1
+        version: 8.23.4
       zod:
         specifier: ^3.25 || ^4.0
         version: 4.6.7
@@ -984,8 +984,8 @@ packages:
   '@types/deep-eql@4.0.2':
     resolution: {integrity: sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==}
 
-  '@types/deno@2.7.0':
-    resolution: {integrity: sha512-Y6fWcV8KpYeO3Lik/RiYnUxtr/LWqoeACciU0CA+dr1U/45tGgaX3HWQQAPCNN53raN4Rr4Fht4y6qsUH57fDA==}
+  '@types/deno@2.7.1':
+    resolution: {integrity: sha512-TC8OW+VSokIGnKEfa1JxVq9q8ocpA0ljcYRstYuEzjT7wAw768Zs61WqAB7vg9nD6wR9WjIhJ9+t6aFnthcQ1w==}
 
   '@types/estree@1.0.9':
     resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
@@ -2189,8 +2189,8 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
-  undici@8.14.0:
-    resolution: {integrity: sha512-MqM6wqORYo0jb1WFUwFKZTFWFz6VeBMPj9op5Hq+RvlrQjISQCyLEfx5+/iqOLWC/LL1HliJ5t0NP1BgYpXeVQ==}
+  undici@8.14.1:
+    resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
 
   unicorn-magic@0.3.0:
@@ -2321,8 +2321,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -2997,7 +2997,7 @@ snapshots:
 
   '@types/deep-eql@4.0.2': {}
 
-  '@types/deno@2.7.0': {}
+  '@types/deno@2.7.1': {}
 
   '@types/estree@1.0.9': {}
 
@@ -4156,7 +4156,7 @@ snapshots:
 
   undici-types@8.9.0: {}
 
-  undici@8.14.0: {}
+  undici@8.14.1: {}
 
   unicorn-magic@0.3.0: {}
 
@@ -4220,7 +4220,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.23.1: {}
+  ws@8.23.4: {}
 
   wsl-utils@1.0.1:
     dependencies:
