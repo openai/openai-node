@@ -16,6 +16,6 @@
   "type": "module",
   "devDependencies": {
     "@types/bun": "1.5.0",
-    "@types/deno": "2.7.0"
+    "@types/deno": "2.7.1"
   }
 }
