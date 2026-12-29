@@ -86,10 +86,10 @@ export interface TranslationCreateParams<
   ResponseFormat extends AudioAPI.AudioResponseFormat | undefined = AudioAPI.AudioResponseFormat | undefined,
 > {
   /**
-   * The audio file object (not file name) translate, in one of these formats: flac,
-   * mp3, mp4, mpeg, mpga, m4a, ogg, wav, or webm. The request must include enough
-   * format metadata for the file to be identified. We recommend an extension-bearing
-   * filename and an appropriate content type.
+   * The audio file to translate, in one of these formats: flac, mp3, mp4, mpeg,
+   * mpga, m4a, ogg, wav, or webm. The request must include enough format metadata
+   * for the file to be identified. We recommend an extension-bearing filename and an
+   * appropriate content type.
    */
   file: Uploadable;
 
