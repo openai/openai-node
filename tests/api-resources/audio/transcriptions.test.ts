@@ -11,7 +11,7 @@ const client = new OpenAI({
 describe('resource transcriptions', () => {
   test('create: only required params', async () => {
     const responsePromise = client.audio.transcriptions.create({
-      file: await toFile(Buffer.from('Example data'), 'README.md'),
+      file: await toFile(Buffer.from('Example data'), 'speech.mp3', { type: 'audio/mpeg' }),
       model: 'gpt-transcribe',
     });
     const rawResponse = await responsePromise.asResponse();
@@ -25,7 +25,7 @@ describe('resource transcriptions', () => {
 
   test('create: required and optional params', async () => {
     await client.audio.transcriptions.create({
-      file: await toFile(Buffer.from('Example data'), 'README.md'),
+      file: await toFile(Buffer.from('Example data'), 'speech.mp3', { type: 'audio/mpeg' }),
       model: 'gpt-transcribe',
       chunking_strategy: 'auto',
       include: ['logprobs'],

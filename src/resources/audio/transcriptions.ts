@@ -34,7 +34,8 @@ export class Transcriptions extends APIResource {
    * ```ts
    * const transcription =
    *   await client.audio.transcriptions.create({
-   *     file: fs.createReadStream('speech.mp3'),
+   *     file:
+   *       toStreamingFile(fs.createReadStream('speech.mp3'), 'speech.mp3', { type: 'audio/mpeg'}),
    *     model: 'gpt-transcribe',
    *   });
    * ```

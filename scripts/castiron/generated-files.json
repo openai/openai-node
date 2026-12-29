@@ -335,7 +335,7 @@
     },
     "src/resources/audio/transcriptions.ts": {
       "mode": "100644",
-      "sha256": "e465ccb0eb927f562f99f82b3ff7a118619dce120dca957624b3143809649639"
+      "sha256": "6f94281bfe50f50cb342e6d084ff296dc9b0fc707a52f32c11edcf124a8b46ef"
     },
     "src/resources/audio/translations.ts": {
       "mode": "100644",
@@ -835,7 +835,7 @@
     },
     "src/resources/images.ts": {
       "mode": "100644",
-      "sha256": "19d94a11d8d4253eff867c970ecff2e0bf3192df9eab4251e7f1120aef32b8dd"
+      "sha256": "63cd2a4b54516eaa34618db8c866ff7347b4e237948166026b8dcee20b6c8e95"
     },
     "src/resources/index.ts": {
       "mode": "100644",
@@ -1315,11 +1315,11 @@
     },
     "tests/api-resources/audio/transcriptions.test.ts": {
       "mode": "100644",
-      "sha256": "0df0914766c109d980184ef8ad8ade36581a68dacde726797afe7a011b7244ee"
+      "sha256": "fe9dd3aa68544bcb92fe231f7e043c4aac5ffed25d5a0a1e878aab75eba3493d"
     },
     "tests/api-resources/audio/translations.test.ts": {
       "mode": "100644",
-      "sha256": "05a7f0e8083ec933601eb4ce2e0f74ede8c4acdea202479f141b93fd1e2694a3"
+      "sha256": "e6521b72ac154d2682aa4e1d13f4695795cbc7b84fc6626c7148a4ecc1e0c47c"
     },
     "tests/api-resources/audio/voice-consents.test.ts": {
       "mode": "100644",
@@ -1547,7 +1547,7 @@
     },
     "tests/api-resources/images.test.ts": {
       "mode": "100644",
-      "sha256": "3dfdcd38ace575f37c3810e74f3fd7f800bf8893f1e5ed2b8d554936d66d884d"
+      "sha256": "ed467e3a8ad9a6faa3929472d8e5e5ebe490718aa8d0108acb069470de7e509f"
     },
     "tests/api-resources/live/live.test.ts": {
       "mode": "100644",

@@ -45,8 +45,8 @@ export class Images extends APIResource {
    * ```ts
    * const imagesResponse = await client.images.edit({
    *   prompt: 'Add a watercolor effect to this image',
+   *   image: toStreamingFile(fs.createReadStream('otter.png'), 'otter.png', { type: 'image/png' }),
    *   model: 'gpt-image-2.6-flare',
-   *   previous_request_id: 'req_123',
    *   quality: 'high',
    *   size: '1024x1024',
    * });
