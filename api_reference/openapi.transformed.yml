@@ -9035,16 +9035,13 @@ paths:
               prompt: Add a watercolor effect to this image
               size: 1024x1024
               quality: high
-              previous_request_id: req_123
+              image: <binary image file>
           application/json:
             schema:
               $ref: '#/components/schemas/EditImageBodyJsonParam'
             example:
-              model: gpt-image-2.6-flare
-              prompt: Add a watercolor effect to this image
-              size: 1024x1024
-              quality: high
               previous_request_id: req_123
+              prompt: Add a soft shadow.
       responses:
         '200':
           description: OK
