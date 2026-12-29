@@ -339,7 +339,7 @@
     },
     "src/resources/audio/translations.ts": {
       "mode": "100644",
-      "sha256": "b747f053ec3bf77ce55408856a870dac954fc19ed4b07aed46379996735484db"
+      "sha256": "358bf93d784c8e4f2f3c6fc38d54f6952dbc8ee45e0f0cc2d5706494c1892aa8"
     },
     "src/resources/audio/voice-consents.ts": {
       "mode": "100644",
@@ -751,7 +751,7 @@
     },
     "src/resources/files.ts": {
       "mode": "100644",
-      "sha256": "9dbdd76cf9acee9c2878ebda9c4415b32c47bc5fc47d8dd0c7e4a3f32f78bd6c"
+      "sha256": "6a5e42760a7fb512b0012d93dacd270d823a683200101becb2d6992996b6b5cc"
     },
     "src/resources/fine-tuning.ts": {
       "mode": "100644",
@@ -1527,7 +1527,7 @@
     },
     "tests/api-resources/files.test.ts": {
       "mode": "100644",
-      "sha256": "3e263852a8d7d7fa3a4589ffaccaa09c7b8c698bde0a2cacc9aaab3584073e72"
+      "sha256": "85456eb1ad6127646a983710e946f2a710d2c51bc7eae29b038cb7503ec00646"
     },
     "tests/api-resources/fine-tuning/alpha/graders.test.ts": {
       "mode": "100644",
