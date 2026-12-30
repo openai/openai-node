@@ -759,7 +759,7 @@
     },
     "src/resources/files.ts": {
       "mode": "100644",
-      "sha256": "9dbdd76cf9acee9c2878ebda9c4415b32c47bc5fc47d8dd0c7e4a3f32f78bd6c"
+      "sha256": "148171f372d49e832f54e3ca2e3126e604eb3b1aff6cedf193887b37cdcb98e4"
     },
     "src/resources/fine-tuning.ts": {
       "mode": "100644",
@@ -1539,7 +1539,7 @@
     },
     "tests/api-resources/files.test.ts": {
       "mode": "100644",
-      "sha256": "3e263852a8d7d7fa3a4589ffaccaa09c7b8c698bde0a2cacc9aaab3584073e72"
+      "sha256": "70dc594ff82230da487b62a281300f402c96270e5bc7d9d5582862d507d5a11d"
     },
     "tests/api-resources/fine-tuning/alpha/graders.test.ts": {
       "mode": "100644",
