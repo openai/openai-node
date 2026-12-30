@@ -3,9 +3,32 @@
 ## [7.83.0](https://github.com/openai/openai-node/compare/v7.82.1...v7.83.0) (2026-12-30)
 
 
+### Compatibility changes
+
+If you pass `path` or `defaultBaseURL` to `client.models.list()`, move them to the second argument. This prevents pagination filters from changing the request destination. Passing either override in the first argument can cause a TypeScript error and now fails at runtime before the request is sent.
+
+```ts
+// Replace client.models.list({ path: '/gateway/models' }) with this call.
+await client.models.list({}, { path: '/gateway/models' });
+
+// With filters, pass an empty options object if you have no overrides.
+await client.models.list({ limit: 20, order: 'desc' }, {});
+```
+
+You can still call `client.models.list()` with no arguments or pass ordinary options such as `timeout`, `headers`, or `maxRetries` as the only argument. A `baseURL` configured on the client is unaffected.
+
 ### Features
 
-* **api:** expand model listing, agent, media, and admin APIs ([#3392](https://github.com/openai/openai-node/issues/3392)) ([92de0af](https://github.com/openai/openai-node/commit/92de0afbcdfff5c772419fa8054a33cb0c75f5c6))
+* Paginate **Models** results with `after`, `limit`, and `order`, or iterate automatically with `for await`. Pages can include `first_id`, `last_id`, and `has_more`. ([#3392](https://github.com/openai/openai-node/issues/3392)) ([92de0af](https://github.com/openai/openai-node/commit/92de0afbcdfff5c772419fa8054a33cb0c75f5c6))
+* Use `gpt-6.2-cyber` in the SDK’s **model types**.
+* Start **agent sessions** with user, developer, and assistant messages, historical function calls, and their outputs. Assistant messages can specify a `commentary` or `final_answer` phase.
+* Handle two new **session turn errors**, `api_key_spend_limit_exceeded` and `audio_input_unavailable`.
+* Receive the session, turn, and function call IDs in the new `agent.session.async_action_requested` **webhook**.
+* Retrieve organization and project **API key expiry policies**, including the effective project limit and its source.
+* Read **project Cyber access** settings, update Daybreak Blue access, and inspect previous and current Daybreak settings in project audit logs.
+* See costs before discounts and incentives in `list_amount` and use `CostModelFamily` for **Costs** filters.
+* Set `access_programs.cyber` when counting input tokens in the stable and beta **Responses APIs**.
+* Adjust **Live** audio output gain with `gain_db`, read billable video duration in `video_seconds`, and receive Instant Connect application data in `app` on `live.transport.connected` webhooks.
 * **node:** support Node.js 26 LTS and announce Node.js 22 EOL for April 30, 2027 ([#3087](https://github.com/openai/openai-node/issues/3087)) ([fd89a26](https://github.com/openai/openai-node/commit/fd89a2639f2ebbf789b7ffc82dd7e91e148e3365))
 * **streaming:** include the choice index in chat tool argument events ([#3363](https://github.com/openai/openai-node/issues/3363)) ([75d5c9d](https://github.com/openai/openai-node/commit/75d5c9d3d240e3480be6fdd25d56401489d1e3e0))
 
