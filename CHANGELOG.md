@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.83.1](https://github.com/openai/openai-node/compare/v7.83.0...v7.83.1) (2026-12-30)
+
+
+### Chores
+
+* **api:** clarify PDF uploads and file expiration ([#3394](https://github.com/openai/openai-node/issues/3394)) ([22d1f53](https://github.com/openai/openai-node/commit/22d1f53c8f6e208daeb8f173c1527ff17f744dd9))
+
 ## [7.83.0](https://github.com/openai/openai-node/compare/v7.82.1...v7.83.0) (2026-12-30)
 
 
