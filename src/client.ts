@@ -12,6 +12,13 @@ import { addRequestID, defaultParseResponse, type APIResponseProps } from './int
 import { getPlatformHeaders } from './internal/detect-platform';
 import * as Shims from './internal/shims';
 import * as Opts from './internal/request-options';
+import {
+  modelsPageQuery,
+  snapshotModelsFetchOptions,
+  snapshotModelsQuery,
+  snapshotModelsContinuation,
+  withModelsPageQuery,
+} from './internal/query-request-options';
 import { stringifyQuery } from './internal/utils/query';
 import { VERSION } from './version';
 import { resolveDataResidency, type DataResidency } from './internal/data-residency';
@@ -118,7 +125,7 @@ import {
   Images,
   ImagesResponse,
 } from './resources/images';
-import { Model, ModelDeleted, Models, ModelsPage } from './resources/models';
+import { Model, ModelDeleted, ModelListParams, Models, ModelsPage } from './resources/models';
 import {
   CsamModeration,
   CsamModerationResponse,
@@ -1792,14 +1799,20 @@ export class OpenAI {
     const x509Authentication = this.#x509Authentication;
     x509Authentication?.beginRequestPreparation();
     await this.prepareOptions(options);
+    options = snapshotModelsQuery(options);
 
     x509Authentication?.beginRequestPlanning();
     let built: { req: FinalizedRequestInit; url: string; timeout: number };
+    let modelsQuery: ReturnType<typeof snapshotModelsContinuation> | undefined;
     try {
       const candidate = await this.buildRequest(options, {
         retryCount: maxRetries - retriesRemaining,
       });
       built = { req: candidate.req, url: candidate.url, timeout: candidate.timeout };
+      if (modelsPageQuery in options) {
+        // Use the query that was built, before either transport path runs request hooks.
+        modelsQuery = snapshotModelsContinuation(options, new URL(built.url, this.baseURL).searchParams);
+      }
       if (x509Authentication) {
         validatePositiveInteger('timeout', built.timeout);
         x509Authentication.authorizePlannedRequest(built.url, built.req, built.timeout);
@@ -2221,6 +2234,7 @@ export class OpenAI {
       helperMethod: options.__metadata?.['helperMethod'],
       ...(continueRequest ? { continueRequest } : {}),
     });
+    if (modelsQuery) options = withModelsPageQuery(options, modelsQuery);
     return {
       response,
       options,
@@ -2546,6 +2560,8 @@ export class OpenAI {
     }
     const options = { ...inputOptions };
     const x509Authentication = this.#x509Authentication;
+    // Keep original descriptors for the authenticated request validator.
+    if (!x509Authentication) snapshotModelsFetchOptions(options);
     const x509Tenant = x509Authentication?.snapshotTenant(this.organization, this.project);
     const x509Headers = x509Authentication?.snapshotHeaders(this._options.defaultHeaders, options.headers);
     if (x509Headers) {
@@ -2947,7 +2963,7 @@ export class OpenAI {
   containers: API.Containers = new API.Containers(this);
   skills: API.Skills = new API.Skills(this);
   /**
-   * @deprecated The Sora API is scheduled to permanently shut down on September 24, 2026.
+   * @deprecated The Sora API shut down on September 24, 2026.
    */
   videos: API.Videos = new API.Videos(this);
 }
@@ -3349,6 +3365,7 @@ export declare namespace OpenAI {
     type Model as Model,
     type ModelDeleted as ModelDeleted,
     type ModelsPage as ModelsPage,
+    type ModelListParams as ModelListParams,
   };
 
   export { FineTuning as FineTuning };

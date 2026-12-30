@@ -27,7 +27,7 @@ describe('resource live', () => {
     await client.live.create({
       session: {
         model: 'gpt-live-1.2',
-        audio: { output: { voice: 'string' } },
+        audio: { output: { gain_db: 0, voice: 'string' } },
         client: { data_channel: { allowed_client_events: 'all', allowed_server_events: 'all' } },
         delegation: { type: 'client', acknowledgement_delay_ms: 0 },
         idle_timeout_s: 5,

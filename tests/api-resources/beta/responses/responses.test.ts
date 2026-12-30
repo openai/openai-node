@@ -175,7 +175,7 @@ describe('resource responses', () => {
   });
 
   test('compact: only required params', async () => {
-    const responsePromise = client.beta.responses.compact({ model: 'gpt-6.2-sol' });
+    const responsePromise = client.beta.responses.compact({ model: 'gpt-6.3-astra' });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -187,7 +187,7 @@ describe('resource responses', () => {
 
   test('compact: required and optional params', async () => {
     await client.beta.responses.compact({
-      model: 'gpt-6.2-sol',
+      model: 'gpt-6.3-astra',
       image: { context_compression: 'auto' },
       input: 'string',
       instructions: 'instructions',

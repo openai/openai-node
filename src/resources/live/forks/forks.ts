@@ -38,8 +38,6 @@ export type ForkClientEvent =
 export type ForkServerEvent =
   | LiveAPI.SessionStartedEvent
   | LiveAPI.SessionUpdatedEvent
-  | ForkServerEvent.SessionResumed
-  | ForkServerEvent.SessionPaused
   | LiveAPI.InputAudioMutedEvent
   | LiveAPI.InputAudioUnmutedEvent
   | LiveAPI.OutputAudioFixturePlayingEvent
@@ -65,49 +63,11 @@ export type ForkServerEvent =
   | ForkServerEvent.TransportDtmfSent
   | ForkServerEvent.TransportRinging
   | ForkServerEvent.TransportAnswered
-  | ForkServerEvent.TransportFailed;
+  | ForkServerEvent.TransportFailed
+  | ForkServerEvent.SessionResumed
+  | ForkServerEvent.SessionPaused;
 
 export namespace ForkServerEvent {
-  /**
-   * Sent when speech wakes inference and it is ready for audio in a Live WebRTC
-   * session. This occurs on the first wake and after each later wake. Delivered to
-   * the sideband and, when permitted by its event settings, the data channel.
-   */
-  export interface SessionResumed {
-    /**
-     * The unique ID of the Live server event.
-     */
-    event_id: string;
-
-    type: 'session.resumed';
-
-    /**
-     * The event_id of the client command associated with this server event, when
-     * supplied.
-     */
-    client_event_id?: string;
-  }
-
-  /**
-   * Sent when the idle timeout pauses inference in a Live WebRTC session. The WebRTC
-   * connection, sideband, and session ID persist. Delivered to the sideband and,
-   * when permitted by its event settings, the data channel.
-   */
-  export interface SessionPaused {
-    /**
-     * The unique ID of the Live server event.
-     */
-    event_id: string;
-
-    type: 'session.paused';
-
-    /**
-     * The event_id of the client command associated with this server event, when
-     * supplied.
-     */
-    client_event_id?: string;
-  }
-
   /**
    * Input audio received from the primary transport and reflected to a Live sideband
    * connection before model-input muting.
@@ -236,6 +196,46 @@ export namespace ForkServerEvent {
        */
       param?: string;
     }
+  }
+
+  /**
+   * Sent when speech wakes inference and it is ready for audio in a Live WebRTC
+   * session. This occurs on the first wake and after each later wake. Delivered to
+   * the sideband and, when permitted by its event settings, the data channel.
+   */
+  export interface SessionResumed {
+    /**
+     * The unique ID of the Live server event.
+     */
+    event_id: string;
+
+    type: 'session.resumed';
+
+    /**
+     * The event_id of the client command associated with this server event, when
+     * supplied.
+     */
+    client_event_id?: string;
+  }
+
+  /**
+   * Sent when the idle timeout pauses inference in a Live WebRTC session. The WebRTC
+   * connection, sideband, and session ID persist. Delivered to the sideband and,
+   * when permitted by its event settings, the data channel.
+   */
+  export interface SessionPaused {
+    /**
+     * The unique ID of the Live server event.
+     */
+    event_id: string;
+
+    type: 'session.paused';
+
+    /**
+     * The event_id of the client command associated with this server event, when
+     * supplied.
+     */
+    client_event_id?: string;
   }
 }
 
