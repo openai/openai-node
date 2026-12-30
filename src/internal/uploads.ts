@@ -6,6 +6,7 @@ import { buildHeaders } from './headers';
 import { ReadableStreamFrom, ReadableStreamToAsyncIterable } from './shims';
 import type { ReadableStream } from './shim-types';
 import { encodeUTF8 } from './utils/bytes';
+import { hasOwn } from './utils/values';
 
 /** Text, binary data, or a blob that can contribute bytes to an uploaded file. */
 export type BlobPart = string | ArrayBuffer | ArrayBufferView | Blob | DataView;
@@ -495,7 +496,7 @@ const createStreamingFormRequestOptions = (
   ) {
     streamingFormFinalizers.set(body, () => {
       const capturedBody = { ...originalBody };
-      const capturedEntries = iterateFormEntries(capturedBody);
+      const capturedEntries = iteratePreparedFormEntries(capturedBody);
       multipartEntries = preservedFilenames
         ? snapshotPreservedUploadEntries(capturedEntries, preservedFilenames)
         : capturedEntries;
@@ -537,6 +538,46 @@ async function* iterateMultipartBody(
     yield encodeUTF8('\r\n');
   }
   yield encodeUTF8(`--${boundary}--\r\n`);
+}
+
+// A single upload can itself be an array with a stream protocol. Custom iterators
+// and getters also need to run when the encoder reaches them.
+function isPlainImageList(value: unknown): value is unknown[] {
+  if (!Array.isArray(value)) {
+    return false;
+  }
+  try {
+    // Ignore unrelated metadata without invoking iterator or stream getters.
+    if (
+      Object.getPrototypeOf(value) !== Array.prototype ||
+      hasOwn(value, Symbol.iterator) ||
+      Symbol.asyncIterator in value ||
+      'getReader' in value ||
+      isStreamingFile(value)
+    ) {
+      return false;
+    }
+    for (let index = 0; index < value.length; index += 1) {
+      const item = Object.getOwnPropertyDescriptor(value, index);
+      if (!item || !hasOwn(item, 'value')) {
+        return false;
+      }
+    }
+  } catch {
+    // A proxy can support iteration without allowing property inspection.
+    return false;
+  }
+  return true;
+}
+
+function* iteratePreparedFormEntries(body: Record<string, unknown>): Generator<FormEntry> {
+  // Wait for the first read so request hooks can still change the selection.
+  // Keep the same image references while earlier files stream, without reading their bytes.
+  const images: unknown = Object.getOwnPropertyDescriptor(body, 'image')?.value;
+  if (isPlainImageList(images)) {
+    body['image'] = [...images];
+  }
+  yield* iterateFormEntries(body);
 }
 
 function* iterateFormEntries(body: unknown): Generator<FormEntry> {
