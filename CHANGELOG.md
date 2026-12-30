@@ -1,5 +1,39 @@
 # Changelog
 
+## [7.83.0](https://github.com/openai/openai-node/compare/v7.82.1...v7.83.0) (2026-12-30)
+
+
+### Features
+
+* **api:** expand model listing, agent, media, and admin APIs ([#3392](https://github.com/openai/openai-node/issues/3392)) ([92de0af](https://github.com/openai/openai-node/commit/92de0afbcdfff5c772419fa8054a33cb0c75f5c6))
+* **node:** support Node.js 26 LTS and announce Node.js 22 EOL for April 30, 2027 ([#3087](https://github.com/openai/openai-node/issues/3087)) ([fd89a26](https://github.com/openai/openai-node/commit/fd89a2639f2ebbf789b7ffc82dd7e91e148e3365))
+* **streaming:** include the choice index in chat tool argument events ([#3363](https://github.com/openai/openai-node/issues/3363)) ([75d5c9d](https://github.com/openai/openai-node/commit/75d5c9d3d240e3480be6fdd25d56401489d1e3e0))
+
+
+### Bug Fixes
+
+* **api:** show file uploads in image edit and transcription examples ([#3391](https://github.com/openai/openai-node/issues/3391)) ([096a624](https://github.com/openai/openai-node/commit/096a624208e32de2225483617753695bb11c5768))
+* **auth:** honor Retry-After for invalid X.509 refresh delays ([#3366](https://github.com/openai/openai-node/issues/3366)) ([cfaf336](https://github.com/openai/openai-node/commit/cfaf336ad1288a2bd5f656a32d595926f117fa05))
+* **deps-dev:** bump @cloudflare/workers-types from 5.20261121.1 to 5.20261217.1 in /ecosystem-tests/cloudflare-worker ([#3380](https://github.com/openai/openai-node/issues/3380)) ([2830f5e](https://github.com/openai/openai-node/commit/2830f5e26f07d6dd8586977d84e76b2f98ae6479))
+* **deps-dev:** bump @types/bun from 1.4.5 to 1.5.0 ([#3381](https://github.com/openai/openai-node/issues/3381)) ([a1bb625](https://github.com/openai/openai-node/commit/a1bb625fdec03b7ec6e7e4d8ee0f6e7c16cc7ad9))
+* **deps-dev:** bump @types/deno from 2.7.0 to 2.7.1 ([#3375](https://github.com/openai/openai-node/issues/3375)) ([92af6cb](https://github.com/openai/openai-node/commit/92af6cb15290b7383b5c3c8de0708380ac1d1c80))
+* **deps-dev:** bump @types/node from 26.6.11 to 26.6.12 ([#3377](https://github.com/openai/openai-node/issues/3377)) ([d4a8ba0](https://github.com/openai/openai-node/commit/d4a8ba081594c8f0d2fd49a5319af70e175638c1))
+* **deps-dev:** bump puppeteer from 25.18.1 to 25.19.0 in /ecosystem-tests/browser-direct-import ([#3376](https://github.com/openai/openai-node/issues/3376)) ([b922299](https://github.com/openai/openai-node/commit/b92229919935a3dce435183bdb4da3dbddf3ba43))
+* **deps-dev:** bump puppeteer from 25.18.1 to 25.19.0 in /ecosystem-tests/ts-browser-webpack ([#3382](https://github.com/openai/openai-node/issues/3382)) ([5d24135](https://github.com/openai/openai-node/commit/5d2413524d4c2f14442d654a70a84f7ea8881f38))
+* **deps-dev:** bump ultracite from 8.2.1 to 8.3.2 ([#3345](https://github.com/openai/openai-node/issues/3345)) ([4ca16e6](https://github.com/openai/openai-node/commit/4ca16e61bb4a24b291c30b762b9ac6aba02bbdc9))
+* **deps-dev:** bump wrangler from 4.166.0 to 4.176.0 in /ecosystem-tests/cloudflare-worker ([#3378](https://github.com/openai/openai-node/issues/3378)) ([451ed38](https://github.com/openai/openai-node/commit/451ed38908474d9389f61bb49070f7eeb69846c0))
+* **deps-dev:** check TypeScript 7.0.2 alongside 6.0.3 ([#3346](https://github.com/openai/openai-node/issues/3346)) ([79577b8](https://github.com/openai/openai-node/commit/79577b85875523abc2e9f7d01a013f385da47820))
+* **deps:** bump undici from 8.14.0 to 8.14.1 ([#3374](https://github.com/openai/openai-node/issues/3374)) ([593384e](https://github.com/openai/openai-node/commit/593384e0b28c81113d11871f0c5ec89466bb8b2f))
+* **deps:** bump ws from 8.23.1 to 8.23.4 ([#3379](https://github.com/openai/openai-node/issues/3379)) ([3fc1b28](https://github.com/openai/openai-node/commit/3fc1b28844ec936a56a1e81e89de9e5ed5376116))
+* **helpers:** preserve cycle detection across JSON Schema composition ([#3357](https://github.com/openai/openai-node/issues/3357)) ([1a5c45e](https://github.com/openai/openai-node/commit/1a5c45e75ee62315f27d6fe7408693f23a125ff2))
+* **streaming:** finalize chat tool arguments after their deltas ([#3359](https://github.com/openai/openai-node/issues/3359)) ([4b6707f](https://github.com/openai/openai-node/commit/4b6707f19927faf0cb2f6c4bc64318adf5f5b5b7))
+* **streaming:** skip SSE blocks without data in parsed streams ([#3360](https://github.com/openai/openai-node/issues/3360)) ([2b61b47](https://github.com/openai/openai-node/commit/2b61b4775a806a17e69bd8787d2b389454a5cfeb))
+
+
+### Chores
+
+* **api:** clarify PDF uploads and audio translation inputs ([#3390](https://github.com/openai/openai-node/issues/3390)) ([2144b6c](https://github.com/openai/openai-node/commit/2144b6c1cc727adf558718487e65428c6bed4e62))
+
 ## [7.82.1](https://github.com/openai/openai-node/compare/v7.82.0...v7.82.1) (2026-12-23)
 
 
