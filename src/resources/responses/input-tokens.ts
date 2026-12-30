@@ -44,6 +44,11 @@ export interface InputTokenCountResponse {
 
 export interface InputTokenCountParams {
   /**
+   * Access-program settings to use when counting input tokens.
+   */
+  access_programs?: InputTokenCountParams.AccessPrograms;
+
+  /**
    * The conversation that this response belongs to. Items from this conversation are
    * prepended to `input_items` for this response request. Input items and output
    * items from this response are automatically added to this conversation after this
@@ -144,6 +149,21 @@ export interface InputTokenCountParams {
 }
 
 export namespace InputTokenCountParams {
+  /**
+   * Access-program settings to use when counting input tokens.
+   */
+  export interface AccessPrograms {
+    /**
+     * The Cyber mode to use when counting input tokens. Use the same mode as your
+     * generation request. Supported values are `standard`, `daybreak_blue`, and
+     * `daybreak_red`. If omitted, counting uses Standard and does not automatically
+     * select a Daybreak mode from the model or workspace access. Selecting a mode for
+     * counting does not authorize generation or grant access to that mode. A
+     * generation request independently applies its model and access requirements.
+     */
+    cyber?: 'standard' | 'daybreak_blue' | 'daybreak_red';
+  }
+
   /**
    * Configuration options for a text response from the model. Can be plain text or
    * structured JSON data. Learn more:

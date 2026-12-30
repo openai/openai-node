@@ -1,5 +1,6 @@
 // File generated from our OpenAPI spec by Castiron. See CONTRIBUTING.md for details.
 
+export { APIKeyExpiryPolicy, type ProjectAPIKeyExpiryPolicy } from './api-key-expiry-policy';
 export {
   APIKeys,
   type ProjectAPIKey,

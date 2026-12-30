@@ -27,7 +27,7 @@ describe('resource sessions', () => {
       session: {
         model: 'gpt-live-1.2',
         type: 'live',
-        audio: { output: { voice: 'string' } },
+        audio: { output: { gain_db: 0, voice: 'string' } },
         delegation: { type: 'client', acknowledgement_delay_ms: 0 },
         input: [
           {

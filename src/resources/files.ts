@@ -25,10 +25,16 @@ export class Files extends APIResource {
    * is no organization-wide storage limit. Uploads to this endpoint are rate-limited
    * to 1,000 requests per minute per authenticated user.
    *
-   * - To use a PDF as
-   *   [file input](https://developers.openai.com/api/docs/guides/file-inputs) in the
-   *   Responses API, set `purpose` to `user_data`. Pass the returned `id` as the
-   *   `file_id` of an `input_file` content item.
+   * - The Assistants API supports files up to 2 million tokens and of specific file
+   *   types. See the
+   *   [Assistants Tools guide](https://developers.openai.com/api/docs/guides/tools)
+   *   for details.
+   * - The Fine-tuning API only supports `.jsonl` files. The input also has certain
+   *   required formats for fine-tuning
+   *   [chat](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#formatting-your-data)
+   *   or
+   *   [completions](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#formatting-your-data)
+   *   models.
    * - The Batch API only supports `.jsonl` files up to 200 MB in size. The input
    *   also has a specific required
    *   [format](https://developers.openai.com/api/docs/guides/batch#1-prepare-your-batch-file).
@@ -209,10 +215,14 @@ export interface FileObject {
 }
 
 /**
- * The intended purpose of the uploaded file. Use `user_data` for
- * [file inputs](https://developers.openai.com/api/docs/guides/file-inputs) and
- * `batch` for [Batch API](https://developers.openai.com/api/docs/guides/batch)
- * input files.
+ * The intended purpose of the uploaded file. One of:
+ *
+ * - `assistants`: Used in the Assistants API
+ * - `batch`: Used in the Batch API
+ * - `fine-tune`: Used for fine-tuning
+ * - `vision`: Images used for vision fine-tuning
+ * - `user_data`: Flexible file type for any purpose
+ * - `evals`: Used for eval data sets
  */
 export type FilePurpose = 'assistants' | 'batch' | 'fine-tune' | 'vision' | 'user_data' | 'evals';
 
@@ -225,10 +235,14 @@ export interface FileCreateParams {
   file: Uploadable;
 
   /**
-   * The intended purpose of the uploaded file. Use `user_data` for
-   * [file inputs](https://developers.openai.com/api/docs/guides/file-inputs) and
-   * `batch` for [Batch API](https://developers.openai.com/api/docs/guides/batch)
-   * input files.
+   * The intended purpose of the uploaded file. One of:
+   *
+   * - `assistants`: Used in the Assistants API
+   * - `batch`: Used in the Batch API
+   * - `fine-tune`: Used for fine-tuning
+   * - `vision`: Images used for vision fine-tuning
+   * - `user_data`: Flexible file type for any purpose
+   * - `evals`: Used for eval data sets
    */
   purpose: FilePurpose;
 

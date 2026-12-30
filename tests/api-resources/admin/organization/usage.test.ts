@@ -113,7 +113,7 @@ describe('resource usage', () => {
   });
 
   test('costs: only required params', async () => {
-    const responsePromise = client.admin.organization.usage.costs({ start_time: 1796256000 });
+    const responsePromise = client.admin.organization.usage.costs({ start_time: 1797465600 });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -125,15 +125,15 @@ describe('resource usage', () => {
 
   test('costs: required and optional params', async () => {
     await client.admin.organization.usage.costs({
-      start_time: 1796256000,
+      start_time: 1797465600,
       api_key_ids: ['string'],
       api_source: 'agents_api',
       bucket_width: '1d',
-      end_time: 1796342400,
+      end_time: 1797552000,
       group_by: ['project_id'],
       limit: 0,
       line_items: ['string'],
-      model_families: 'x',
+      model_families: 'gpt-5.5',
       page: 'page',
       project_ids: ['string'],
     });

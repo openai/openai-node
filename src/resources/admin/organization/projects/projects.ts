@@ -1,6 +1,8 @@
 // File generated from our OpenAPI spec by Castiron. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../../../core/resource';
+import * as APIKeyExpiryPolicyAPI from './api-key-expiry-policy';
+import { APIKeyExpiryPolicy, ProjectAPIKeyExpiryPolicy } from './api-key-expiry-policy';
 import * as APIKeysAPI from './api-keys';
 import {
   APIKeyDeleteParams,
@@ -160,6 +162,9 @@ export class Projects extends APIResource {
   textWatermarking: TextWatermarkingAPI.TextWatermarking = new TextWatermarkingAPI.TextWatermarking(
     this._client,
   );
+  apiKeyExpiryPolicy: APIKeyExpiryPolicyAPI.APIKeyExpiryPolicy = new APIKeyExpiryPolicyAPI.APIKeyExpiryPolicy(
+    this._client,
+  );
 
   /**
    * Create a new project in the organization. Projects can be created and archived,
@@ -313,6 +318,13 @@ export interface Project {
   object: 'organization.project';
 
   /**
+   * The project's saved access settings. For the default project and projects where
+   * the organization manages Daybreak access, `cyber` is read-only and returns
+   * `organization_managed`.
+   */
+  access_programs?: Project.AccessPrograms;
+
+  /**
    * The Unix timestamp (in seconds) of when the project was archived or `null`.
    */
   archived_at?: number | null;
@@ -336,6 +348,21 @@ export interface Project {
    * `active` or `archived`
    */
   status?: string | null;
+}
+
+export namespace Project {
+  /**
+   * The project's saved access settings. For the default project and projects where
+   * the organization manages Daybreak access, `cyber` is read-only and returns
+   * `organization_managed`.
+   */
+  export interface AccessPrograms {
+    /**
+     * Saved project Cyber access, or organization_managed when the organization
+     * manages access.
+     */
+    cyber: 'standard' | 'daybreak_blue' | 'daybreak_red' | 'organization_managed';
+  }
 }
 
 /**
@@ -427,6 +454,12 @@ export interface ProjectCreateParams {
 
 export interface ProjectUpdateParams {
   /**
+   * Access settings for an existing project. Omit this field to keep the current
+   * settings. Send changes to `external_key_id` in a separate request.
+   */
+  access_programs?: ProjectUpdateParams.AccessPrograms;
+
+  /**
    * External key ID to associate with the project.
    */
   external_key_id?: string | null;
@@ -442,6 +475,21 @@ export interface ProjectUpdateParams {
    * The updated name of the project, this name appears in reports.
    */
   name?: string | null;
+}
+
+export namespace ProjectUpdateParams {
+  /**
+   * Access settings for an existing project. Omit this field to keep the current
+   * settings. Send changes to `external_key_id` in a separate request.
+   */
+  export interface AccessPrograms {
+    /**
+     * Use `standard` or `daybreak_blue` to disable or enable Daybreak Blue. The API
+     * rejects `daybreak_red` and changes to Cyber access on Red projects. Log into the
+     * dashboard using SSO or phishing-resistant MFA to change Daybreak Red access.
+     */
+    cyber?: 'standard' | 'daybreak_blue';
+  }
 }
 
 export interface ProjectListParams extends ConversationCursorPageParams {
@@ -467,6 +515,7 @@ Projects.SpendAlerts = SpendAlerts;
 Projects.Certificates = Certificates;
 Projects.Health = Health;
 Projects.TextWatermarking = TextWatermarking;
+Projects.APIKeyExpiryPolicy = APIKeyExpiryPolicy;
 
 export declare namespace Projects {
   export {
@@ -608,5 +657,10 @@ export declare namespace Projects {
     TextWatermarking as TextWatermarking,
     type ProjectTextWatermarking as ProjectTextWatermarking,
     type TextWatermarkingUpdateParams as TextWatermarkingUpdateParams,
+  };
+
+  export {
+    APIKeyExpiryPolicy as APIKeyExpiryPolicy,
+    type ProjectAPIKeyExpiryPolicy as ProjectAPIKeyExpiryPolicy,
   };
 }

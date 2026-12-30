@@ -495,6 +495,63 @@ export namespace AgentSessionActionRequiredWebhookEvent {
 }
 
 /**
+ * Sent when an agent requests an asynchronous action. The session continues
+ * running. For a function call, use the turn and call IDs in
+ * `data.requested_action` to retrieve the function name and arguments.
+ */
+export interface AgentSessionAsyncActionRequestedWebhookEvent {
+  /**
+   * The unique ID of the event.
+   */
+  id: string;
+
+  /**
+   * The Unix timestamp, in seconds, when the event was created.
+   */
+  created_at: number;
+
+  data: AgentSessionAsyncActionRequestedWebhookEvent.Data;
+
+  /**
+   * The object type. Always `event`.
+   */
+  object: 'event';
+
+  /**
+   * The event type. Always `agent.session.async_action_requested`.
+   */
+  type: 'agent.session.async_action_requested';
+}
+
+export namespace AgentSessionAsyncActionRequestedWebhookEvent {
+  export interface Data {
+    /**
+     * The ID of the session.
+     */
+    id: string;
+
+    requested_action: Data.RequestedAction;
+  }
+
+  export namespace Data {
+    export interface RequestedAction {
+      /**
+       * The ID of the async function call. Match it against the function calls in the
+       * turn items.
+       */
+      call_id: string;
+
+      /**
+       * The ID of the turn that issued the async function call.
+       */
+      turn_id: string;
+
+      type: 'function_call';
+    }
+  }
+}
+
+/**
  * Sent when an agent session is created.
  */
 export interface AgentSessionCreatedWebhookEvent {
@@ -1325,6 +1382,11 @@ export namespace LiveTransportConnectedWebhookEvent {
      * The session transport.
      */
     type: 'webrtc';
+
+    /**
+     * Opaque application data supplied on the activated Instant Connect ticket.
+     */
+    app?: { [key: string]: unknown };
   }
 }
 
@@ -1836,7 +1898,8 @@ export type UnwrapWebhookEvent =
   | SafetyOrgAlertCreatedWebhookEvent
   | SafetyWarningIssuedWebhookEvent
   | HealthAlertResolvedWebhookEvent
-  | HealthAlertTriggeredWebhookEvent;
+  | HealthAlertTriggeredWebhookEvent
+  | AgentSessionAsyncActionRequestedWebhookEvent;
 
 export interface WebhookEndpoint {
   /**
@@ -2027,6 +2090,7 @@ export interface WebhookCreateParams {
     | 'agent.environment.expired'
     | 'agent.session.created'
     | 'agent.session.action_required'
+    | 'agent.session.async_action_requested'
     | 'agent.session.in_progress'
     | 'agent.session.idle'
     | 'agent.session.failed'
@@ -2074,6 +2138,7 @@ export interface WebhookUpdateParams {
     | 'agent.environment.expired'
     | 'agent.session.created'
     | 'agent.session.action_required'
+    | 'agent.session.async_action_requested'
     | 'agent.session.in_progress'
     | 'agent.session.idle'
     | 'agent.session.failed'
@@ -2136,6 +2201,7 @@ export interface WebhookTestParams {
     | 'agent.environment.expired'
     | 'agent.session.created'
     | 'agent.session.action_required'
+    | 'agent.session.async_action_requested'
     | 'agent.session.in_progress'
     | 'agent.session.idle'
     | 'agent.session.failed'
@@ -2151,6 +2217,7 @@ export declare namespace Webhooks {
     type AgentEnvironmentReadyWebhookEvent as AgentEnvironmentReadyWebhookEvent,
     type AgentEnvironmentSuspendedWebhookEvent as AgentEnvironmentSuspendedWebhookEvent,
     type AgentSessionActionRequiredWebhookEvent as AgentSessionActionRequiredWebhookEvent,
+    type AgentSessionAsyncActionRequestedWebhookEvent as AgentSessionAsyncActionRequestedWebhookEvent,
     type AgentSessionCreatedWebhookEvent as AgentSessionCreatedWebhookEvent,
     type AgentSessionFailedWebhookEvent as AgentSessionFailedWebhookEvent,
     type AgentSessionIdleWebhookEvent as AgentSessionIdleWebhookEvent,

@@ -68,12 +68,12 @@ export class Sessions extends APIResource {
   subagents: SubagentsAPI.Subagents = new SubagentsAPI.Subagents(this._client);
   artifacts: ArtifactsAPI.Artifacts = new ArtifactsAPI.Artifacts(this._client);
   items: ItemsAPI.Items = new ItemsAPI.Items(this._client);
-  events: EventsAPI.Events = new EventsAPI.Events(this._client);
-  traces: TracesAPI.Traces = new TracesAPI.Traces(this._client);
-  turns: TurnsAPI.Turns = new TurnsAPI.Turns(this._client);
   outcomeEvaluations: OutcomeEvaluationsAPI.OutcomeEvaluations = new OutcomeEvaluationsAPI.OutcomeEvaluations(
     this._client,
   );
+  events: EventsAPI.Events = new EventsAPI.Events(this._client);
+  traces: TracesAPI.Traces = new TracesAPI.Traces(this._client);
+  turns: TurnsAPI.Turns = new TurnsAPI.Turns(this._client);
 
   /**
    * Creates a managed agent session, optionally submits initial input, and returns
@@ -315,7 +315,16 @@ export interface SessionCreateParamsBase {
    * `stream` is `true` for an environment that is not `self_hosted`; optional for
    * self-hosted and non-streaming execution environments.
    */
-  input?: string | Array<AgentsAPI.AgentSessionInputMessageParam> | null;
+  input?:
+    | string
+    | Array<
+        | SessionCreateParams.SessionMessageParamUser
+        | SessionCreateParams.SessionMessageParamDeveloper
+        | SessionCreateParams.SessionMessageParamAssistant
+        | SessionCreateParams.SessionFunctionParamFunctionCall
+        | SessionCreateParams.SessionFunctionParamFunctionCallOutput
+      >
+    | null;
 
   /**
    * Up to 16 string key-value pairs, with keys up to 64 and values up to 512
@@ -635,6 +644,124 @@ export namespace SessionCreateParams {
   }
 
   /**
+   * A user message with text or structured content.
+   */
+  export interface SessionMessageParamUser {
+    /**
+     * The content of the message.
+     */
+    content: string | Array<AgentsAPI.InputContentParam>;
+
+    /**
+     * The type of the object. Always `user`.
+     */
+    role: 'user';
+
+    /**
+     * The type of a message item.
+     */
+    type?: 'message';
+  }
+
+  export interface SessionMessageParamDeveloper {
+    content: string | Array<SessionMessageParamDeveloper.InputTextPart>;
+
+    /**
+     * The type of the object. Always `developer`.
+     */
+    role: 'developer';
+
+    /**
+     * The type of a message item.
+     */
+    type?: 'message';
+  }
+
+  export namespace SessionMessageParamDeveloper {
+    export interface InputTextPart {
+      text: string;
+
+      /**
+       * The type of the object. Always `input_text`.
+       */
+      type: 'input_text';
+    }
+  }
+
+  export interface SessionMessageParamAssistant {
+    content:
+      | string
+      | Array<SessionMessageParamAssistant.InputTextPart>
+      | Array<SessionMessageParamAssistant.OutputTextPart>;
+
+    /**
+     * The type of the object. Always `assistant`.
+     */
+    role: 'assistant';
+
+    /**
+     * The phase of an assistant message.
+     *
+     * - `commentary` - Commentary produced while the agent works.
+     * - `final_answer` - The agent's final answer.
+     */
+    phase?: 'commentary' | 'final_answer' | null;
+
+    /**
+     * The type of a message item.
+     */
+    type?: 'message';
+  }
+
+  export namespace SessionMessageParamAssistant {
+    export interface InputTextPart {
+      text: string;
+
+      /**
+       * The type of the object. Always `input_text`.
+       */
+      type: 'input_text';
+    }
+
+    export interface OutputTextPart {
+      text: string;
+
+      /**
+       * The type of the object. Always `output_text`.
+       */
+      type: 'output_text';
+    }
+  }
+
+  /**
+   * A historical call. If a result is supplied, it must follow the call and use its
+   * ID.
+   */
+  export interface SessionFunctionParamFunctionCall {
+    arguments: string;
+
+    call_id: string;
+
+    name: string;
+
+    /**
+     * The type of the object. Always `function_call`.
+     */
+    type: 'function_call';
+  }
+
+  export interface SessionFunctionParamFunctionCallOutput {
+    call_id: string;
+
+    output: string;
+
+    /**
+     * The type of the object. Always `function_call_output`.
+     */
+    type: 'function_call_output';
+  }
+
+  /**
    * Default prompt cache lifetime for turns in this session. Omit to use the model
    * default.
    */
@@ -827,7 +954,7 @@ export interface SessionListParams extends CursorPageParams {
   agent_id?: string;
 
   /**
-   * Filter by authenticated fleet membership, including finalizers.
+   * Deprecated. Retained only for compatibility with earlier TypeScript clients.
    */
   fleet_id?: string;
 
@@ -859,10 +986,10 @@ export interface SessionCreateParamsStreaming {
 Sessions.Subagents = Subagents;
 Sessions.Artifacts = Artifacts;
 Sessions.Items = Items;
+Sessions.OutcomeEvaluations = OutcomeEvaluations;
 Sessions.Events = Events;
 Sessions.Traces = Traces;
 Sessions.Turns = Turns;
-Sessions.OutcomeEvaluations = OutcomeEvaluations;
 
 export declare namespace Sessions {
   export {
@@ -893,6 +1020,14 @@ export declare namespace Sessions {
   export { Items as Items, type ItemListParams as ItemListParams };
 
   export {
+    OutcomeEvaluations as OutcomeEvaluations,
+    type OutcomeEvaluation as OutcomeEvaluation,
+    type OutcomeEvaluationsPage as OutcomeEvaluationsPage,
+    type OutcomeEvaluationRetrieveParams as OutcomeEvaluationRetrieveParams,
+    type OutcomeEvaluationListParams as OutcomeEvaluationListParams,
+  };
+
+  export {
     Events as Events,
     type EventCreateParams as EventCreateParams,
     type EventStreamParams as EventStreamParams,
@@ -911,14 +1046,6 @@ export declare namespace Sessions {
     type TurnsPage as TurnsPage,
     type TurnRetrieveParams as TurnRetrieveParams,
     type TurnListParams as TurnListParams,
-  };
-
-  export {
-    OutcomeEvaluations as OutcomeEvaluations,
-    type OutcomeEvaluation as OutcomeEvaluation,
-    type OutcomeEvaluationsPage as OutcomeEvaluationsPage,
-    type OutcomeEvaluationRetrieveParams as OutcomeEvaluationRetrieveParams,
-    type OutcomeEvaluationListParams as OutcomeEvaluationListParams,
   };
 }
 

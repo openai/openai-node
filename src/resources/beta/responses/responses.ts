@@ -222,7 +222,7 @@ export class Responses extends APIResource {
    * ```ts
    * const betaCompactedResponse =
    *   await client.beta.responses.compact({
-   *     model: 'gpt-6.2-sol',
+   *     model: 'gpt-6.3-astra',
    *   });
    * ```
    */
@@ -1953,6 +1953,7 @@ export interface BetaResponse {
     | 'gpt-daybreak-red-latest'
     | 'gpt-5.6-cyber'
     | 'gpt-6-cyber'
+    | 'gpt-6.2-cyber'
     | 'gpt-rosalind-research'
     | 'gpt-6-rosalind'
     | 'gpt-6.2-astra-law'
@@ -1991,7 +1992,8 @@ export interface BetaResponse {
    * What sampling temperature to use, between 0 and 2. Higher values like 0.8 will
    * make the output more random, while lower values like 0.2 will make it more
    * focused and deterministic. We generally recommend altering this or `top_p` but
-   * not both.
+   * not both. When creating a response or chat completion, omit `temperature` if
+   * your model and reasoning effort require the default of `1`.
    */
   temperature: number | null;
 
@@ -2040,7 +2042,12 @@ export interface BetaResponse {
    * model considers the results of the tokens with top_p probability mass. So 0.1
    * means only the tokens comprising the top 10% probability mass are considered.
    *
-   * We generally recommend altering this or `temperature` but not both.
+   * We generally recommend altering this or `temperature` but not both. The schema
+   * lists `1` as the default. When creating a response or chat completion, omit
+   * `top_p` to use the default for your model and API. Responses can reject an
+   * explicit `1` with reasoning enabled. Chat Completions can reject `0` even with
+   * reasoning disabled. See the
+   * [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
    */
   top_p: number | null;
 
@@ -2099,11 +2106,12 @@ export interface BetaResponse {
   previous_response_id?: string | null;
 
   /**
-   * @deprecated Reference to a prompt template and its variables.
-   *
-   * This field is deprecated in favor of
-   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
-   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
+   * @deprecated You can no longer use a saved prompt to create a response. If the
+   * API returns HTTP 400 with `error.code` set to `saved_prompts_deprecated` and
+   * `error.param` set to `prompt`,
+   * [move the prompt into your application](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * Remove `prompt`, fill in the template variables, and send `model` and `input`
+   * explicitly. Preserve the message roles, instructions, tools, and other settings.
    */
   prompt?: BetaResponsePrompt | null;
 
@@ -2543,12 +2551,20 @@ export namespace BetaResponse {
     context?: 'auto' | 'current_turn' | 'all_turns' | null;
 
     /**
-     * Constrains effort on reasoning for reasoning models. Currently supported values
-     * are `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. Reducing
-     * reasoning effort can result in faster responses and fewer tokens used on
-     * reasoning in a response. Not all reasoning models support every value. See the
-     * [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) for
-     * model-specific support.
+     * Controls how much the model reasons. Lower effort can reduce latency and
+     * reasoning token use. Supported values and defaults depend on the model and API.
+     * Values can include `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and
+     * `max`.
+     *
+     * The schema lists `medium` as the default. If you omit this field, the model's
+     * default can be `none`. If you need `medium`, set it explicitly when supported. A
+     * client that inserts `medium` can enable reasoning and cause the API to reject a
+     * custom `temperature` or `top_p`.
+     *
+     * When creating a response, use `reasoning.effort`. In Chat Completions, use
+     * `reasoning_effort`. The same model can accept `max` on Responses and reject it
+     * on Chat Completions. Chat Completions can reject an explicit `null`. See the
+     * [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
      */
     effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
 
@@ -2567,7 +2583,9 @@ export namespace BetaResponse {
     generate_summary?: 'auto' | 'concise' | 'detailed' | null;
 
     /**
-     * Controls the reasoning execution mode for the request.
+     * Controls the reasoning execution mode for the request. Some models support only
+     * `standard`. With those models, omit `reasoning.mode` to use the default. See
+     * [reasoning modes](https://developers.openai.com/api/docs/guides/reasoning#reasoning-mode).
      *
      * When returned on a response, this is the effective execution mode.
      */
@@ -13545,12 +13563,15 @@ export namespace BetaResponseOutputText {
    */
   export interface URLCitation {
     /**
-     * The index of the last character of the URL citation in the message.
+     * The position immediately after the citation in this part's `text`. Count Unicode
+     * code points from zero. If the citation ends the part, `end_index` equals the
+     * length of `text` in code points.
      */
     end_index: number;
 
     /**
-     * The index of the first character of the URL citation in the message.
+     * Where the citation starts in this part's `text`. Count Unicode code points from
+     * zero.
      */
     start_index: number;
 
@@ -13733,12 +13754,15 @@ export namespace BetaResponseOutputTextAnnotationAddedEvent {
    */
   export interface URLCitation {
     /**
-     * The index of the last character of the URL citation in the message.
+     * The position immediately after the citation in this part's `text`. Count Unicode
+     * code points from zero. If the citation ends the part, `end_index` equals the
+     * length of `text` in code points.
      */
     end_index: number;
 
     /**
-     * The index of the first character of the URL citation in the message.
+     * Where the citation starts in this part's `text`. Count Unicode code points from
+     * zero.
      */
     start_index: number;
 
@@ -17804,6 +17828,7 @@ export namespace BetaResponsesClientEvent {
       | 'gpt-daybreak-red-latest'
       | 'gpt-5.6-cyber'
       | 'gpt-6-cyber'
+      | 'gpt-6.2-cyber'
       | 'gpt-rosalind-research'
       | 'gpt-6-rosalind'
       | 'gpt-6.2-astra-law'
@@ -17841,11 +17866,12 @@ export namespace BetaResponsesClientEvent {
     previous_response_id?: string | null;
 
     /**
-     * @deprecated Reference to a prompt template and its variables.
-     *
-     * This field is deprecated in favor of
-     * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
-     * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
+     * @deprecated You can no longer use a saved prompt to create a response. If the
+     * API returns HTTP 400 with `error.code` set to `saved_prompts_deprecated` and
+     * `error.param` set to `prompt`,
+     * [move the prompt into your application](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+     * Remove `prompt`, fill in the template variables, and send `model` and `input`
+     * explicitly. Preserve the message roles, instructions, tools, and other settings.
      */
     prompt?: ResponsesAPI.BetaResponsePrompt | null;
 
@@ -17978,7 +18004,8 @@ export namespace BetaResponsesClientEvent {
      * What sampling temperature to use, between 0 and 2. Higher values like 0.8 will
      * make the output more random, while lower values like 0.2 will make it more
      * focused and deterministic. We generally recommend altering this or `top_p` but
-     * not both.
+     * not both. When creating a response or chat completion, omit `temperature` if
+     * your model and reasoning effort require the default of `1`.
      */
     temperature?: number | null;
 
@@ -18043,7 +18070,12 @@ export namespace BetaResponsesClientEvent {
      * model considers the results of the tokens with top_p probability mass. So 0.1
      * means only the tokens comprising the top 10% probability mass are considered.
      *
-     * We generally recommend altering this or `temperature` but not both.
+     * We generally recommend altering this or `temperature` but not both. The schema
+     * lists `1` as the default. When creating a response or chat completion, omit
+     * `top_p` to use the default for your model and API. Responses can reject an
+     * explicit `1` with reasoning enabled. Chat Completions can reject `0` even with
+     * reasoning disabled. See the
+     * [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
      */
     top_p?: number | null;
 
@@ -18264,12 +18296,20 @@ export namespace BetaResponsesClientEvent {
       context?: 'auto' | 'current_turn' | 'all_turns' | null;
 
       /**
-       * Constrains effort on reasoning for reasoning models. Currently supported values
-       * are `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. Reducing
-       * reasoning effort can result in faster responses and fewer tokens used on
-       * reasoning in a response. Not all reasoning models support every value. See the
-       * [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) for
-       * model-specific support.
+       * Controls how much the model reasons. Lower effort can reduce latency and
+       * reasoning token use. Supported values and defaults depend on the model and API.
+       * Values can include `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and
+       * `max`.
+       *
+       * The schema lists `medium` as the default. If you omit this field, the model's
+       * default can be `none`. If you need `medium`, set it explicitly when supported. A
+       * client that inserts `medium` can enable reasoning and cause the API to reject a
+       * custom `temperature` or `top_p`.
+       *
+       * When creating a response, use `reasoning.effort`. In Chat Completions, use
+       * `reasoning_effort`. The same model can accept `max` on Responses and reject it
+       * on Chat Completions. Chat Completions can reject an explicit `null`. See the
+       * [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
        */
       effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
 
@@ -18288,7 +18328,9 @@ export namespace BetaResponsesClientEvent {
       generate_summary?: 'auto' | 'concise' | 'detailed' | null;
 
       /**
-       * Controls the reasoning execution mode for the request.
+       * Controls the reasoning execution mode for the request. Some models support only
+       * `standard`. With those models, omit `reasoning.mode` to use the default. See
+       * [reasoning modes](https://developers.openai.com/api/docs/guides/reasoning#reasoning-mode).
        *
        * When returned on a response, this is the effective execution mode.
        */
@@ -20515,6 +20557,11 @@ export interface BetaWebSearchPreviewTool {
    */
   type: 'web_search_preview' | 'web_search_preview_2025_03_11';
 
+  /**
+   * Response only. Omit this field when using `web_search_preview` or
+   * `web_search_preview_2025_03_11`. To choose which content types to search, use
+   * `web_search`.
+   */
   search_content_types?: Array<'text' | 'image'>;
 
   /**
@@ -20908,6 +20955,7 @@ export interface ResponseCreateParamsBase {
     | 'gpt-daybreak-red-latest'
     | 'gpt-5.6-cyber'
     | 'gpt-6-cyber'
+    | 'gpt-6.2-cyber'
     | 'gpt-rosalind-research'
     | 'gpt-6-rosalind'
     | 'gpt-6.2-astra-law'
@@ -20946,11 +20994,12 @@ export interface ResponseCreateParamsBase {
   previous_response_id?: string | null;
 
   /**
-   * @deprecated Body param: Reference to a prompt template and its variables.
-   *
-   * This field is deprecated in favor of
-   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
-   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
+   * @deprecated Body param: You can no longer use a saved prompt to create a
+   * response. If the API returns HTTP 400 with `error.code` set to
+   * `saved_prompts_deprecated` and `error.param` set to `prompt`,
+   * [move the prompt into your application](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * Remove `prompt`, fill in the template variables, and send `model` and `input`
+   * explicitly. Preserve the message roles, instructions, tools, and other settings.
    */
   prompt?: BetaResponsePrompt | null;
 
@@ -21076,7 +21125,8 @@ export interface ResponseCreateParamsBase {
    * Body param: What sampling temperature to use, between 0 and 2. Higher values
    * like 0.8 will make the output more random, while lower values like 0.2 will make
    * it more focused and deterministic. We generally recommend altering this or
-   * `top_p` but not both.
+   * `top_p` but not both. When creating a response or chat completion, omit
+   * `temperature` if your model and reasoning effort require the default of `1`.
    */
   temperature?: number | null;
 
@@ -21143,7 +21193,12 @@ export interface ResponseCreateParamsBase {
    * probability mass. So 0.1 means only the tokens comprising the top 10%
    * probability mass are considered.
    *
-   * We generally recommend altering this or `temperature` but not both.
+   * We generally recommend altering this or `temperature` but not both. The schema
+   * lists `1` as the default. When creating a response or chat completion, omit
+   * `top_p` to use the default for your model and API. Responses can reject an
+   * explicit `1` with reasoning enabled. Chat Completions can reject `0` even with
+   * reasoning disabled. See the
+   * [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
    */
   top_p?: number | null;
 
@@ -21369,12 +21424,20 @@ export namespace ResponseCreateParams {
     context?: 'auto' | 'current_turn' | 'all_turns' | null;
 
     /**
-     * Constrains effort on reasoning for reasoning models. Currently supported values
-     * are `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. Reducing
-     * reasoning effort can result in faster responses and fewer tokens used on
-     * reasoning in a response. Not all reasoning models support every value. See the
-     * [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) for
-     * model-specific support.
+     * Controls how much the model reasons. Lower effort can reduce latency and
+     * reasoning token use. Supported values and defaults depend on the model and API.
+     * Values can include `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and
+     * `max`.
+     *
+     * The schema lists `medium` as the default. If you omit this field, the model's
+     * default can be `none`. If you need `medium`, set it explicitly when supported. A
+     * client that inserts `medium` can enable reasoning and cause the API to reject a
+     * custom `temperature` or `top_p`.
+     *
+     * When creating a response, use `reasoning.effort`. In Chat Completions, use
+     * `reasoning_effort`. The same model can accept `max` on Responses and reject it
+     * on Chat Completions. Chat Completions can reject an explicit `null`. See the
+     * [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
      */
     effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
 
@@ -21393,7 +21456,9 @@ export namespace ResponseCreateParams {
     generate_summary?: 'auto' | 'concise' | 'detailed' | null;
 
     /**
-     * Controls the reasoning execution mode for the request.
+     * Controls the reasoning execution mode for the request. Some models support only
+     * `standard`. With those models, omit `reasoning.mode` to use the default. See
+     * [reasoning modes](https://developers.openai.com/api/docs/guides/reasoning#reasoning-mode).
      *
      * When returned on a response, this is the effective execution mode.
      */
@@ -21710,6 +21775,7 @@ export interface ResponseCompactParams {
     | 'gpt-daybreak-red-latest'
     | 'gpt-5.6-cyber'
     | 'gpt-6-cyber'
+    | 'gpt-6.2-cyber'
     | 'gpt-rosalind-research'
     | 'gpt-6-rosalind'
     | 'gpt-6.2-astra-law'
@@ -21878,12 +21944,20 @@ export namespace ResponseCompactParams {
     context?: 'auto' | 'current_turn' | 'all_turns' | null;
 
     /**
-     * Constrains effort on reasoning for reasoning models. Currently supported values
-     * are `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. Reducing
-     * reasoning effort can result in faster responses and fewer tokens used on
-     * reasoning in a response. Not all reasoning models support every value. See the
-     * [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) for
-     * model-specific support.
+     * Controls how much the model reasons. Lower effort can reduce latency and
+     * reasoning token use. Supported values and defaults depend on the model and API.
+     * Values can include `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and
+     * `max`.
+     *
+     * The schema lists `medium` as the default. If you omit this field, the model's
+     * default can be `none`. If you need `medium`, set it explicitly when supported. A
+     * client that inserts `medium` can enable reasoning and cause the API to reject a
+     * custom `temperature` or `top_p`.
+     *
+     * When creating a response, use `reasoning.effort`. In Chat Completions, use
+     * `reasoning_effort`. The same model can accept `max` on Responses and reject it
+     * on Chat Completions. Chat Completions can reject an explicit `null`. See the
+     * [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
      */
     effort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | null;
 
@@ -21902,7 +21976,9 @@ export namespace ResponseCompactParams {
     generate_summary?: 'auto' | 'concise' | 'detailed' | null;
 
     /**
-     * Controls the reasoning execution mode for the request.
+     * Controls the reasoning execution mode for the request. Some models support only
+     * `standard`. With those models, omit `reasoning.mode` to use the default. See
+     * [reasoning modes](https://developers.openai.com/api/docs/guides/reasoning#reasoning-mode).
      *
      * When returned on a response, this is the effective execution mode.
      */

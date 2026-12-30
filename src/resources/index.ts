@@ -106,7 +106,7 @@ export {
   type ImageGenerateParamsStreaming,
 } from './images';
 export { Live } from './live/live';
-export { Models, type Model, type ModelDeleted, type ModelsPage } from './models';
+export { Models, type Model, type ModelDeleted, type ModelListParams, type ModelsPage } from './models';
 export {
   Moderations,
   type CsamModeration,

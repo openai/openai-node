@@ -283,7 +283,7 @@ Types:
 Methods:
 
 - <code title="get /models/{model}">client.models.<a href="./src/resources/models.ts">retrieve</a>(model) -> Model</code>
-- <code title="get /models">client.models.<a href="./src/resources/models.ts">list</a>() -> ModelsPage</code>
+- <code title="get /models">client.models.<a href="./src/resources/models.ts">list</a>({ ...params }, {}) -> ModelsPage</code>
 - <code title="delete /models/{model}">client.models.<a href="./src/resources/models.ts">delete</a>(model) -> ModelDeleted</code>
 
 # FineTuning
@@ -661,6 +661,56 @@ Methods:
 - <code title="get /agents/environments/templates">client.beta.agents.environments.templates.<a href="./src/resources/beta/agents/environments/templates.ts">list</a>({ ...params }) -> EnvironmentTemplatesPage</code>
 - <code title="delete /agents/environments/templates/{environment_template_id}">client.beta.agents.environments.templates.<a href="./src/resources/beta/agents/environments/templates.ts">delete</a>(environmentTemplateID) -> EnvironmentTemplateDeleted</code>
 
+### HistoryStores
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/history-stores/history-stores.ts">HistoryStore</a></code>
+- <code><a href="./src/resources/beta/agents/history-stores/history-stores.ts">HistoryStoreDeleted</a></code>
+
+Methods:
+
+- <code title="post /agents/history_stores">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">create</a>({ ...params }) -> HistoryStore</code>
+- <code title="get /agents/history_stores/{store_id}">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">retrieve</a>(storeID) -> HistoryStore</code>
+- <code title="post /agents/history_stores/{store_id}">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">update</a>(storeID, { ...params }) -> HistoryStore</code>
+- <code title="get /agents/history_stores">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">list</a>({ ...params }) -> HistoryStoresPage</code>
+- <code title="delete /agents/history_stores/{store_id}">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">delete</a>(storeID) -> HistoryStoreDeleted</code>
+
+#### Sessions
+
+Methods:
+
+- <code title="get /agents/history_stores/{store_id}/sessions">client.beta.agents.historyStores.sessions.<a href="./src/resources/beta/agents/history-stores/sessions.ts">list</a>(storeID, { ...params }) -> AgentSessionsTokenPage</code>
+
+### MemoryStores
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">MemoryStore</a></code>
+
+Methods:
+
+- <code title="post /agents/memory_stores">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">create</a>({ ...params }) -> MemoryStore</code>
+- <code title="get /agents/memory_stores/{store_id}">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">retrieve</a>(storeID) -> MemoryStore</code>
+- <code title="post /agents/memory_stores/{store_id}">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">update</a>(storeID, { ...params }) -> MemoryStore</code>
+- <code title="get /agents/memory_stores">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">list</a>({ ...params }) -> MemoryStoresPage</code>
+
+#### Notes
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/memory-stores/notes.ts">MemoryNote</a></code>
+- <code><a href="./src/resources/beta/agents/memory-stores/notes.ts">MemoryNoteDeleted</a></code>
+- <code><a href="./src/resources/beta/agents/memory-stores/notes.ts">MemoryNoteMetadata</a></code>
+
+Methods:
+
+- <code title="post /agents/memory_stores/{store_id}/notes">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">create</a>(storeID, { ...params }) -> MemoryNote</code>
+- <code title="get /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">retrieve</a>(noteID, { ...params }) -> MemoryNote</code>
+- <code title="post /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">update</a>(noteID, { ...params }) -> MemoryNote</code>
+- <code title="get /agents/memory_stores/{store_id}/notes">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">list</a>(storeID, { ...params }) -> MemoryNoteMetadataPage</code>
+- <code title="delete /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">delete</a>(noteID, { ...params }) -> MemoryNoteDeleted</code>
+
 ### Vaults
 
 Types:
@@ -757,6 +807,17 @@ Methods:
 
 - <code title="get /agents/sessions/{session_id}/items">client.beta.agents.sessions.items.<a href="./src/resources/beta/agents/sessions/items.ts">list</a>(sessionID, { ...params }) -> AgentSessionItemsPage</code>
 
+#### OutcomeEvaluations
+
+Types:
+
+- <code><a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">OutcomeEvaluation</a></code>
+
+Methods:
+
+- <code title="get /agents/sessions/{session_id}/outcomes/{outcome_id}/evaluations/{evaluation_id}">client.beta.agents.sessions.outcomeEvaluations.<a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">retrieve</a>(evaluationID, { ...params }) -> OutcomeEvaluation</code>
+- <code title="get /agents/sessions/{session_id}/outcomes/{outcome_id}/evaluations">client.beta.agents.sessions.outcomeEvaluations.<a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">list</a>(outcomeID, { ...params }) -> OutcomeEvaluationsPage</code>
+
 #### Events
 
 Methods:
@@ -790,67 +851,6 @@ Methods:
 Methods:
 
 - <code title="get /agents/sessions/{session_id}/turns/{turn_id}/items">client.beta.agents.sessions.turns.items.<a href="./src/resources/beta/agents/sessions/turns/items.ts">list</a>(turnID, { ...params }) -> AgentSessionItemsConversationCursorPage</code>
-
-#### OutcomeEvaluations
-
-Types:
-
-- <code><a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">OutcomeEvaluation</a></code>
-
-Methods:
-
-- <code title="get /agents/sessions/{session_id}/outcomes/{outcome_id}/evaluations/{evaluation_id}">client.beta.agents.sessions.outcomeEvaluations.<a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">retrieve</a>(evaluationID, { ...params }) -> OutcomeEvaluation</code>
-- <code title="get /agents/sessions/{session_id}/outcomes/{outcome_id}/evaluations">client.beta.agents.sessions.outcomeEvaluations.<a href="./src/resources/beta/agents/sessions/outcome-evaluations.ts">list</a>(outcomeID, { ...params }) -> OutcomeEvaluationsPage</code>
-
-### HistoryStores
-
-Types:
-
-- <code><a href="./src/resources/beta/agents/history-stores/history-stores.ts">HistoryStore</a></code>
-- <code><a href="./src/resources/beta/agents/history-stores/history-stores.ts">HistoryStoreDeleted</a></code>
-
-Methods:
-
-- <code title="post /agents/history_stores">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">create</a>({ ...params }) -> HistoryStore</code>
-- <code title="get /agents/history_stores/{store_id}">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">retrieve</a>(storeID) -> HistoryStore</code>
-- <code title="post /agents/history_stores/{store_id}">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">update</a>(storeID, { ...params }) -> HistoryStore</code>
-- <code title="get /agents/history_stores">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">list</a>({ ...params }) -> HistoryStoresPage</code>
-- <code title="delete /agents/history_stores/{store_id}">client.beta.agents.historyStores.<a href="./src/resources/beta/agents/history-stores/history-stores.ts">delete</a>(storeID) -> HistoryStoreDeleted</code>
-
-#### Sessions
-
-Methods:
-
-- <code title="get /agents/history_stores/{store_id}/sessions">client.beta.agents.historyStores.sessions.<a href="./src/resources/beta/agents/history-stores/sessions.ts">list</a>(storeID, { ...params }) -> AgentSessionsTokenPage</code>
-
-### MemoryStores
-
-Types:
-
-- <code><a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">MemoryStore</a></code>
-
-Methods:
-
-- <code title="post /agents/memory_stores">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">create</a>({ ...params }) -> MemoryStore</code>
-- <code title="get /agents/memory_stores/{store_id}">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">retrieve</a>(storeID) -> MemoryStore</code>
-- <code title="post /agents/memory_stores/{store_id}">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">update</a>(storeID, { ...params }) -> MemoryStore</code>
-- <code title="get /agents/memory_stores">client.beta.agents.memoryStores.<a href="./src/resources/beta/agents/memory-stores/memory-stores.ts">list</a>({ ...params }) -> MemoryStoresPage</code>
-
-#### Notes
-
-Types:
-
-- <code><a href="./src/resources/beta/agents/memory-stores/notes.ts">MemoryNote</a></code>
-- <code><a href="./src/resources/beta/agents/memory-stores/notes.ts">MemoryNoteDeleted</a></code>
-- <code><a href="./src/resources/beta/agents/memory-stores/notes.ts">MemoryNoteMetadata</a></code>
-
-Methods:
-
-- <code title="post /agents/memory_stores/{store_id}/notes">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">create</a>(storeID, { ...params }) -> MemoryNote</code>
-- <code title="get /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">retrieve</a>(noteID, { ...params }) -> MemoryNote</code>
-- <code title="post /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">update</a>(noteID, { ...params }) -> MemoryNote</code>
-- <code title="get /agents/memory_stores/{store_id}/notes">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">list</a>(storeID, { ...params }) -> MemoryNoteMetadataPage</code>
-- <code title="delete /agents/memory_stores/{store_id}/notes/{note_id}">client.beta.agents.memoryStores.notes.<a href="./src/resources/beta/agents/memory-stores/notes.ts">delete</a>(noteID, { ...params }) -> MemoryNoteDeleted</code>
 
 ## Responses
 
@@ -1379,6 +1379,7 @@ Methods:
 
 Types:
 
+- <code><a href="./src/resources/admin/organization/usage.ts">CostModelFamily</a></code>
 - <code><a href="./src/resources/admin/organization/usage.ts">CostQuantityUnit</a></code>
 - <code><a href="./src/resources/admin/organization/usage.ts">UsageAudioSpeechesResponse</a></code>
 - <code><a href="./src/resources/admin/organization/usage.ts">UsageAudioTranscriptionsResponse</a></code>
@@ -1899,6 +1900,16 @@ Methods:
 - <code title="get /organization/projects/{project_id}/text_watermarking">client.admin.organization.projects.textWatermarking.<a href="./src/resources/admin/organization/projects/text-watermarking.ts">retrieve</a>(projectID) -> ProjectTextWatermarking</code>
 - <code title="post /organization/projects/{project_id}/text_watermarking">client.admin.organization.projects.textWatermarking.<a href="./src/resources/admin/organization/projects/text-watermarking.ts">update</a>(projectID, { ...params }) -> ProjectTextWatermarking</code>
 
+#### APIKeyExpiryPolicy
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/projects/api-key-expiry-policy.ts">ProjectAPIKeyExpiryPolicy</a></code>
+
+Methods:
+
+- <code title="get /organization/projects/{project_id}/api_key_expiry_policy">client.admin.organization.projects.apiKeyExpiryPolicy.<a href="./src/resources/admin/organization/projects/api-key-expiry-policy.ts">retrieve</a>(projectID) -> ProjectAPIKeyExpiryPolicy</code>
+
 ### Health
 
 #### Alerts
@@ -1959,6 +1970,16 @@ Methods:
 
 - <code title="get /organization/text_watermarking">client.admin.organization.textWatermarking.<a href="./src/resources/admin/organization/text-watermarking.ts">retrieve</a>() -> OrganizationTextWatermarking</code>
 - <code title="post /organization/text_watermarking">client.admin.organization.textWatermarking.<a href="./src/resources/admin/organization/text-watermarking.ts">update</a>({ ...params }) -> OrganizationTextWatermarking</code>
+
+### APIKeyExpiryPolicy
+
+Types:
+
+- <code><a href="./src/resources/admin/organization/api-key-expiry-policy.ts">OrganizationAPIKeyExpiryPolicy</a></code>
+
+Methods:
+
+- <code title="get /organization/api_key_expiry_policy">client.admin.organization.apiKeyExpiryPolicy.<a href="./src/resources/admin/organization/api-key-expiry-policy.ts">retrieve</a>() -> OrganizationAPIKeyExpiryPolicy</code>
 
 ### Webhooks
 

@@ -15,9 +15,7 @@ export class Calls extends APIResource {
    * complete the peer connection.
    *
    * The example uses manual turns for live transcription. After each turn, send
-   * `input_audio_buffer.commit` and then `response.create` to trigger a reply. For
-   * automatic replies, omit the optional input transcription and turn detection
-   * settings.
+   * `input_audio_buffer.commit` and then `response.create` to trigger a reply.
    *
    * @example
    * ```ts
@@ -68,8 +66,7 @@ export class Calls extends APIResource {
    *
    * The example uses manual turns for live transcription. Connect to the call over
    * the sideband WebSocket. After each turn, send `input_audio_buffer.commit` and
-   * then `response.create` to trigger a reply. For automatic replies, omit the
-   * optional input transcription and turn detection settings.
+   * then `response.create` to trigger a reply.
    *
    * @example
    * ```ts

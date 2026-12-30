@@ -25,6 +25,7 @@ describe('resource inputTokens', () => {
     await expect(
       client.beta.responses.inputTokens.count(
         {
+          access_programs: { cyber: 'standard' },
           conversation: 'string',
           input: 'string',
           instructions: 'instructions',

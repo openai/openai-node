@@ -11,6 +11,8 @@ import {
   AdminAPIKeys,
   AdminAPIKeysPage,
 } from './admin-api-keys';
+import * as APIKeyExpiryPolicyAPI from './api-key-expiry-policy';
+import { APIKeyExpiryPolicy, OrganizationAPIKeyExpiryPolicy } from './api-key-expiry-policy';
 import * as APIKeySettingsAPI from './api-key-settings';
 import {
   APIKeyCreationUpdate,
@@ -113,6 +115,7 @@ import {
 } from './text-watermarking';
 import * as UsageAPI from './usage';
 import {
+  CostModelFamily,
   CostQuantityUnit,
   Usage,
   UsageAudioSpeechesParams,
@@ -223,6 +226,9 @@ export class Organization extends APIResource {
     new ServiceTierSettingsAPI.ServiceTierSettings(this._client);
   apiKeySettings: APIKeySettingsAPI.APIKeySettings = new APIKeySettingsAPI.APIKeySettings(this._client);
   textWatermarking: TextWatermarkingAPI.TextWatermarking = new TextWatermarkingAPI.TextWatermarking(
+    this._client,
+  );
+  apiKeyExpiryPolicy: APIKeyExpiryPolicyAPI.APIKeyExpiryPolicy = new APIKeyExpiryPolicyAPI.APIKeyExpiryPolicy(
     this._client,
   );
   webhooks: WebhooksAPI.Webhooks = new WebhooksAPI.Webhooks(this._client);
@@ -342,6 +348,7 @@ Organization.Health = Health;
 Organization.ServiceTierSettings = ServiceTierSettings;
 Organization.APIKeySettings = APIKeySettings;
 Organization.TextWatermarking = TextWatermarking;
+Organization.APIKeyExpiryPolicy = APIKeyExpiryPolicy;
 Organization.Webhooks = Webhooks;
 
 export declare namespace Organization {
@@ -369,6 +376,7 @@ export declare namespace Organization {
 
   export {
     Usage as Usage,
+    type CostModelFamily as CostModelFamily,
     type CostQuantityUnit as CostQuantityUnit,
     type UsageAudioSpeechesResponse as UsageAudioSpeechesResponse,
     type UsageAudioTranscriptionsResponse as UsageAudioTranscriptionsResponse,
@@ -539,6 +547,11 @@ export declare namespace Organization {
     TextWatermarking as TextWatermarking,
     type OrganizationTextWatermarking as OrganizationTextWatermarking,
     type TextWatermarkingUpdateParams as TextWatermarkingUpdateParams,
+  };
+
+  export {
+    APIKeyExpiryPolicy as APIKeyExpiryPolicy,
+    type OrganizationAPIKeyExpiryPolicy as OrganizationAPIKeyExpiryPolicy,
   };
 
   export {

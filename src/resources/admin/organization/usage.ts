@@ -112,7 +112,7 @@ export class Usage extends APIResource {
    * ```ts
    * const response =
    *   await client.admin.organization.usage.costs({
-   *     start_time: 1796256000,
+   *     start_time: 1797465600,
    *   });
    * ```
    */
@@ -299,6 +299,18 @@ export class Usage extends APIResource {
     );
   }
 }
+
+export type CostModelFamily =
+  | (string & {})
+  | 'gpt-5.5'
+  | 'gpt-5.4'
+  | 'gpt-5.2'
+  | 'gpt-5.1'
+  | 'gpt-5'
+  | 'gpt-4.1'
+  | 'gpt-4o'
+  | 'o3'
+  | 'o4-mini';
 
 /**
  * The unit of the `quantity` value. If no single supported unit applies to the
@@ -3289,6 +3301,13 @@ export namespace UsageCostsResponse {
       line_item?: string | null;
 
       /**
+       * Cost at the list prices in effect when the usage occurred, before discounts and
+       * incentives. Includes signed adjustments. Null for buckets before December 17,
+       * 2026 (UTC).
+       */
+      list_amount?: OrganizationCostsResult.ListAmount | null;
+
+      /**
        * The model associated with the billed product, including purchased capacity. This
        * may differ from the model ID used in a request, including fine-tuned model IDs.
        * Null when line_item is null or a model association is unavailable or not
@@ -3352,6 +3371,17 @@ export namespace UsageCostsResponse {
          * The numeric value of the cost.
          */
         value?: number;
+      }
+
+      /**
+       * Cost at the list prices in effect when the usage occurred, before discounts and
+       * incentives. Includes signed adjustments. Null for buckets before December 17,
+       * 2026 (UTC).
+       */
+      export interface ListAmount {
+        currency: string;
+
+        value: number;
       }
     }
   }
@@ -7448,9 +7478,9 @@ export interface UsageCostsParams {
     | 'user_id'
     | 'line_item'
     | 'api_key_id'
+    | 'model_family'
     | 'api_source'
     | 'completion_window'
-    | 'model_family'
   >;
 
   /**
@@ -7472,7 +7502,18 @@ export interface UsageCostsParams {
    * families. Empty strings, empty arrays, and empty array entries are invalid.
    * Wildcards, aliases, and a selector for the null family are not supported.
    */
-  model_families?: string | Array<string>;
+  model_families?:
+    | (string & {})
+    | 'gpt-5.5'
+    | 'gpt-5.4'
+    | 'gpt-5.2'
+    | 'gpt-5.1'
+    | 'gpt-5'
+    | 'gpt-4.1'
+    | 'gpt-4o'
+    | 'o3'
+    | 'o4-mini'
+    | Array<CostModelFamily>;
 
   /**
    * A cursor for use in pagination. Corresponding to the `next_page` field from the
@@ -7919,6 +7960,7 @@ export interface UsageWebSearchCallsParams {
 
 export declare namespace Usage {
   export {
+    type CostModelFamily as CostModelFamily,
     type CostQuantityUnit as CostQuantityUnit,
     type UsageAudioSpeechesResponse as UsageAudioSpeechesResponse,
     type UsageAudioTranscriptionsResponse as UsageAudioTranscriptionsResponse,

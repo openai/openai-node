@@ -363,7 +363,7 @@ export interface ContainerCreateParams {
   name: string;
 
   /**
-   * Container expiration time in seconds relative to the 'anchor' time.
+   * The container expires after the specified number of minutes of inactivity.
    */
   expires_after?: ContainerCreateParams.ExpiresAfter;
 
@@ -390,7 +390,7 @@ export interface ContainerCreateParams {
 
 export namespace ContainerCreateParams {
   /**
-   * Container expiration time in seconds relative to the 'anchor' time.
+   * The container expires after the specified number of minutes of inactivity.
    */
   export interface ExpiresAfter {
     /**

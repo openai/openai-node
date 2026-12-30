@@ -1325,20 +1325,38 @@ export namespace AuditLogListResponse {
     id?: string;
 
     /**
-     * The payload used to update the project.
+     * The payload used to update the project. For Daybreak access changes made in the
+     * dashboard, `daybreak_blue_enabled` and `daybreak_red_enabled` are the new
+     * boolean settings. Enabling Daybreak Red also enables Daybreak Blue. Compare each
+     * value with the same field in the event's `previous` object to see what changed.
      */
     changes_requested?: ProjectUpdated.ChangesRequested;
+
+    previous?: ProjectUpdated.Previous;
   }
 
   export namespace ProjectUpdated {
     /**
-     * The payload used to update the project.
+     * The payload used to update the project. For Daybreak access changes made in the
+     * dashboard, `daybreak_blue_enabled` and `daybreak_red_enabled` are the new
+     * boolean settings. Enabling Daybreak Red also enables Daybreak Blue. Compare each
+     * value with the same field in the event's `previous` object to see what changed.
      */
     export interface ChangesRequested {
+      daybreak_blue_enabled?: boolean;
+
+      daybreak_red_enabled?: boolean;
+
       /**
        * The title of the project as seen on the dashboard.
        */
       title?: string;
+    }
+
+    export interface Previous {
+      daybreak_blue_enabled?: boolean;
+
+      daybreak_red_enabled?: boolean;
     }
   }
 

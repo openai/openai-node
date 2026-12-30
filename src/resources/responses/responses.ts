@@ -209,7 +209,7 @@ export class Responses extends APIResource {
    * @example
    * ```ts
    * const compactedResponse = await client.responses.compact({
-   *   model: 'gpt-6.2-sol',
+   *   model: 'gpt-6.3-astra',
    * });
    * ```
    */
@@ -1681,7 +1681,8 @@ export interface Response {
    * What sampling temperature to use, between 0 and 2. Higher values like 0.8 will
    * make the output more random, while lower values like 0.2 will make it more
    * focused and deterministic. We generally recommend altering this or `top_p` but
-   * not both.
+   * not both. When creating a response or chat completion, omit `temperature` if
+   * your model and reasoning effort require the default of `1`.
    */
   temperature: number | null;
 
@@ -1730,7 +1731,12 @@ export interface Response {
    * model considers the results of the tokens with top_p probability mass. So 0.1
    * means only the tokens comprising the top 10% probability mass are considered.
    *
-   * We generally recommend altering this or `temperature` but not both.
+   * We generally recommend altering this or `temperature` but not both. The schema
+   * lists `1` as the default. When creating a response or chat completion, omit
+   * `top_p` to use the default for your model and API. Responses can reject an
+   * explicit `1` with reasoning enabled. Chat Completions can reject `0` even with
+   * reasoning disabled. See the
+   * [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
    */
   top_p: number | null;
 
@@ -1789,11 +1795,12 @@ export interface Response {
   previous_response_id?: string | null;
 
   /**
-   * @deprecated Reference to a prompt template and its variables.
-   *
-   * This field is deprecated in favor of
-   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
-   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
+   * @deprecated You can no longer use a saved prompt to create a response. If the
+   * API returns HTTP 400 with `error.code` set to `saved_prompts_deprecated` and
+   * `error.param` set to `prompt`,
+   * [move the prompt into your application](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * Remove `prompt`, fill in the template variables, and send `model` and `input`
+   * explicitly. Preserve the message roles, instructions, tools, and other settings.
    */
   prompt?: ResponsePrompt | null;
 
@@ -10081,12 +10088,15 @@ export namespace ResponseOutputText {
    */
   export interface URLCitation {
     /**
-     * The index of the last character of the URL citation in the message.
+     * The position immediately after the citation in this part's `text`. Count Unicode
+     * code points from zero. If the citation ends the part, `end_index` equals the
+     * length of `text` in code points.
      */
     end_index: number;
 
     /**
-     * The index of the first character of the URL citation in the message.
+     * Where the citation starts in this part's `text`. Count Unicode code points from
+     * zero.
      */
     start_index: number;
 
@@ -10264,12 +10274,15 @@ export namespace ResponseOutputTextAnnotationAddedEvent {
    */
   export interface URLCitation {
     /**
-     * The index of the last character of the URL citation in the message.
+     * The position immediately after the citation in this part's `text`. Count Unicode
+     * code points from zero. If the citation ends the part, `end_index` equals the
+     * length of `text` in code points.
      */
     end_index: number;
 
     /**
-     * The index of the first character of the URL citation in the message.
+     * Where the citation starts in this part's `text`. Count Unicode code points from
+     * zero.
      */
     start_index: number;
 
@@ -13500,11 +13513,12 @@ export namespace ResponsesClientEvent {
     previous_response_id?: string | null;
 
     /**
-     * @deprecated Reference to a prompt template and its variables.
-     *
-     * This field is deprecated in favor of
-     * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
-     * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
+     * @deprecated You can no longer use a saved prompt to create a response. If the
+     * API returns HTTP 400 with `error.code` set to `saved_prompts_deprecated` and
+     * `error.param` set to `prompt`,
+     * [move the prompt into your application](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+     * Remove `prompt`, fill in the template variables, and send `model` and `input`
+     * explicitly. Preserve the message roles, instructions, tools, and other settings.
      */
     prompt?: ResponsesAPI.ResponsePrompt | null;
 
@@ -13637,7 +13651,8 @@ export namespace ResponsesClientEvent {
      * What sampling temperature to use, between 0 and 2. Higher values like 0.8 will
      * make the output more random, while lower values like 0.2 will make it more
      * focused and deterministic. We generally recommend altering this or `top_p` but
-     * not both.
+     * not both. When creating a response or chat completion, omit `temperature` if
+     * your model and reasoning effort require the default of `1`.
      */
     temperature?: number | null;
 
@@ -13702,7 +13717,12 @@ export namespace ResponsesClientEvent {
      * model considers the results of the tokens with top_p probability mass. So 0.1
      * means only the tokens comprising the top 10% probability mass are considered.
      *
-     * We generally recommend altering this or `temperature` but not both.
+     * We generally recommend altering this or `temperature` but not both. The schema
+     * lists `1` as the default. When creating a response or chat completion, omit
+     * `top_p` to use the default for your model and API. Responses can reject an
+     * explicit `1` with reasoning enabled. Chat Completions can reject `0` even with
+     * reasoning disabled. See the
+     * [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
      */
     top_p?: number | null;
 
@@ -16042,6 +16062,11 @@ export interface WebSearchPreviewTool {
    */
   type: 'web_search_preview' | 'web_search_preview_2025_03_11';
 
+  /**
+   * Response only. Omit this field when using `web_search_preview` or
+   * `web_search_preview_2025_03_11`. To choose which content types to search, use
+   * `web_search`.
+   */
   search_content_types?: Array<'text' | 'image'>;
 
   /**
@@ -16341,11 +16366,12 @@ export interface ResponseCreateParamsBase {
   previous_response_id?: string | null;
 
   /**
-   * @deprecated Reference to a prompt template and its variables.
-   *
-   * This field is deprecated in favor of
-   * [prompts in application code](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
-   * OpenAI scheduled the shutdown of saved prompts for November 30, 2026.
+   * @deprecated You can no longer use a saved prompt to create a response. If the
+   * API returns HTTP 400 with `error.code` set to `saved_prompts_deprecated` and
+   * `error.param` set to `prompt`,
+   * [move the prompt into your application](https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object).
+   * Remove `prompt`, fill in the template variables, and send `model` and `input`
+   * explicitly. Preserve the message roles, instructions, tools, and other settings.
    */
   prompt?: ResponsePrompt | null;
 
@@ -16469,7 +16495,8 @@ export interface ResponseCreateParamsBase {
    * What sampling temperature to use, between 0 and 2. Higher values like 0.8 will
    * make the output more random, while lower values like 0.2 will make it more
    * focused and deterministic. We generally recommend altering this or `top_p` but
-   * not both.
+   * not both. When creating a response or chat completion, omit `temperature` if
+   * your model and reasoning effort require the default of `1`.
    */
   temperature?: number | null;
 
@@ -16534,7 +16561,12 @@ export interface ResponseCreateParamsBase {
    * model considers the results of the tokens with top_p probability mass. So 0.1
    * means only the tokens comprising the top 10% probability mass are considered.
    *
-   * We generally recommend altering this or `temperature` but not both.
+   * We generally recommend altering this or `temperature` but not both. The schema
+   * lists `1` as the default. When creating a response or chat completion, omit
+   * `top_p` to use the default for your model and API. Responses can reject an
+   * explicit `1` with reasoning enabled. Chat Completions can reject `0` even with
+   * reasoning disabled. See the
+   * [reasoning effort examples](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort).
    */
   top_p?: number | null;
 
@@ -16968,6 +17000,7 @@ export interface ResponseCompactParams {
     | 'gpt-daybreak-red-latest'
     | 'gpt-5.6-cyber'
     | 'gpt-6-cyber'
+    | 'gpt-6.2-cyber'
     | 'gpt-rosalind-research'
     | 'gpt-6-rosalind'
     | 'gpt-6.2-astra-law'

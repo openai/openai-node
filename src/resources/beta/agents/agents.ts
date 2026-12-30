@@ -85,10 +85,10 @@ import {
 export class Agents extends APIResource {
   automations: AutomationsAPI.Automations = new AutomationsAPI.Automations(this._client);
   environments: EnvironmentsAPI.Environments = new EnvironmentsAPI.Environments(this._client);
-  vaults: VaultsAPI.Vaults = new VaultsAPI.Vaults(this._client);
-  sessions: SessionsAPI.Sessions = new SessionsAPI.Sessions(this._client);
   historyStores: HistoryStoresAPI.HistoryStores = new HistoryStoresAPI.HistoryStores(this._client);
   memoryStores: MemoryStoresAPI.MemoryStores = new MemoryStoresAPI.MemoryStores(this._client);
+  vaults: VaultsAPI.Vaults = new VaultsAPI.Vaults(this._client);
+  sessions: SessionsAPI.Sessions = new SessionsAPI.Sessions(this._client);
 
   /**
    * Creates a reusable agent without storing credentials. See
@@ -2242,6 +2242,13 @@ export interface AgentSessionErrorEvent {
  * An event emitted by a Managed Agents session.
  */
 export type AgentSessionEvent =
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeSet
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeCleared
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationStarted
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationHeartbeat
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationCompleted
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationFailed
+  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationInterrupted
   | AgentSessionErrorEvent
   | AgentSessionBudgetConsumedPercentageEvent
   | AgentSessionEnvironmentReadyEvent
@@ -2277,14 +2284,7 @@ export type AgentSessionEvent =
   | AgentSessionTurnReasoningSummaryPartAddedEvent
   | AgentSessionTurnReasoningSummaryPartDoneEvent
   | AgentSessionTurnReasoningSummaryTextDeltaEvent
-  | AgentSessionTurnReasoningSummaryTextDoneEvent
-  | AgentSessionEvent.SessionEventAgentSessionOutcomeSet
-  | AgentSessionEvent.SessionEventAgentSessionOutcomeCleared
-  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationStarted
-  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationHeartbeat
-  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationCompleted
-  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationFailed
-  | AgentSessionEvent.SessionEventAgentSessionOutcomeEvaluationInterrupted;
+  | AgentSessionTurnReasoningSummaryTextDoneEvent;
 
 export namespace AgentSessionEvent {
   /**
@@ -6041,6 +6041,8 @@ export interface SessionTurnError {
    * - `session_budget_exceeded` - The session has reached its usage budget.
    * - `usage_limit_exceeded` - The organization has reached a usage, plan, or
    *   billing limit.
+   * - `api_key_spend_limit_exceeded` - The API key has reached its enforced spend
+   *   limit.
    * - `project_spend_limit_exceeded` - The project has reached its enforced spend
    *   limit.
    * - `organization_spend_limit_exceeded` - The organization has reached its
@@ -6055,6 +6057,7 @@ export interface SessionTurnError {
    * - `cyber_policy` - The request was rejected by a safety policy.
    * - `misalignment_policy_violation` - The request was blocked by the safety
    *   systems.
+   * - `audio_input_unavailable` - Audio input is unavailable for the organization.
    * - `connection_failed` - The request could not connect to the model service.
    * - `server_error` - The model service encountered an unexpected error.
    * - `authentication_error` - The API credentials are invalid or lack the required
@@ -6075,6 +6078,7 @@ export interface SessionTurnError {
     | 'max_output_tokens'
     | 'session_budget_exceeded'
     | 'usage_limit_exceeded'
+    | 'api_key_spend_limit_exceeded'
     | 'project_spend_limit_exceeded'
     | 'organization_spend_limit_exceeded'
     | 'organization_usage_limit_exceeded'
@@ -6085,6 +6089,7 @@ export interface SessionTurnError {
     | 'server_overloaded'
     | 'cyber_policy'
     | 'misalignment_policy_violation'
+    | 'audio_input_unavailable'
     | 'connection_failed'
     | 'server_error'
     | 'authentication_error'
@@ -6882,10 +6887,10 @@ export namespace EnvironmentParam {
 
 Agents.Automations = Automations;
 Agents.Environments = Environments;
-Agents.Vaults = Vaults;
-Agents.Sessions = Sessions;
 Agents.HistoryStores = HistoryStores;
 Agents.MemoryStores = MemoryStores;
+Agents.Vaults = Vaults;
+Agents.Sessions = Sessions;
 
 export declare namespace Agents {
   export {
@@ -7030,6 +7035,25 @@ export declare namespace Agents {
   };
 
   export {
+    HistoryStores as HistoryStores,
+    type HistoryStore as HistoryStore,
+    type HistoryStoreDeleted as HistoryStoreDeleted,
+    type HistoryStoresPage as HistoryStoresPage,
+    type HistoryStoreCreateParams as HistoryStoreCreateParams,
+    type HistoryStoreUpdateParams as HistoryStoreUpdateParams,
+    type HistoryStoreListParams as HistoryStoreListParams,
+  };
+
+  export {
+    MemoryStores as MemoryStores,
+    type MemoryStore as MemoryStore,
+    type MemoryStoresPage as MemoryStoresPage,
+    type MemoryStoreCreateParams as MemoryStoreCreateParams,
+    type MemoryStoreUpdateParams as MemoryStoreUpdateParams,
+    type MemoryStoreListParams as MemoryStoreListParams,
+  };
+
+  export {
     Vaults as Vaults,
     type Vault as Vault,
     type VaultDeleted as VaultDeleted,
@@ -7048,24 +7072,5 @@ export declare namespace Agents {
     type SessionCreateParamsStreaming as SessionCreateParamsStreaming,
     type SessionUpdateParams as SessionUpdateParams,
     type SessionListParams as SessionListParams,
-  };
-
-  export {
-    HistoryStores as HistoryStores,
-    type HistoryStore as HistoryStore,
-    type HistoryStoreDeleted as HistoryStoreDeleted,
-    type HistoryStoresPage as HistoryStoresPage,
-    type HistoryStoreCreateParams as HistoryStoreCreateParams,
-    type HistoryStoreUpdateParams as HistoryStoreUpdateParams,
-    type HistoryStoreListParams as HistoryStoreListParams,
-  };
-
-  export {
-    MemoryStores as MemoryStores,
-    type MemoryStore as MemoryStore,
-    type MemoryStoresPage as MemoryStoresPage,
-    type MemoryStoreCreateParams as MemoryStoreCreateParams,
-    type MemoryStoreUpdateParams as MemoryStoreUpdateParams,
-    type MemoryStoreListParams as MemoryStoreListParams,
   };
 }
