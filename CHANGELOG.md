@@ -55,7 +55,7 @@ You can still call `client.models.list()` with no arguments or pass ordinary opt
 
 ### Chores
 
-* **api:** clarify PDF uploads and audio translation inputs ([#3390](https://github.com/openai/openai-node/issues/3390)) ([2144b6c](https://github.com/openai/openai-node/commit/2144b6c1cc727adf558718487e65428c6bed4e62))
+* **api:** clarify which audio files can be uploaded for translation ([#3390](https://github.com/openai/openai-node/issues/3390)) ([2144b6c](https://github.com/openai/openai-node/commit/2144b6c1cc727adf558718487e65428c6bed4e62))
 
 ## [7.82.1](https://github.com/openai/openai-node/compare/v7.82.0...v7.82.1) (2026-12-23)
 
